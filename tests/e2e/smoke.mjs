@@ -28,6 +28,8 @@ try {
   console.log("Einrichtung");
   await page.waitForSelector("#ob:not(.hide) .obh");
   ok((await page.textContent(".obh")).includes("Prämio"), "Willkommen-Seite erscheint");
+  ok(await page.locator("#aem").count() === 1, "Konto-Schritt mit E-Mail-Feld");
+  await page.click('[data-a="obnext"]');
   await page.click('[data-a="obnext"]');
   ok((await page.textContent("#oberr")).length > 0, "Ohne Namen geht es nicht weiter");
   await page.fill("#obf", "Test");
