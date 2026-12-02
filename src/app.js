@@ -2,6 +2,7 @@ import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd
 import { checkEligibility, ageTxt, schufa } from "./lib/eligibility.js";
 import { zinsCalc } from "./lib/zins.js";
 import { readJSON, writeJSON, keepBackup, validState, downloadJSON } from "./lib/storage.js";
+import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, pull, push, pickPrivate, PRIVATE_KEYS, niceError } from "./lib/cloud.js";
 
 /* Spruch beim Start */
 var QUOTES=["The sky’s the limit.","Geduld ist eine Tugend.","Kleinvieh macht auch Mist.","Wer plant, kassiert.","Small steps, big rewards.","Ordnung ist das halbe Geld.","Jede Frist im Blick.","Stay patient, stay paid.","Langsam, aber sicher zum nächsten Bonus.","Fristen sind auch nur Termine."];
@@ -31,12 +32,8 @@ function sample(){
 function mo(n){var o={};if(n)o[MONTH]=n;return o;}
 var day=86400000,now=Date.now();
 return {v:2,seedV:8,
-profile:{onboarded:false,cap:0,capVis:"me",zins:false,zcap:5000,zmon:6,first:"",last:"",name:"",birth:"",photo:"",tax:"",history:[{bank:"DKB",closed:"2026-05-15"}],helped:{},done:{},added:{},donated:{},active:{}},
-items:[
-{id:"a1",sn:2,sd:0,su:"Geldeingänge",poolId:"p1",bank:"1822direkt",amount:200,cond:"2 Geldeingänge à 700 € aus Lohn oder BAföG",stage:0,open:"2026-12-07",frist:"2027-03-31",payout:"2027-04-23",cancel:"2027-12-23",lock:12,color:COLORS[0]},
-{id:"a2",sn:5,sd:3,su:"Transaktionen",poolId:"p2",bank:"comdirect",amount:250,cond:"5 Transaktionen à 25 € in 3 Monaten",stage:1,open:"",frist:"2027-02-28",payout:"2027-03-31",cancel:"2027-12-15",lock:6,color:COLORS[1]},
-{id:"a3",sn:1,sd:1,su:"Überweisung",poolId:"p3",bank:"Consorsbank",amount:100,cond:"700 € Überweisung von einer Fremdbank (Werbeprämie)",stage:2,open:"",frist:"",payout:"2027-01-20",cancel:"2027-06-30",lock:6,color:COLORS[2]},
-{id:"a4",recv:"2026-11-14",sn:2,sd:2,su:"Geldeingänge",poolId:"p4",bank:"ING",amount:200,cond:"2 Monate Geldeingang",stage:3,open:"",frist:"",payout:"",cancel:"2027-02-10",lock:12,color:COLORS[3]}],
+profile:{onboarded:false,cap:0,capVis:"me",zins:false,zcap:5000,zmon:6,first:"",last:"",name:"",birth:"",photo:"",tax:"",history:[],helped:{},done:{},added:{},donated:{},active:{}},
+items:[],
 pool:[
 {id:"p1",sn:2,su:"Geldeingänge",refLimit:0,bank:"1822direkt",amount:200,cond:"2 Geldeingänge à 700 € aus Lohn oder BAföG",link:"https://www.1822direkt.de",until:"2027-03-31",minAge:18,maxAge:0,lock:12,status:"ok",by:"dev"},
 {id:"p2",sn:5,su:"Transaktionen",refLimit:3,bank:"comdirect",amount:250,cond:"5 Transaktionen à 25 € in 3 Monaten",link:"https://www.comdirect.de",until:"2027-02-28",minAge:18,maxAge:0,lock:6,status:"ok",by:"dev"},
@@ -116,7 +113,7 @@ smp.users.forEach(function(u){var x=s.users.filter(function(y){return y.id===u.i
 if(P.name&&!P.first){var nn=P.name.trim().split(/\s+/);P.first=nn.shift()||"";P.last=nn.join(" ");}
 s.tg=s.tg||smp.tg;if(P.cap==null){P.cap=Number(P.liq)||0;P.capVis=P.liq?"friends":"me";}if(P.zins==null)P.zins=false;P.zcap=P.zcap||P.cap||5000;P.zmon=P.zmon||6;if(!P.first)P.onboarded=false;
 s.seedV=8;return s;}
-function save(){if(!writeJSON(KEY,S)&&!save.warned){save.warned=true;toast("Speichern fehlgeschlagen. Ist der Speicher voll oder ein privates Fenster aktiv?");}}
+function save(){var cu=currentUser();if(cu){if(!S._sync||S._sync.uid!==cu.id)S._sync={uid:cu.id,version:0};S._sync.dirty=true;CHANGES++;schedulePush();}if(!writeJSON(KEY,S)&&!save.warned){save.warned=true;toast("Speichern fehlgeschlagen. Ist der Speicher voll oder ein privates Fenster aktiv?");}}
 function bump(k,n){var P=S.profile;P[k]=P[k]||{};P[k][MONTH]=(P[k][MONTH]||0)+(n||1);}
 
 /* ---------- Nutzer, Ranking, Werbelinks ---------- */
@@ -336,7 +333,8 @@ mine.forEach(function(o){var st={review:['wa','In Prüfung'],ok:['ok','Freigegeb
 h+=sec("Steuern")+'<div class="box" style="font-size:14px;color:var(--mu)">Prämien zählen meist zu den sonstigen Einkünften. Verdienst du im Jahr insgesamt weniger als den Grundfreibetrag (2026: 12.348 €), fällt keine Einkommensteuer an. Liegt dein Einkommen darüber, ist bei Prämien von mehr als 256 € pro Kalenderjahr der gesamte Betrag zu versteuern (Anlage SO). Das ist keine Steuerberatung.</div>';
 var fr=S.users.filter(function(u){return u.rel==="friend";}).length,inc=S.users.filter(function(u){return u.rel==="incoming";}).length;
 h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">Deine Daten liegen nur auf diesem Gerät. Mach ab und zu ein Backup, bevor du Browserdaten löschst oder das Handy wechselst.</p>';
+h+=accountHtml();
+h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">'+(currentUser()?'Deine Daten sind in deinem Konto gesichert. Das Backup ist eine zusätzliche Kopie für dich.':'Ohne Konto liegen deine Daten nur auf diesem Gerät. Mach ab und zu ein Backup oder leg ein Konto an.')+'</p>';
 h+=sec("Einstellungen")+'<div class="grp"><button class="it" data-a="zinstoggle"><span class="ico">'+ic("trend")+'</span><div class="m"><div class="t">Zinshopping-Tab</div><div class="s">Tagesgeld-Zinsen vergleichen und mitrechnen</div></div><span class="sw'+(P.zins?" on":"")+'"><i></i></span></button></div>';
 h+=sec("Mehr")+'<div class="grp"><button class="it" data-a="admin"><span class="ico">'+ic("shield")+'</span><div class="m"><div class="t">Admin-Bereich</div><div class="s">Einreichungen prüfen, Nachrichten, Absahner bestätigen</div></div><span class="chev">'+ic("chev",18)+'</span></button>';
 h+='<button class="it" data-a="reset" data-confirm="1"><span class="ico danger">'+ic("reset")+'</span><div class="m"><div class="t danger" data-lbl>Beispieldaten zurücksetzen</div></div></button></div>';
@@ -470,19 +468,20 @@ if(document.getElementById("frw")&&!document.getElementById("ov").classList.cont
 function follow(id){S.users.forEach(function(u){if(u.id===id){u.rel="pending";
 setTimeout(function(){if(u.rel==="pending"){u.rel="friend";save();toast(u.name+" hat deine Anfrage angenommen.");refreshPeople();if(document.getElementById("ov").classList.contains("hide"))render();}},2600);}});save();refreshPeople();}
 /* Einrichtung beim ersten Öffnen */
-var OB=0,OBN=5,OBD={};
+var OB=0,OBN=6,OBD={};
 function choice(key,val,title,sub){var on=String(OBD[key])===String(val);return'<button class="ch'+(on?' on':'')+'" data-a="obpick" data-v="'+key+'|'+val+'"><span class="chr"><i></i></span><span><span class="t">'+title+'</span>'+(sub?'<span class="s" style="display:block">'+sub+'</span>':'')+'</span></button>';}
 function obZinsPreview(){var el=document.getElementById("obzp");if(!el)return;var cap=num((document.getElementById("obcap")||{}).value||OBD.cap)||5000,t=(S.tg||[]).slice().sort(function(a,b){return zinsCalc(b,cap,6)-zinsCalc(a,cap,6);})[0];if(!t)return;
 document.getElementById("obzl").textContent="Mit "+eur(cap)+" in 6 Monaten, Beispiel "+t.bank;countUp(el,zinsCalc(t,cap,6),1100);}
 function renderOb(same0){var el=document.getElementById("ob"),P=S.profile;
 if(OBD.tax==null)OBD={tax:P.tax||"",capVis:P.capVis||"me",cap:P.cap||"",zins:P.zins?"1":""};
 var h='<div class="obin'+(same0?' still':'')+'"><div class="obbar"><i style="width:'+((OB+1)/OBN*100)+'%"></i></div><div class="obstep">Schritt '+(OB+1)+' von '+OBN+'</div>';
-if(OB===0)h+='<div class="obh">Willkommen bei Prämio</div><p class="obp">Richte kurz dein Profil ein. Bitte mit deinem echten Namen, damit deine Freunde dich finden. Andere sehen nur deinen Namen.</p><div class="row" style="gap:8px"><div><label for="obf">Vorname</label><input id="obf" value="'+esc(P.first)+'" autocomplete="given-name"></div><div><label for="obl">Nachname</label><input id="obl" value="'+esc(P.last)+'" autocomplete="family-name"></div></div><label for="obbd">Geburtsdatum</label><input id="obbd" type="date" value="'+esc(P.birth)+'"><p class="note">Nur für dich sichtbar. Damit prüft die App, für welche Aktionen du alt genug bist.</p><p class="note" id="oberr" style="color:var(--no)"></p><div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>';
-if(OB===1)h+='<div class="obh">Dein Einkommen</div><p class="obp">Verdienst du im Jahr mehr als 12.348 € (Grundfreibetrag 2026)? Nur dann ist die Freigrenze von 256 € für Prämien wichtig.</p><div class="chs">'+choice("tax","yes","Ja","Die App behält die 256-€-Grenze für dich im Blick")+choice("tax","no","Nein","Die Grenze wird ausgeblendet")+choice("tax","","Weiß ich nicht","Die Grenze wird sicherheitshalber angezeigt")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
-if(OB===2)h+='<div class="obh">Verschiebbares Kapital</div><p class="obp">Wie viel Geld könntest du kurzfristig zwischen Konten bewegen? Freiwillig. Damit rechnet die App Zinsen aus und findet Überweisungsbuddys.</p><label for="obcap">Betrag in €</label><input id="obcap" type="number" inputmode="decimal" value="'+esc(OBD.cap)+'" placeholder="z. B. 5000"><div class="chips" style="margin-top:10px">'+[1000,2500,5000,10000].map(function(v){return'<button class="chip lt" style="border:0;cursor:pointer" data-a="obchip" data-v="'+v+'">'+eur(v)+'</button>';}).join("")+'</div><label>Wer sieht den Betrag?</label><div class="chs">'+choice("capVis","me","Nur ich","Nur für den Zinsrechner")+choice("capVis","friends","Meine Freunde","Sie sehen, dass du als Überweisungsbuddy aushelfen kannst")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
-if(OB===3)h+='<div class="obh">Zinshopping</div><p class="obp">Viele Banken zahlen Neukunden für ein paar Monate höhere Tagesgeldzinsen. Wer sein Geld dorthin verschiebt, verdient nebenbei mit. Die App ist in erster Linie für Prämien, Zinshopping kannst du dazuschalten.</p><div class="box zbig" style="text-align:left"><div class="lab" id="obzl">Beispiel</div><div class="zv" id="obzp">0,00 €</div><div class="s">Zinsen, mit Beispieldaten berechnet</div></div><div class="chs">'+choice("zins","1","Zinshopping-Tab aktivieren","Vergleiche Tagesgeld und sieh die besten Gesamtangebote")+choice("zins","","Später","Jederzeit im Konto unter Einstellungen einschaltbar")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
-if(OB===4)h+='<div class="obh">Freunden folgen</div><p class="obp">Such nach den Namen deiner Freunde. Sie müssen deine Anfrage annehmen, dann seht ihr euch im Ranking, im Hilfe-Chat und bei den Werbelinks.</p><input id="obq" placeholder="Namen suchen" aria-label="Namen suchen" autocomplete="off"><div class="grp" id="obr" style="margin-top:10px">'+searchPeople("")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obdone">Fertig</button></div>';
-var y=el.scrollTop;el.innerHTML=h+'</div>';el.scrollTop=same0?y:0;if(OB===3&&!same0)obZinsPreview();}
+if(OB===0)h+=authHtml("ob");
+if(OB===1)h+='<div class="obh">Dein Profil</div><p class="obp">Richte kurz dein Profil ein. Bitte mit deinem echten Namen, damit deine Freunde dich finden. Andere sehen nur deinen Namen.</p><div class="row" style="gap:8px"><div><label for="obf">Vorname</label><input id="obf" value="'+esc(P.first)+'" autocomplete="given-name"></div><div><label for="obl">Nachname</label><input id="obl" value="'+esc(P.last)+'" autocomplete="family-name"></div></div><label for="obbd">Geburtsdatum</label><input id="obbd" type="date" value="'+esc(P.birth)+'"><p class="note">Nur für dich sichtbar. Damit prüft die App, für welche Aktionen du alt genug bist.</p><p class="note" id="oberr" style="color:var(--no)"></p><div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>';
+if(OB===2)h+='<div class="obh">Dein Einkommen</div><p class="obp">Verdienst du im Jahr mehr als 12.348 € (Grundfreibetrag 2026)? Nur dann ist die Freigrenze von 256 € für Prämien wichtig.</p><div class="chs">'+choice("tax","yes","Ja","Die App behält die 256-€-Grenze für dich im Blick")+choice("tax","no","Nein","Die Grenze wird ausgeblendet")+choice("tax","","Weiß ich nicht","Die Grenze wird sicherheitshalber angezeigt")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
+if(OB===3)h+='<div class="obh">Verschiebbares Kapital</div><p class="obp">Wie viel Geld könntest du kurzfristig zwischen Konten bewegen? Freiwillig. Damit rechnet die App Zinsen aus und findet Überweisungsbuddys.</p><label for="obcap">Betrag in €</label><input id="obcap" type="number" inputmode="decimal" value="'+esc(OBD.cap)+'" placeholder="z. B. 5000"><div class="chips" style="margin-top:10px">'+[1000,2500,5000,10000].map(function(v){return'<button class="chip lt" style="border:0;cursor:pointer" data-a="obchip" data-v="'+v+'">'+eur(v)+'</button>';}).join("")+'</div><label>Wer sieht den Betrag?</label><div class="chs">'+choice("capVis","me","Nur ich","Nur für den Zinsrechner")+choice("capVis","friends","Meine Freunde","Sie sehen, dass du als Überweisungsbuddy aushelfen kannst")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
+if(OB===4)h+='<div class="obh">Zinshopping</div><p class="obp">Viele Banken zahlen Neukunden für ein paar Monate höhere Tagesgeldzinsen. Wer sein Geld dorthin verschiebt, verdient nebenbei mit. Die App ist in erster Linie für Prämien, Zinshopping kannst du dazuschalten.</p><div class="box zbig" style="text-align:left"><div class="lab" id="obzl">Beispiel</div><div class="zv" id="obzp">0,00 €</div><div class="s">Zinsen, mit Beispieldaten berechnet</div></div><div class="chs">'+choice("zins","1","Zinshopping-Tab aktivieren","Vergleiche Tagesgeld und sieh die besten Gesamtangebote")+choice("zins","","Später","Jederzeit im Konto unter Einstellungen einschaltbar")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
+if(OB===5)h+='<div class="obh">Freunden folgen</div><p class="obp">Such nach den Namen deiner Freunde. Sie müssen deine Anfrage annehmen, dann seht ihr euch im Ranking, im Hilfe-Chat und bei den Werbelinks.</p><input id="obq" placeholder="Namen suchen" aria-label="Namen suchen" autocomplete="off"><div class="grp" id="obr" style="margin-top:10px">'+searchPeople("")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obdone">Fertig</button></div>';
+var y=el.scrollTop;el.innerHTML=h+'</div>';el.scrollTop=same0?y:0;if(OB===4&&!same0)obZinsPreview();}
 /* Safe-Space-Community */
 function openSafe(){var on=S.profile.safe;
 var h='<div style="text-align:center;padding:8px 8px 4px"><span class="ico ac" style="width:64px;height:64px;margin:0 auto">'+ic("shield",30,2)+'</span><h1 style="margin:14px 0 6px">Safe-Space-Community</h1><p style="color:var(--mu);margin:0">Ein geschützter Bereich für alle, die sich respektvoll austauschen und sich gegenseitig helfen wollen.</p></div>';
@@ -598,7 +597,7 @@ hnew:function(){openBankAdd();},
 hadd:function(){var v=vals();if(!v.bank.trim()){document.getElementById("err").textContent="Bitte einen Banknamen eintragen.";return;}S.profile.history.push({bank:v.bank.trim(),closed:v.closed});save();closeSheet();toast(v.bank.trim()+" hinzugefügt.");},
 hdel:function(v){S.profile.history.splice(Number(v),1);save();renderAcc();},
 profedit:function(){openProfile();},
-profsave:function(){var v=vals(),P=S.profile;P.first=v.first.trim();P.last=v.last.trim();P.name=(P.first+' '+P.last).trim();P.birth=v.birth;P.tax=v.tax;P.cap=num(v.cap);P.capVis=v.capVis;P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;save();closeSheet();toast("Gespeichert.");},
+profsave:function(){var v=vals(),P=S.profile;P.first=v.first.trim();P.last=v.last.trim();P.name=(P.first+' '+P.last).trim();P.birth=v.birth;P.tax=v.tax;P.cap=num(v.cap);P.capVis=v.capVis;P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;save();closeSheet();toast("Gespeichert.");if(currentUser())saveProfile(P.first,P.last).catch(function(e){console.warn(e);});},
 safe:function(){openSafe();},
 safeon:function(){S.profile.safe=true;save();openSafe();toast("Willkommen in der Safe-Space-Community.");},
 safeoff:function(){S.profile.safe=false;save();closeSheet();},
@@ -621,13 +620,18 @@ unfollow:function(v){S.users.forEach(function(u){if(u.id===v)u.rel="none";});sav
 accept:function(v){S.users.forEach(function(u){if(u.id===v)u.rel="friend";});save();refreshPeople();toast("Ihr seid jetzt befreundet.");},
 decline:function(v){S.users.forEach(function(u){if(u.id===v)u.rel="none";});save();refreshPeople();},
 obnext:function(){var P=S.profile;
-if(OB===0){var f=document.getElementById("obf").value.trim(),l=document.getElementById("obl").value.trim();if(!f||!l){document.getElementById("oberr").textContent="Bitte Vor- und Nachnamen eintragen.";return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=document.getElementById("obbd").value;}
-if(OB===1)P.tax=OBD.tax||"";
-if(OB===2){OBD.cap=document.getElementById("obcap").value;P.cap=num(OBD.cap);P.capVis=OBD.capVis||"me";P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;}
-if(OB===3){P.zins=OBD.zins==="1";buildNav();}
+if(OB===1){var f=document.getElementById("obf").value.trim(),l=document.getElementById("obl").value.trim();if(!f||!l){document.getElementById("oberr").textContent="Bitte Vor- und Nachnamen eintragen.";return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=document.getElementById("obbd").value;}
+if(OB===2)P.tax=OBD.tax||"";
+if(OB===3){OBD.cap=document.getElementById("obcap").value;P.cap=num(OBD.cap);P.capVis=OBD.capVis||"me";P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;}
+if(OB===4){P.zins=OBD.zins==="1";buildNav();}
 save();OB++;renderOb();},
 obback:function(){OB=Math.max(0,OB-1);renderOb();},
-obdone:function(){S.profile.onboarded=true;save();var el=document.getElementById("ob");el.classList.add("out");setTimeout(function(){el.remove();},400);render();},
+obdone:function(){finishOb();},
+auth:function(v){doAuth(v);},
+authm:function(v){var e=document.getElementById("aem");if(e)AUTHE=e.value;AUTHM=v;if(document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide")&&OB===0)renderOb(true);else sheet(authHtml("sheet"),true);},
+login:function(){sheet(authHtml("sheet"));},
+logout:function(){doLogout();},
+delacc:function(){doDelete();},
 zinstoggle:function(){S.profile.zins=!S.profile.zins;save();buildNav();renderAcc();toast(S.profile.zins?"Zinshopping-Tab ist jetzt in der Leiste.":"Zinshopping-Tab ausgeblendet.");},
 tgopen:function(v){openTg(v);},
 obpick:function(v){var p=v.split("|");OBD[p[0]]=p[1];renderOb(true);},
@@ -650,6 +654,66 @@ if(!validState(st)){toast("Das ist keine gültige Prämio-Datei.");return;}keepB
 if(e.target.id==="photo"&&e.target.files&&e.target.files[0]){var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){
 var c=document.createElement("canvas"),s=160,m=Math.min(img.width,img.height);c.width=c.height=s;
 c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();renderAcc();};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}});
+/* ---------- Konto und Abgleich ---------- */
+var AUTHM="up",AUTHE="";
+function authHtml(ctx){var u=currentUser(),up=AUTHM==="up",ob=ctx==="ob";
+var top=ob?'<div class="obh">Willkommen bei Prämio</div>':H(u?"Konto":(up?"Konto erstellen":"Anmelden"));
+if(u)return top+'<p class="'+(ob?'obp':'note')+'">Angemeldet als <b style="color:var(--ink)">'+esc(u.email)+'</b>.</p>'+(ob?'<div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>':'<div class="btns"><button class="btn" data-a="close">Schließen</button></div>');
+var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Später finden dich darüber auch deine Freunde.</p>';
+h+='<div class="seg"><button data-a="authm" data-v="up" class="'+(up?'on':'')+'">Neu hier</button><button data-a="authm" data-v="in" class="'+(up?'':'on')+'">Ich habe ein Konto</button></div>';
+h+='<label for="aem">E-Mail</label><input id="aem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(AUTHE)+'"><label for="apw">Passwort</label><input id="apw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"'+(up?' placeholder="mindestens 8 Zeichen"':'')+'>';
+h+='<p class="note" id="aerr" style="color:var(--no)" role="alert"></p>'+(ob?'<div class="obsp"></div>':'')+'<div class="btns"><button class="btn pri" id="abtn" data-a="auth" data-v="'+ctx+'">'+(up?'Konto erstellen':'Anmelden')+'</button></div>';
+if(ob)h+='<div style="text-align:center;margin-top:14px"><button class="inl" style="color:var(--mu);font-weight:500" data-a="obnext">Erst mal ohne Konto ausprobieren</button></div>';
+return h;}
+async function doAuth(ctx){var em=document.getElementById("aem").value.trim(),pw=document.getElementById("apw").value,err=document.getElementById("aerr"),b=document.getElementById("abtn");AUTHE=em;
+if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent="Bitte gib eine gültige E-Mail-Adresse ein.";return;}
+if(!pw){err.textContent="Bitte gib ein Passwort ein.";return;}
+if(AUTHM==="up"&&pw.length<8){err.textContent="Das Passwort braucht mindestens 8 Zeichen.";return;}
+b.disabled=true;b.textContent="Einen Moment …";err.textContent="";
+try{if(AUTHM==="up")await signUp(em,pw);else await signIn(em,pw);
+var r=await syncAfterLogin();
+if(ctx==="ob"){if(r==="remote"&&S.profile.onboarded){finishOb();toast("Willkommen zurück! Deine Daten sind da.");}else{OB++;renderOb();}}
+else{closeSheet();toast(r==="remote"?"Angemeldet. Deine Daten aus dem Konto sind jetzt da.":"Angemeldet. Deine Daten sind jetzt in deinem Konto gesichert.");if(r!=="remote"&&S.profile.first)saveProfile(S.profile.first,S.profile.last).catch(function(e){console.warn(e);});}
+}catch(e){err.textContent=niceError(e);b.disabled=false;b.textContent=AUTHM==="up"?"Konto erstellen":"Anmelden";}}
+function finishOb(){S.profile.onboarded=true;save();var el=document.getElementById("ob");if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}buildNav();render();
+if(currentUser()&&S.profile.first)saveProfile(S.profile.first,S.profile.last).catch(function(e){console.warn(e);});}
+function accountHtml(){var cu=currentUser(),h=sec("Konto")+'<div class="grp">';
+if(!cu)return h+'<button class="it" data-a="login"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">Anmelden oder Konto erstellen</div><div class="s">Damit deine Aktionen auf allen Geräten gleich sind</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
+var sy=S._sync||{},st=sy.dirty?(navigator.onLine?"Wird gespeichert …":"Offline, wird später abgeglichen"):"Mit deinem Konto abgeglichen";
+return h+'<div class="it flat"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">'+esc(cu.email)+'</div><div class="s">'+st+'</div></div></div>'+
+'<button class="it" data-a="logout" data-confirm="1"><span class="ico">'+ic("arrow")+'</span><div class="m"><div class="t" data-lbl>Abmelden</div><div class="s">Deine Daten bleiben im Konto und verschwinden von diesem Gerät</div></div></button>'+
+'<button class="it" data-a="delacc" data-confirm="1"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger" data-lbl>Konto löschen</div><div class="s">Löscht dein Konto und alles darin endgültig</div></div></button></div>';}
+function backupLocal(why){try{localStorage.setItem(KEY+"-"+why+"-"+Date.now(),JSON.stringify(S));}catch(e){}}
+/* Zwei Stände zusammenführen: der aus der Cloud gewinnt, Aktionen, die nur hier existieren, bleiben erhalten */
+function mergeRemote(rem){var loc=pickPrivate(S),d=rem.data||{},added=0;applyRemote(rem);
+var ids={};S.items.forEach(function(i){ids[i.id]=1;});(loc.items||[]).forEach(function(i){if(!ids[i.id]){S.items.push(i);added++;}});
+var hk={};S.profile.history.forEach(function(x){hk[(x.bank||"").toLowerCase()+"|"+x.closed]=1;});((loc.profile||{}).history||[]).forEach(function(x){if(!hk[(x.bank||"").toLowerCase()+"|"+x.closed]){S.profile.history.push(x);added++;}});
+if(added){S._sync.dirty=true;writeJSON(KEY,S);schedulePush();}return added;}
+function applyRemote(rem){var d=rem.data||{};PRIVATE_KEYS.forEach(function(k){if(d[k]!==undefined)S[k]=d[k];});
+var P=S.profile=S.profile||{};["helped","done","added","donated","active"].forEach(function(k){P[k]=P[k]||{};});P.history=P.history||[];S.items=S.items||[];S.known=S.known||{};S.used=S.used||{};
+S._sync={uid:currentUser().id,version:rem.version,dirty:false};writeJSON(KEY,S);buildNav();}
+async function syncAfterLogin(){var u=currentUser();if(!u)return null;var rem=await pull(),sy=S._sync||{};
+if(rem&&rem.data){if(sy.uid===u.id&&sy.version===rem.version){if(sy.dirty)await pushNow();return "same";}
+if(sy.uid&&sy.uid!==u.id){backupLocal("anderes-konto");applyRemote(rem);}else{backupLocal("vor-abgleich");mergeRemote(rem);}return "remote";}
+S._sync={uid:u.id,version:0,dirty:true};writeJSON(KEY,S);await pushNow();return "local";}
+/* CHANGES zählt jede Änderung. Nur wenn sich während des Hochladens nichts geändert hat, gilt der Stand als abgeglichen. */
+var PUSH_T=null,PUSH_BUSY=false,CHANGES=0;
+function schedulePush(){clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,1200);}
+async function pushNow(){var u=currentUser();if(!u||!S._sync||S._sync.uid!==u.id||!S._sync.dirty)return;if(PUSH_BUSY){schedulePush();return;}if(!navigator.onLine)return;
+var gen=CHANGES;PUSH_BUSY=true;try{var r=await push(JSON.parse(JSON.stringify(pickPrivate(S))),S._sync.version);
+if(r.conflict){var rem=await pull();if(rem){backupLocal("konflikt");mergeRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();toast("Auf einem anderen Gerät wurde inzwischen etwas geändert. Die Stände wurden zusammengeführt.");}}
+else if(r.ok){S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
+catch(e){console.warn("Abgleich fehlgeschlagen",e);}
+finally{PUSH_BUSY=false;}}
+/* Nach Rückkehr in die App: neueren Stand aus der Cloud holen */
+async function refreshFromCloud(){var u=currentUser();if(!u||!S._sync||S._sync.dirty||!navigator.onLine)return;
+try{var rem=await pull();if(rem&&rem.version!==S._sync.version){applyRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();}}catch(e){console.warn(e);}}
+function wipeLocal(){try{Object.keys(localStorage).forEach(function(k){if(k===KEY||k.indexOf(KEY+"-")===0)localStorage.removeItem(k);});}catch(e){}}
+async function doLogout(){try{if(S._sync&&S._sync.dirty)await pushNow();}catch(e){}
+if(S._sync&&S._sync.dirty&&!confirm("Ein paar Änderungen konnten noch nicht hochgeladen werden und gehen beim Abmelden verloren. Trotzdem abmelden?"))return;
+await signOut().catch(function(){});wipeLocal();location.reload();}
+async function doDelete(){try{await deleteAccount();wipeLocal();location.reload();}catch(e){toast(niceError(e));}}
+
 /* ---------- Stabilität ---------- */
 /* Unerwartete Fehler: nicht still kaputtgehen, sondern Bescheid geben */
 var ERRN=0;function onErr(m){console.error(m);if(ERRN++<3)toast("Da ist etwas schiefgelaufen. Deine Daten sind gespeichert. Lade die Seite neu, falls etwas hakt.");}
@@ -661,6 +725,9 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden)refr
 /* Zweiter Tab hat gespeichert: Stand übernehmen statt ihn später zu überschreiben */
 window.addEventListener("storage",function(e){if(e.key!==KEY||!e.newValue)return;var st=null;try{st=JSON.parse(e.newValue);}catch(x){}if(validState(st)){S=upgrade(st);buildNav();if(document.getElementById("ov").classList.contains("hide"))render();}});
 if(LOAD_WARN)setTimeout(function(){toast(LOAD_WARN);},1500);
+initAuth(function(ev){if(ev==="SIGNED_OUT"&&S._sync&&S._sync.uid){wipeLocal();location.reload();}}).then(function(u){if(u)return syncAfterLogin().then(function(r){if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))render();});}).catch(function(e){console.warn("Konto",e);});
+window.addEventListener("online",function(){pushNow();});
+document.addEventListener("visibilitychange",function(){if(!document.hidden)refreshFromCloud();});
 
 show("cal");if(!S.profile.onboarded){OB=0;OBD={};document.getElementById("ob").classList.remove("hide");renderOb();}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
