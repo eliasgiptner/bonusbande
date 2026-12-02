@@ -1,17 +1,20 @@
 {
   "name": "praemio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:e2e": "node tests/e2e/smoke.mjs",
-    "icons": "node scripts/make-icons.mjs"
+    "test:e2e": "npm run build:test && node tests/e2e/smoke.mjs && node tests/e2e/community.mjs",
+    "icons": "node scripts/make-icons.mjs",
+    "build:test": "VITE_SUPABASE_URL=http://127.0.0.1:54321 vite build --outDir dist-test",
+    "test:db": "bash supabase/test/run.sh"
   },
   "devDependencies": {
+    "pg": "^8.23.1",
     "vite": "^6.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^3.2.7"

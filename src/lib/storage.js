@@ -32,7 +32,7 @@ export function keepBackup(key) {
 /** Prüft grob, ob eine Import-Datei wie ein Prämio-Stand aussieht. */
 export function validState(s) {
   return !!s && typeof s === "object" && !Array.isArray(s)
-    && Array.isArray(s.items) && Array.isArray(s.pool)
+    && Array.isArray(s.items)
     && !!s.profile && typeof s.profile === "object";
 }
 
