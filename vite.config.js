@@ -9,8 +9,21 @@ const version = pkg.version + (process.env.VERCEL_GIT_COMMIT_SHA ? "-" + process
 /* Auf Vercel liegt die App direkt unter der Domain. Für einen Unterordner BASE=/ordner/ setzen. */
 const base = process.env.BASE || "/";
 
+/* Dieselben Sicherheits-Header wie auf Vercel auch lokal in "vite preview",
+   damit die Tests merken, wenn z. B. die Content-Security-Policy etwas blockiert.
+   Für Test-Builds wird die Adresse des lokalen Supabase-Nachbaus erlaubt. */
+const vercel = JSON.parse(readFileSync(new URL("./vercel.json", import.meta.url), "utf8"));
+const previewHeaders = {};
+vercel.headers.find((h) => h.source === "/(.*)").headers.forEach((h) => { previewHeaders[h.key] = h.value; });
+delete previewHeaders["Strict-Transport-Security"];
+previewHeaders["Content-Security-Policy"] = previewHeaders["Content-Security-Policy"].replace("; upgrade-insecure-requests", "");
+if (process.env.VITE_SUPABASE_URL) {
+  previewHeaders["Content-Security-Policy"] = previewHeaders["Content-Security-Policy"].replace("connect-src 'self'", "connect-src 'self' " + process.env.VITE_SUPABASE_URL);
+}
+
 export default defineConfig({
   base,
+  preview: { headers: previewHeaders },
   build: { target: "es2019" },
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [

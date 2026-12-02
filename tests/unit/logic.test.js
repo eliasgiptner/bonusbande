@@ -106,9 +106,47 @@ describe("Zinsen", () => {
 
 describe("Backup-Import", () => {
   it("erkennt gültige und ungültige Dateien", () => {
-    expect(validState({ items: [], pool: [], profile: {} })).toBe(true);
+    expect(validState({ items: [], profile: {} })).toBe(true);
     expect(validState({ items: [] })).toBe(false);
     expect(validState([])).toBe(false);
     expect(validState(null)).toBe(false);
+  });
+});
+
+import { sanitizeState } from "../../src/lib/sanitize.js";
+describe("sanitizeState: manipulierte Stände werden entschärft", () => {
+  const evil = '"><img src=x onerror=alert(1)>';
+  const s = sanitizeState({
+    seedV: 8,
+    profile: { first: "Anna", last: "B", birth: evil, photo: "javascript:alert(1)", tax: evil, cap: evil, capVis: evil, zmon: 7, history: [{ bank: "DKB", closed: evil }, null, "x"] },
+    items: [{ id: evil, poolId: evil, bank: "X", amount: evil, stage: evil, sn: evil, sd: 3, color: "red;background:url(x)", open: evil, ref: "r1", refName: "Lena" },
+      { id: "x1", stage: 9 }, { id: "x1", stage: -1 }],
+    pool: [{ id: "p1" }], users: [{ name: "Fake" }], refs: [], chats: {},
+    known: { [evil]: true, "123e4567-e89b-12d3-a456-426614174000": true },
+  });
+  it("wirft Prototyp-Beispieldaten raus", () => {
+    expect(s.pool).toBeUndefined(); expect(s.users).toBeUndefined(); expect(s.refs).toBeUndefined(); expect(s.chats).toBeUndefined();
+  });
+  it("lässt nur sichere IDs, Zahlen, Daten und Farben durch", () => {
+    const a = s.items[0];
+    expect(a.id).toMatch(/^[A-Za-z0-9_-]+$/);
+    expect(a.poolId).toBe(""); expect(a.ref).toBe(""); expect(a.refName).toBe("");
+    expect(a.amount).toBe(0); expect(a.stage).toBe(0); expect(a.sn).toBe(0);
+    expect(a.color).toBe("#64748b"); expect(a.open).toBe("");
+    expect(s.items[1].stage).toBe(4); expect(s.items[2].stage).toBe(0);
+    expect(new Set(s.items.map((i) => i.id)).size).toBe(3);
+  });
+  it("Profil: Datum, Bild, Auswahlfelder", () => {
+    expect(s.profile.birth).toBe(""); expect(s.profile.photo).toBe(""); expect(s.profile.tax).toBe("");
+    expect(s.profile.cap).toBe(0); expect(s.profile.capVis).toBe("me"); expect(s.profile.zmon).toBe(6);
+    expect(s.profile.history).toEqual([{ bank: "DKB", closed: "" }]);
+    expect(Object.keys(s.known)).toEqual(["123e4567-e89b-12d3-a456-426614174000"]);
+    expect(s.profile.name).toBe("Anna B");
+  });
+  it("behält gültige Daten unverändert", () => {
+    const ok = sanitizeState({ profile: { first: "A", last: "B", birth: "2000-01-31", tax: "no", cap: 5000, capVis: "friends", zmon: 12 },
+      items: [{ id: "x5", poolId: "123e4567-e89b-12d3-a456-426614174000", bank: "DKB", amount: 150, stage: 2, sn: 3, sd: 3, su: "Eingänge", payout: "2026-05-01", color: "#2f7de1" }] });
+    expect(ok.items[0]).toMatchObject({ id: "x5", bank: "DKB", amount: 150, stage: 2, sn: 3, sd: 3, payout: "2026-05-01", color: "#2f7de1" });
+    expect(ok.profile).toMatchObject({ birth: "2000-01-31", tax: "no", cap: 5000, capVis: "friends", liq: 5000, zmon: 12 });
   });
 });

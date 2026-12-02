@@ -120,6 +120,8 @@ insert into public.ref_uses (offer_id, ref_id) select l.offer_id, l.id from publ
 select case when (select count(*) from public.ref_uses) = 1 then 'ok: Freundes-Link genutzt' else 'FEHLER: Freundes-Link' end;
 select case when (select used from public.ref_choices((select id from public.offers where bank = 'Bank A')) where code = 'B-CODE') = 1
   then 'ok: belegte Plätze gezählt' else 'FEHLER: Zählung' end;
+update public.ref_uses set status = 'done';
+select case when (select count(*) from public.ref_uses where status = 'done') = 0 then 'ok: Erfolg erst nach eigenem Abschluss' else 'FEHLER: Erfolg ohne Abschluss' end;
 select pg_temp.als('b');
 update public.ref_links set code = 'NEU', user_id = pg_temp.id('d') where code = 'B-CODE';
 reset role;

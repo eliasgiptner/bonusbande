@@ -2,6 +2,7 @@ import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd
 import { checkEligibility, ageTxt, schufa } from "./lib/eligibility.js";
 import { zinsCalc } from "./lib/zins.js";
 import { readJSON, writeJSON, keepBackup, validState, downloadJSON } from "./lib/storage.js";
+import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, pull, push, pickPrivate, PRIVATE_KEYS, niceError } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
 import { IMPRESSUM, DATENSCHUTZ } from "./lib/legal.js";
@@ -50,15 +51,12 @@ return s;}
 /* Ältere gespeicherte Stände auf die neuen Felder bringen, ohne Eingaben zu verlieren.
    Ab Version 9 fliegen die Beispieldaten des Prototyps raus (erfundene Personen, Aktionen, Chats). */
 function upgrade(s){
-var P=s.profile=s.profile||{};P.history=P.history||[];s.items=s.items||[];s.known=s.known||{};s.used=s.used||{};
-if(P.name&&!P.first){var nn=P.name.trim().split(/\s+/);P.first=nn.shift()||"";P.last=nn.join(" ");}
-if(P.cap==null){P.cap=Number(P.liq)||0;P.capVis=P.liq?"friends":"me";}if(P.zins==null)P.zins=false;P.zcap=P.zcap||P.cap||5000;P.zmon=P.zmon||6;if(!P.first)P.onboarded=false;
-if((s.seedV||0)<9){["pool","users","refs","chats","pub","tg","adminMsgs","motm"].forEach(function(k){delete s[k];});
-["helped","done","added","donated","active","safe"].forEach(function(k){delete P[k];});
-/* Verweise auf Beispiel-Aktionen und Beispiel-Werber lösen, die Aktion selbst bleibt */
-s.items.forEach(function(i){if(i.poolId&&!UUID.test(i.poolId))i.poolId="";if(i.ref&&!UUID.test(i.ref)){i.ref="";}if(i.buddy&&!UUID.test(i.buddy.u||""))delete i.buddy;});
-s.used={};s.known={};}
-s.seedV=9;return s;}
+var P=s.profile=s.profile&&typeof s.profile==="object"?s.profile:{};
+if(P.name&&!P.first){var nn=String(P.name).trim().split(/\s+/);P.first=nn.shift()||"";P.last=nn.join(" ");}
+if(P.cap==null){P.cap=Number(P.liq)||0;P.capVis=P.liq?"friends":"me";}
+/* sanitizeState entfernt alles Unbekannte, auch die Beispieldaten des Prototyps (Version < 9),
+   und bringt jedes Feld in ein sicheres Format */
+var out=sanitizeState(s);if(!out.profile.first)out.profile.onboarded=false;out.seedV=9;return out;}
 function save(){var cu=currentUser();if(cu){if(!S._sync||S._sync.uid!==cu.id)S._sync={uid:cu.id,version:0};S._sync.dirty=true;CHANGES++;schedulePush();}if(!writeJSON(KEY,S)&&!save.warned){save.warned=true;toast("Speichern fehlgeschlagen. Ist der Speicher voll oder ein privates Fenster aktiv?");}}
 
 /* ---------- Personen, Ranking, Pool ---------- */
@@ -360,9 +358,11 @@ function startOffer(id,r){var o=offer(id),it={ref:"",sn:Number(o.sn)||0,sd:0,su:
 S.items.push(it);if(r)setRef(it,r);save();
 if(!r){closeSheet();show("todo");toast(o.bank+" steht jetzt unter „Konto eröffnen“.");return;}
 show("todo");codeSheet(refOf(it),true);}
+/* Domain eines Links anzeigen, damit man sieht, wohin er führt (Schutz vor Phishing-Links) */
+function host(u){try{return new URL(u).hostname.replace(/^www\./,"");}catch(e){return"";}}
 function codeSheet(r,fresh){var lk=safe(r.code);
 var h='<div style="text-align:center;padding:8px 8px 0">'+av({id:r.user,name:r.name},64)+'<h1 style="margin:14px 0 4px">'+(fresh?'Fast geschafft':'Dein Werber')+'</h1><p style="color:var(--mu);margin:0 0 14px">Eröffne dein Konto bei <b style="color:var(--ink)">'+esc(r.bank)+'</b> über '+(lk?'den Link':'den Code')+' von <b style="color:var(--ink)">'+esc(r.name)+'</b>. Gezählt wird, sobald deine Prämie da ist.</p></div>';
-h+='<div class="codebox gl"><div class="lab">'+(lk?'Werbelink':'Werbecode')+'</div><div class="cv"'+(lk?' style="font-size:15px;font-weight:500"':'')+'>'+esc(r.code)+'</div><div class="row" style="gap:8px">'+(lk?'<a class="btn pri" style="display:block" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Link öffnen</a>':'')+'<button class="btn" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';
+h+='<div class="codebox gl"><div class="lab">'+(lk?'Werbelink':'Werbecode')+'</div><div class="cv"'+(lk?' style="font-size:15px;font-weight:500;word-break:break-all"':'')+'>'+esc(r.code)+'</div>'+(lk?'<div class="s" style="margin:-4px 0 12px">Führt zu <b>'+esc(host(lk))+'</b>. Öffne ihn nur, wenn das die Seite der Bank ist.</div>':'')+'<div class="row" style="gap:8px">'+(lk?'<a class="btn pri" style="display:block" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Link öffnen</a>':'')+'<button class="btn" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';
 h+='<div class="btns" style="margin-top:8px"><button class="btn dark" data-a="close">'+(fresh?'Zu meinen Aktionen':'Schließen')+'</button></div>';sheet(h);}
 
 function openSubmit(){if(!currentUser()){sheet(H("Prämienaktion melden")+needLogin("Um eine Aktion zu melden, brauchst du ein Konto. So kann das Prämio-Team bei Fragen nachhaken, und du bekommst die Ranking-Punkte."));return;}
@@ -697,7 +697,7 @@ var ids={};S.items.forEach(function(i){ids[i.id]=1;});(loc.items||[]).forEach(fu
 var hk={};S.profile.history.forEach(function(x){hk[(x.bank||"").toLowerCase()+"|"+x.closed]=1;});((loc.profile||{}).history||[]).forEach(function(x){if(!hk[(x.bank||"").toLowerCase()+"|"+x.closed]){S.profile.history.push(x);added++;}});
 if(added){S._sync.dirty=true;writeJSON(KEY,S);schedulePush();}return added;}
 function applyRemote(rem){var d=rem.data||{};PRIVATE_KEYS.forEach(function(k){if(d[k]!==undefined)S[k]=d[k];});
-var P=S.profile=S.profile||{};["helped","done","added","donated","active"].forEach(function(k){P[k]=P[k]||{};});P.history=P.history||[];S.items=S.items||[];S.known=S.known||{};S.used=S.used||{};
+S=upgrade(S);
 S._sync={uid:currentUser().id,version:rem.version,dirty:false};writeJSON(KEY,S);buildNav();}
 async function syncAfterLogin(){var u=currentUser();if(!u)return null;var rem=await pull(),sy=S._sync||{};
 if(rem&&rem.data){if(sy.uid===u.id&&sy.version===rem.version){if(sy.dirty)await pushNow();return "same";}

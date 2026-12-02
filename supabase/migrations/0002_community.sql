@@ -337,12 +337,15 @@ drop policy if exists "Geworben: eigene sehen" on public.ref_uses;
 create policy "Geworben: eigene sehen" on public.ref_uses
   for select to authenticated using (user_id = auth.uid());
 drop policy if exists "Geworben: eintragen" on public.ref_uses;
+-- "done" (zählt beim Werber als Erfolg) nur, wenn ich die Aktion wirklich als geschafft gemeldet habe.
 create policy "Geworben: eintragen" on public.ref_uses
-  for insert to authenticated with check (user_id = auth.uid() and public.ref_usable(ref_id, offer_id));
+  for insert to authenticated with check (user_id = auth.uid() and public.ref_usable(ref_id, offer_id)
+    and (status = 'started' or exists (select 1 from public.completions c where c.user_id = auth.uid() and c.offer_id = ref_uses.offer_id)));
 drop policy if exists "Geworben: ändern" on public.ref_uses;
 create policy "Geworben: ändern" on public.ref_uses
   for update to authenticated using (user_id = auth.uid())
-  with check (user_id = auth.uid() and public.ref_usable(ref_id, offer_id));
+  with check (user_id = auth.uid() and public.ref_usable(ref_id, offer_id)
+    and (status = 'started' or exists (select 1 from public.completions c where c.user_id = auth.uid() and c.offer_id = ref_uses.offer_id)));
 drop policy if exists "Geworben: löschen" on public.ref_uses;
 create policy "Geworben: löschen" on public.ref_uses
   for delete to authenticated using (user_id = auth.uid());

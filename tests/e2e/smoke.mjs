@@ -16,7 +16,7 @@ await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit,
   ('Ungeprüft', 999, 'noch nicht freigegeben', 0, '', '', 'review', 18, 12)`);
 await fake.sql(`insert into public.rates (bank, rate, months, rate_after, max_amount) values ('Zinsbank', 3.2, 6, 1.0, 100000)`);
 
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe" });
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
   server.on("exit", () => rej(new Error("Server nicht gestartet")));
@@ -32,7 +32,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && (!/Failed to load resource/.test(m.text()) || /Content Security Policy/.test(m.text()))) errors.push(m.text()); });
 
   await page.goto(URL0);
   console.log("Einrichtung");

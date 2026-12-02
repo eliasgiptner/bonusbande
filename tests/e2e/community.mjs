@@ -13,7 +13,7 @@ execFileSync("bash", ["tests/e2e/setup-db.sh", "praemio_e2e"], { stdio: "inherit
 const fake = await startFakeSupabase({ port: API, db: "praemio_e2e" });
 await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, status, ref_limit) values
   ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'ok', 1)`);
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe" });
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
   server.on("exit", () => rej(new Error("Server nicht gestartet")));
@@ -29,6 +29,7 @@ async function person(first, last, email) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(first + ": " + String(e)));
+  page.on("console", (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(first + ": " + m.text()); });
   await page.goto(URL0);
   await page.waitForSelector("#ob:not(.hide) #aem");
   await page.fill("#aem", email);
