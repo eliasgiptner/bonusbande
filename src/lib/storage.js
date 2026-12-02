@@ -29,7 +29,7 @@ export function keepBackup(key) {
   } catch (e) { /* egal, nur Absicherung */ }
 }
 
-/** Prüft grob, ob eine Import-Datei wie ein Bonusbande-Stand aussieht. */
+/** Prüft grob, ob eine Import-Datei wie ein Premio-Stand aussieht. */
 export function validState(s) {
   return !!s && typeof s === "object" && !Array.isArray(s)
     && Array.isArray(s.items) && Array.isArray(s.pool)

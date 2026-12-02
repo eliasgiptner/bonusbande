@@ -1,8 +1,8 @@
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-/* Auf GitHub Pages liegt die App unter /bonusbande/. Mit eigener Domain BASE=/ setzen. */
-const base = process.env.BASE || "/bonusbande/";
+/* Auf Vercel liegt die App direkt unter der Domain. Für einen Unterordner BASE=/ordner/ setzen. */
+const base = process.env.BASE || "/";
 
 export default defineConfig({
   base,
@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: "prompt",
       includeAssets: ["icons/icon.svg", "icons/apple-touch-icon.png"],
       manifest: {
-        name: "Bonusbande",
-        short_name: "Bonusbande",
+        name: "Premio",
+        short_name: "Premio",
         description: "Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr rausholen.",
         lang: "de",
         start_url: ".",

@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-const PORT = 4174, URL0 = `http://localhost:${PORT}/bonusbande/`;
+const PORT = 4174, URL0 = `http://localhost:${PORT}/`;
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "pipe" });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
@@ -27,7 +27,7 @@ try {
   await page.goto(URL0);
   console.log("Einrichtung");
   await page.waitForSelector("#ob:not(.hide) .obh");
-  ok((await page.textContent(".obh")).includes("Bonusbande"), "Willkommen-Seite erscheint");
+  ok((await page.textContent(".obh")).includes("Premio"), "Willkommen-Seite erscheint");
   await page.click('[data-a="obnext"]');
   ok((await page.textContent("#oberr")).length > 0, "Ohne Namen geht es nicht weiter");
   await page.fill("#obf", "Test");
@@ -84,7 +84,7 @@ try {
     const l = document.querySelector('link[rel="manifest"]');
     return l ? (await fetch(l.href)).json() : null;
   });
-  ok(manifest && manifest.name === "Bonusbande" && manifest.icons.length >= 3, "Manifest zum Installieren vorhanden");
+  ok(manifest && manifest.name === "Premio" && manifest.icons.length >= 3, "Manifest zum Installieren vorhanden");
 
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
 } finally {

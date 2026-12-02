@@ -1,15 +1,15 @@
-# Bonusbande
+# Premio
 
 Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr rausholen.
 
-**App öffnen:** https://eliasgiptner.github.io/bonusbande/
+**App öffnen:** Link folgt, sobald das Projekt auf Vercel angelegt ist.
 
 ## Auf dem Handy installieren
 
 - **iPhone (Safari):** Link öffnen → Teilen-Symbol → „Zum Home-Bildschirm“.
 - **Android (Chrome):** Link öffnen → Menü ⋮ → „App installieren“.
 
-Danach öffnet sich Bonusbande wie eine normale App und funktioniert auch ohne Internet.
+Danach öffnet sich Premio wie eine normale App und funktioniert auch ohne Internet.
 
 ## Stand
 
@@ -33,4 +33,5 @@ Aufbau:
 - `src/app.js` – Oberfläche und App-Ablauf
 - `src/lib/` – reine Logik (Datum, Berechtigung, Zinsen, Speichern), mit Tests in `tests/unit/`
 - `public/icons/` – App-Icons (`npm run icons` erzeugt die PNGs aus `icon.svg`)
-- `.github/workflows/deploy.yml` – testet bei jedem Push und veröffentlicht `main` auf GitHub Pages
+- `.github/workflows/ci.yml` – testet jeden Push und Pull Request
+- `vercel.json` – Vercel veröffentlicht `main` automatisch und baut für jeden Pull Request eine Vorschau
