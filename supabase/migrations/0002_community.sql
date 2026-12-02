@@ -528,7 +528,9 @@ language sql stable security definer set search_path = '' as $$
       (select count(*)::int from public.completions c, m where c.user_id = pe.uid and c.completed_at >= m.start) as done,
       (select count(*)::int from public.message_thanks t join public.messages ms on ms.id = t.message_id, m
          where ms.user_id = pe.uid and t.created_at >= m.start) as helped,
-      (select count(*)::int from public.offers o, m where o.created_by = pe.uid and o.status = 'ok' and o.reviewed_at >= m.start) as added,
+      -- Admins geben ihre eigenen Meldungen selbst frei, dafür gibt es keine Punkte.
+      case when public.is_admin_user(pe.uid) then 0 else
+        (select count(*)::int from public.offers o, m where o.created_by = pe.uid and o.status = 'ok' and o.reviewed_at >= m.start) end as added,
       (select count(*)::int from public.messages ms, m where ms.user_id = pe.uid and ms.created_at >= m.start) as active
     from people pe
   )

@@ -139,7 +139,8 @@ export async function setFriendInfo(liq) {
 
 /* ---------- Pool ---------- */
 export async function submitOffer(o) {
-  const row = check(await sb.from("offers").insert(offerToDb(o)).select("*").single());
+  /* Admins veröffentlichen direkt, alle anderen landen in der Prüfung (erzwingt die Datenbank) */
+  const row = check(await sb.from("offers").insert({ ...offerToDb(o), status: C.admin ? "ok" : "review" }).select("*").single());
   const x = offerFromDb(row);
   C.pool.push(x); writeCache();
   return x;
