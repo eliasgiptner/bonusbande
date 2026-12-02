@@ -1,4 +1,4 @@
-# Premio
+# Prämio
 
 Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr rausholen.
 
@@ -9,7 +9,7 @@ Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr r
 - **iPhone (Safari):** Link öffnen → Teilen-Symbol → „Zum Home-Bildschirm“.
 - **Android (Chrome):** Link öffnen → Menü ⋮ → „App installieren“.
 
-Danach öffnet sich Premio wie eine normale App und funktioniert auch ohne Internet.
+Danach öffnet sich Prämio wie eine normale App und funktioniert auch ohne Internet.
 
 ## Stand
 

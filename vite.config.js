@@ -12,8 +12,8 @@ export default defineConfig({
       registerType: "prompt",
       includeAssets: ["icons/icon.svg", "icons/apple-touch-icon.png"],
       manifest: {
-        name: "Premio",
-        short_name: "Premio",
+        name: "Prämio",
+        short_name: "Prämio",
         description: "Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr rausholen.",
         lang: "de",
         start_url: ".",
