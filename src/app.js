@@ -113,7 +113,7 @@ smp.users.forEach(function(u){var x=s.users.filter(function(y){return y.id===u.i
 if(P.name&&!P.first){var nn=P.name.trim().split(/\s+/);P.first=nn.shift()||"";P.last=nn.join(" ");}
 s.tg=s.tg||smp.tg;if(P.cap==null){P.cap=Number(P.liq)||0;P.capVis=P.liq?"friends":"me";}if(P.zins==null)P.zins=false;P.zcap=P.zcap||P.cap||5000;P.zmon=P.zmon||6;if(!P.first)P.onboarded=false;
 s.seedV=8;return s;}
-function save(){var cu=currentUser();if(cu){if(!S._sync||S._sync.uid!==cu.id)S._sync={uid:cu.id,version:0};S._sync.dirty=true;schedulePush();}if(!writeJSON(KEY,S)&&!save.warned){save.warned=true;toast("Speichern fehlgeschlagen. Ist der Speicher voll oder ein privates Fenster aktiv?");}}
+function save(){var cu=currentUser();if(cu){if(!S._sync||S._sync.uid!==cu.id)S._sync={uid:cu.id,version:0};S._sync.dirty=true;CHANGES++;schedulePush();}if(!writeJSON(KEY,S)&&!save.warned){save.warned=true;toast("Speichern fehlgeschlagen. Ist der Speicher voll oder ein privates Fenster aktiv?");}}
 function bump(k,n){var P=S.profile;P[k]=P[k]||{};P[k][MONTH]=(P[k][MONTH]||0)+(n||1);}
 
 /* ---------- Nutzer, Ranking, Werbelinks ---------- */
@@ -696,14 +696,15 @@ async function syncAfterLogin(){var u=currentUser();if(!u)return null;var rem=aw
 if(rem&&rem.data){if(sy.uid===u.id&&sy.version===rem.version){if(sy.dirty)await pushNow();return "same";}
 if(sy.uid&&sy.uid!==u.id){backupLocal("anderes-konto");applyRemote(rem);}else{backupLocal("vor-abgleich");mergeRemote(rem);}return "remote";}
 S._sync={uid:u.id,version:0,dirty:true};writeJSON(KEY,S);await pushNow();return "local";}
-var PUSH_T=null,PUSH_BUSY=false,PUSH_AGAIN=false;
+/* CHANGES zählt jede Änderung. Nur wenn sich während des Hochladens nichts geändert hat, gilt der Stand als abgeglichen. */
+var PUSH_T=null,PUSH_BUSY=false,CHANGES=0;
 function schedulePush(){clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,1200);}
-async function pushNow(){var u=currentUser();if(!u||!S._sync||S._sync.uid!==u.id||!S._sync.dirty)return;if(PUSH_BUSY){PUSH_AGAIN=true;return;}if(!navigator.onLine)return;
-PUSH_BUSY=true;try{var r=await push(pickPrivate(S),S._sync.version);
+async function pushNow(){var u=currentUser();if(!u||!S._sync||S._sync.uid!==u.id||!S._sync.dirty)return;if(PUSH_BUSY){schedulePush();return;}if(!navigator.onLine)return;
+var gen=CHANGES;PUSH_BUSY=true;try{var r=await push(JSON.parse(JSON.stringify(pickPrivate(S))),S._sync.version);
 if(r.conflict){var rem=await pull();if(rem){backupLocal("konflikt");mergeRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();toast("Auf einem anderen Gerät wurde inzwischen etwas geändert. Die Stände wurden zusammengeführt.");}}
-else if(r.ok){S._sync.version=r.version;if(!PUSH_AGAIN)S._sync.dirty=false;writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
+else if(r.ok){S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
 catch(e){console.warn("Abgleich fehlgeschlagen",e);}
-finally{PUSH_BUSY=false;if(PUSH_AGAIN){PUSH_AGAIN=false;S._sync.dirty=true;schedulePush();}}}
+finally{PUSH_BUSY=false;}}
 /* Nach Rückkehr in die App: neueren Stand aus der Cloud holen */
 async function refreshFromCloud(){var u=currentUser();if(!u||!S._sync||S._sync.dirty||!navigator.onLine)return;
 try{var rem=await pull();if(rem&&rem.version!==S._sync.version){applyRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();}}catch(e){console.warn(e);}}

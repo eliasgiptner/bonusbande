@@ -82,8 +82,14 @@ export async function deleteAccount() {
 /** Öffentliches Profil (nur Name) anlegen oder aktualisieren. */
 export async function saveProfile(first, last) {
   if (!user) return;
-  const { error } = await sb.from("profiles").upsert({ id: user.id, first_name: first.slice(0, 50), last_name: last.slice(0, 50) });
+  const names = { first_name: String(first || "").slice(0, 50), last_name: String(last || "").slice(0, 50) };
+  /* Erst ändern; gibt es noch kein Profil, anlegen. (Ein "upsert" würde auch die ID
+     neu schreiben, und das verbieten die Zugriffsregeln absichtlich.) */
+  const { data, error } = await sb.from("profiles").update(names).eq("id", user.id).select("id");
   if (error) throw error;
+  if (data && data.length) return;
+  const ins = await sb.from("profiles").insert({ id: user.id, ...names });
+  if (ins.error && ins.error.code !== "23505") throw ins.error;
 }
 
 /** Privaten Stand aus der Cloud holen. null = noch nichts gespeichert. */

@@ -18,6 +18,7 @@ let failed = false;
 function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed = true; }
 const email = `test-${Date.now()}@praemio-test.de`, pw = "Test-Passwort-123";
 const errors = [];
+console.log("Test-Konto:", email);
 
 async function device(browser) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -30,10 +31,21 @@ async function device(browser) {
 async function itemCount(page) { await page.click('nav [data-v="todo"]'); return page.locator("#p-todo .it").count(); }
 async function waitSynced(page) {
   await page.waitForFunction(() => {
-    const s = JSON.parse(localStorage.getItem("praemio-planer-v2") || "{}");
+    const s = JSON.parse(localStorage.getItem("praemien-planer-v2") || "{}");
     return s._sync && s._sync.version > 0 && !s._sync.dirty;
   }, null, { timeout: 15000 });
 }
+
+/* Test-Konto auf jeden Fall wieder löschen, auch wenn der Test abbricht */
+async function cleanup(e, p) {
+  const H = { apikey: "sb_publishable_LHWh72Y9TFcpiLvG88noKw_p93f7CDY", "content-type": "application/json" };
+  const r = await fetch("https://hykncuqwyactxyailrbi.supabase.co/auth/v1/token?grant_type=password", { method: "POST", headers: H, body: JSON.stringify({ email: e, password: p }) });
+  if (r.status !== 200) return false;
+  const t = (await r.json()).access_token;
+  const d = await fetch("https://hykncuqwyactxyailrbi.supabase.co/rest/v1/rpc/delete_my_account", { method: "POST", headers: { ...H, authorization: "Bearer " + t }, body: "{}" });
+  return d.ok;
+}
+if (process.argv[2] === "--cleanup") { console.log("Aufgeräumt:", await cleanup(process.argv[3], pw)); process.exit(0); }
 
 const browser = await chromium.launch();
 let A;
@@ -51,6 +63,7 @@ try {
   await A.page.fill("#obbd", "2000-01-01");
   for (let i = 0; i < 4; i++) await A.page.click('[data-a="obnext"]');
   await A.page.click('[data-a="obdone"]');
+  await A.page.click('nav [data-v="todo"]');
   await A.page.click('[data-a="menu"]');
   await A.page.click('#sheet [data-a="offers"]');
   await A.page.locator('#sheet [data-a="offer"]').first().click();
@@ -59,6 +72,14 @@ try {
   ok(await itemCount(A.page) === 1, "Aktion auf Gerät A angelegt");
   await waitSynced(A.page);
   ok(true, "Gerät A hat hochgeladen");
+
+  const prof = await A.page.evaluate(async () => {
+    const a = JSON.parse(localStorage.getItem("praemio-auth"));
+    const r = await fetch("https://hykncuqwyactxyailrbi.supabase.co/rest/v1/profiles?select=first_name,last_name,is_admin&id=eq." + a.user.id, {
+      headers: { apikey: "sb_publishable_LHWh72Y9TFcpiLvG88noKw_p93f7CDY", authorization: "Bearer " + a.access_token } });
+    return r.json();
+  });
+  ok(prof.length === 1 && prof[0].first_name === "Test" && prof[0].is_admin === false, "Öffentliches Profil mit Namen angelegt, kein Admin");
 
   console.log("Gerät B: anmelden");
   const B = await device(browser);
@@ -71,6 +92,7 @@ try {
   ok(await itemCount(B.page) === 1, "Aktion von Gerät A ist auf Gerät B da");
 
   console.log("Gerät B ändert, Gerät A holt ab");
+  await B.page.click('nav [data-v="todo"]');
   await B.page.click('[data-a="menu"]');
   await B.page.click('#sheet [data-a="offers"]');
   await B.page.locator('#sheet [data-a="offer"]').first().click();
@@ -105,6 +127,7 @@ try {
   ok(again === 400, "Gelöschtes Konto kann sich nicht mehr anmelden");
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
 } finally {
+  if (failed) await cleanup(email, pw).catch((e) => console.log("Test-Konto bitte im Supabase-Dashboard löschen:", email, e.message));
   await browser.close();
   server.kill();
 }
