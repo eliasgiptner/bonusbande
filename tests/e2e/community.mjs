@@ -118,6 +118,19 @@ try {
   ok(await toastHas(A.page, "Zins eingetragen"), "Zins eingetragen");
   await A.page.click('#sheet [data-a="close"]');
 
+  console.log("Admin bearbeitet eine Aktion");
+  await syncNow(A.page);
+  await openTab(A.page, "todo");
+  await A.page.click('[data-a="menu"]');
+  await A.page.click('#sheet [data-a="offers"]');
+  await A.page.locator('#sheet [data-a="offer"]', { hasText: "Neue Bank" }).click();
+  await A.page.click('#sheet [data-a="offeredit"]');
+  await A.page.fill('#sheet [data-f="amount"]', "130");
+  await A.page.click('#sheet [data-a="dosubmit"]');
+  ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130")).length === 1, "Änderung in der Datenbank");
+  await closeSheet(A.page);
+
   console.log("Werbelink nach Prämie teilen");
   await openTab(A.page, "todo");
   await A.page.click('[data-a="menu"]');
@@ -235,6 +248,40 @@ try {
   await syncNow(A.page);
   await openTab(A.page, "com");
   ok(!(await A.page.textContent("#p-com")).includes("Ben"), "Ben ist aus Annas Ranking verschwunden");
+
+  console.log("Passwort");
+  await openTab(A.page, "acc");
+  await A.page.click('#p-acc [data-a="newpw"]');
+  await A.page.fill("#npw", "kurz");
+  await A.page.click('#sheet [data-a="donewpw"]');
+  ok((await A.page.textContent("#nerr")).includes("8 Zeichen"), "Zu kurzes Passwort wird abgelehnt");
+  await A.page.fill("#npw", "Neues-Passwort-456");
+  await A.page.click('#sheet [data-a="donewpw"]');
+  ok(await toastHas(A.page, "Neues Passwort gespeichert"), "Passwort geändert");
+
+  const C1 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const c1 = await C1.newPage();
+  c1.on("pageerror", (e) => errors.push("Gerät 3: " + String(e)));
+  await c1.goto(URL0);
+  await c1.waitForSelector("#ob:not(.hide) #aem");
+  await c1.click('[data-a="authm"][data-v="in"]');
+  await c1.click('[data-a="forgot"]');
+  await c1.fill("#fem", "anna@test.de");
+  await c1.click('#sheet [data-a="dofgt"]');
+  await c1.waitForFunction(() => document.getElementById("sheet").textContent.includes("E-Mail ist unterwegs"));
+  ok(fake.recovered.includes("anna@test.de"), "„Passwort vergessen“ fordert die Mail an");
+  await c1.goto("about:blank");
+  await c1.goto(URL0 + (await fake.recoveryHash("anna@test.de")));
+  await c1.waitForSelector("#npw", { timeout: 10000 });
+  ok(await c1.waitForSelector("#ob", { state: "detached", timeout: 3000 }).then(() => true, () => false), "Über den Mail-Link angemeldet, Einrichtung übersprungen");
+  ok(!(await c1.evaluate(() => location.hash)).includes("access_token"), "Zugangsdaten verschwinden aus der Adresszeile");
+  await c1.fill("#npw", "Wieder-Neu-789");
+  await c1.click('#sheet [data-a="donewpw"]');
+  ok(await toastHas(c1, "Neues Passwort gespeichert"), "Neues Passwort über den Mail-Link festgelegt");
+  const login = await c1.evaluate(async (api) => (await fetch(api + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "anna@test.de", password: "Wieder-Neu-789" }) })).status, fake.url);
+  ok(login === 200, "Anmelden mit dem neuen Passwort klappt");
+  await C1.close();
 
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
 } catch (e) {

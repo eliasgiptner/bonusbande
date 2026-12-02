@@ -4,8 +4,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { SUPABASE_URL, SUPABASE_KEY } from "./config.js";
 
+/* Kommt jemand über den Link aus der "Passwort vergessen"-Mail, steht das im Adress-Hash.
+   Muss vor createClient gelesen werden, weil Supabase den Hash danach entfernt. */
+const HASH = typeof location !== "undefined" ? location.hash : "";
+export const RECOVERY = /type=recovery/.test(HASH);
+export const LINK_ERROR = (/error_description=([^&]+)/.exec(HASH) || [])[1] ? decodeURIComponent(/error_description=([^&]+)/.exec(HASH)[1].replace(/\+/g, " ")) : "";
+
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: "praemio-auth" },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: "praemio-auth" },
 });
 
 /** Diese Teile des App-Zustands gehören der Person und werden synchronisiert. */
@@ -24,12 +30,17 @@ export function currentUser() { return user; }
 export function niceError(e) {
   const m = String((e && (e.message || e.error_description)) || e || "");
   if (/^Konto angelegt/.test(m)) return m;
+  /* Eigene Meldungen der Datenbank (z. B. Spam-Bremse) sind schon verständlich formuliert */
+  if (e && e.code === "P0001") return m;
   if (/invalid login credentials/i.test(m)) return "E-Mail oder Passwort stimmt nicht.";
   if (/already registered|already been registered|user_already_exists/i.test(m)) return "Für diese E-Mail gibt es schon ein Konto. Melde dich stattdessen an.";
   if (/password.*(at least|short|6)/i.test(m)) return "Das Passwort braucht mindestens 8 Zeichen.";
   if (/weak/i.test(m)) return "Das Passwort ist zu leicht zu erraten. Nimm ein längeres.";
   if (/email.*not.*confirmed/i.test(m)) return "Diese E-Mail ist noch nicht bestätigt.";
   if (/invalid.*email|email.*invalid|validate email/i.test(m)) return "Bitte gib eine gültige E-Mail-Adresse ein.";
+  if (/same.*password|different from the old/i.test(m)) return "Das neue Passwort muss sich vom alten unterscheiden.";
+  if (/expired|invalid.*(token|link)|otp/i.test(m)) return "Der Link ist abgelaufen oder wurde schon benutzt. Fordere einfach einen neuen an.";
+  if (/row-level security|permission denied|42501/i.test(m)) return "Das darfst du leider nicht.";
   if (/rate limit|too many/i.test(m)) return "Zu viele Versuche. Warte kurz und probier es dann noch einmal.";
   if (/fetch|network|failed to fetch|load failed/i.test(m)) return "Keine Verbindung zum Server. Bist du online?";
   return "Das hat nicht geklappt: " + m;
@@ -65,6 +76,17 @@ export async function signIn(email, password) {
   if (error) throw error;
   user = data.user;
   return user;
+}
+
+/** Mail mit Link zum Zurücksetzen schicken. Verrät absichtlich nicht, ob es das Konto gibt. */
+export async function resetPassword(email) {
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/" });
+  if (error && !/not found|user/i.test(error.message)) throw error;
+}
+
+export async function changePassword(password) {
+  const { error } = await sb.auth.updateUser({ password });
+  if (error) throw error;
 }
 
 export async function signOut() {

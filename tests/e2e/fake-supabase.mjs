@@ -196,6 +196,18 @@ export async function startFakeSupabase({ port = 54321, db = "praemio_e2e" } = {
       }
       return session(r.rows[0]);
     }
+    if (p === "/recover" && req.method === "POST") { RECOVER.push(String(body.email || "").toLowerCase()); return {}; }
+    if (p === "/user" && req.method === "PUT") {
+      const c = readToken(req.headers.authorization);
+      const r = c ? await sql("select id, email from auth.users where id::text = $1", [c.sub]) : { rows: [] };
+      if (!r.rows.length) throw Object.assign(new Error("User not found"), { status: 401, code: "user_not_found" });
+      if (body.password) {
+        if (String(body.password).length < 6) throw Object.assign(new Error("Password should be at least 6 characters."), { status: 422, code: "weak_password" });
+        if (PW.get(r.rows[0].email) === body.password) throw Object.assign(new Error("New password should be different from the old password."), { status: 422, code: "same_password" });
+        PW.set(r.rows[0].email, body.password);
+      }
+      return userObj(r.rows[0]);
+    }
     if (p === "/user") {
       const c = readToken(req.headers.authorization);
       const r = c ? await sql("select id, email from auth.users where id::text = $1", [c.sub]) : { rows: [] };
@@ -205,12 +217,12 @@ export async function startFakeSupabase({ port = 54321, db = "praemio_e2e" } = {
     if (p === "/logout") return undefined;
     throw Object.assign(new Error("Nicht nachgebaut: " + p), { status: 404 });
   }
-  const PW = new Map();
+  const PW = new Map(), RECOVER = [];
 
   const server = http.createServer(async (req, res) => {
     const cors = {
       "access-control-allow-origin": req.headers.origin || "*",
-      "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PATCH,DELETE,OPTIONS",
+      "access-control-allow-headers": "*", "access-control-allow-methods": "GET,POST,PATCH,PUT,DELETE,OPTIONS",
       "access-control-expose-headers": "content-range",
     };
     if (req.method === "OPTIONS") { res.writeHead(204, cors); res.end(); return; }
@@ -231,5 +243,11 @@ export async function startFakeSupabase({ port = 54321, db = "praemio_e2e" } = {
     }
   });
   await new Promise((r) => server.listen(port, "127.0.0.1", r));
-  return { url: `http://127.0.0.1:${port}`, sql, close: () => Promise.all([new Promise((r) => server.close(r)), pool.end()]) };
+  /* Für Tests: Link aus der "Passwort vergessen"-Mail nachbauen */
+  const recoveryHash = async (email) => {
+    const r = await sql("select id, email from auth.users where email = $1", [email]);
+    const ss = session(r.rows[0]);
+    return `#access_token=${ss.access_token}&expires_at=${ss.expires_at}&expires_in=3600&refresh_token=${ss.refresh_token}&token_type=bearer&type=recovery`;
+  };
+  return { url: `http://127.0.0.1:${port}`, sql, recoveryHash, recovered: RECOVER, close: () => Promise.all([new Promise((r) => server.close(r)), pool.end()]) };
 }

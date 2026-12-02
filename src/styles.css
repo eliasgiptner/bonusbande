@@ -212,3 +212,9 @@ textarea{resize:vertical}
 .amts button:active{transform:scale(.95)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;z-index:20;max-width:90%;font-size:14px;font-weight:500;text-align:center;animation:ovin .2s ease}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* Hinweis-Punkt in der Tab-Leiste (z. B. neue Freundschaftsanfrage) */
+nav button{position:relative}
+nav button .nd{position:absolute;top:5px;left:calc(50% + 8px);width:9px;height:9px;border-radius:50%;background:var(--no,#e03131);box-shadow:0 0 0 2px var(--glass2,#fff)}
+.legal p{margin:0 0 12px}.legal ul{margin:0 0 12px;padding-left:20px}.legal li{margin-bottom:6px}
+/* Sheets und Meldungen auch über der Einrichtung zeigen (z. B. "Passwort vergessen") */
+.ov{z-index:45}#toast{z-index:60}
