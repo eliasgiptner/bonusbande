@@ -44,4 +44,14 @@ export function checkEligibility(o, ctx) {
   return { ok, warn: ok && warn, r };
 }
 
-export function schufa(o) { return !!(o.schufa || /kreditkarte|dispo|kredit/i.test(o.cond || "")); }
+/* Schufa-Wirkung einer Aktion (Quelle: SCHUFA, 12 Score-Kriterien, Stand 03.12.2026):
+   2 = Kreditkarte, Dispo oder Kredit: Anfrage zählt, dazu ein Vertrag mit Kreditrisiko.
+   1 = Girokonto oder anderes Konto: Die Bank fragt meist an, Anfrage/Abschluss zählt 12 Monate im Score.
+   0 = nichts davon erkennbar. */
+export function schufaLevel(o) {
+  const t = (o.cond || "") + " " + (o.su || "");
+  if (o.schufa || /kreditkarte|dispo|kredit/i.test(t)) return 2;
+  if (/giro|konto/i.test(t)) return 1;
+  return 0;
+}
+export function schufa(o) { return schufaLevel(o) > 0; }

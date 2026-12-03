@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { iso, esc, color, imgSrc, addM, num, safe, dd, age } from "../../src/lib/util.js";
-import { checkEligibility } from "../../src/lib/eligibility.js";
+import { checkEligibility, schufaLevel } from "../../src/lib/eligibility.js";
 import { zinsCalc } from "../../src/lib/zins.js";
 import { validState } from "../../src/lib/storage.js";
 
@@ -148,5 +148,20 @@ describe("sanitizeState: manipulierte Stände werden entschärft", () => {
       items: [{ id: "x5", poolId: "123e4567-e89b-12d3-a456-426614174000", bank: "DKB", amount: 150, stage: 2, sn: 3, sd: 3, su: "Eingänge", payout: "2026-05-01", color: "#2f7de1" }] });
     expect(ok.items[0]).toMatchObject({ id: "x5", bank: "DKB", amount: 150, stage: 2, sn: 3, sd: 3, payout: "2026-05-01", color: "#2f7de1" });
     expect(ok.profile).toMatchObject({ birth: "2000-01-31", tax: "no", cap: 5000, capVis: "friends", liq: 5000, zmon: 12 });
+  });
+});
+
+describe("Schufa-Stufe", () => {
+  it("Kreditkarte, Dispo oder Schufa-Haken = 2", () => {
+    expect(schufaLevel({ cond: "Kreditkarte beantragen" })).toBe(2);
+    expect(schufaLevel({ cond: "Girokonto mit Dispo" })).toBe(2);
+    expect(schufaLevel({ cond: "x", schufa: true })).toBe(2);
+  });
+  it("normales Girokonto = 1", () => {
+    expect(schufaLevel({ cond: "Erstes Girokonto eröffnen" })).toBe(1);
+    expect(schufaLevel({ cond: "AktivKonto online eröffnen" })).toBe(1);
+  });
+  it("ohne Hinweis auf Konto oder Kredit = 0", () => {
+    expect(schufaLevel({ cond: "3 Monate Geldeingang ab 700 €" })).toBe(0);
   });
 });

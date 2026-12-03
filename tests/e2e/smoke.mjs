@@ -105,6 +105,17 @@ try {
   await page.waitForSelector("#intro", { state: "detached" });
   ok(true, "Einführung schließt wieder");
 
+  console.log("Häufige Fragen");
+  await page.click('#p-acc [data-a="faq"]');
+  await page.waitForSelector("#sheet details.fq");
+  ok(await page.locator("#sheet details.fq").count() >= 10, "Häufige Fragen sind da");
+  ok(await page.locator("#sheet details.fq[open]").count() === 0, "Alle Fragen sind zu Beginn zugeklappt");
+  await page.click("#fq-steuern summary");
+  ok((await page.textContent("#fq-steuern")).includes("Freigrenze"), "Frage klappt auf");
+  ok(await page.locator("#sheet .fsrc a").count() >= 5, "Quellen sind verlinkt");
+  await page.click('#sheet [data-a="close"]');
+  await page.waitForSelector("#ov.hide", { state: "attached" });
+
   console.log("Alle Tabs");
   for (const t of ["cal", "com", "acc", "todo"]) {
     await page.click(`nav [data-v="${t}"]`);
