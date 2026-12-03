@@ -101,7 +101,12 @@ try {
   await page.click('#p-acc [data-a="intro"]');
   await page.waitForSelector("#intro .obh");
   ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
-  await page.click('#intro [data-a="introskip"]');
+  for (let i = 0; i < 4; i++) await page.click('#intro [data-a="intronext"]');
+  await page.click('#intro [data-a="faq"]');
+  await page.waitForSelector("#sheet details.fq");
+  ok(true, "Letzte Einführungsseite verlinkt die Häufigen Fragen");
+  await page.click('#sheet [data-a="close"]');
+  await page.click('#intro [data-a="intronext"]');
   await page.waitForSelector("#intro", { state: "detached" });
   ok(true, "Einführung schließt wieder");
 
@@ -111,7 +116,7 @@ try {
   ok(await page.locator("#sheet details.fq").count() >= 10, "Häufige Fragen sind da");
   ok(await page.locator("#sheet details.fq[open]").count() === 0, "Alle Fragen sind zu Beginn zugeklappt");
   await page.click("#fq-steuern summary");
-  ok((await page.textContent("#fq-steuern")).includes("Freigrenze"), "Frage klappt auf");
+  ok((await page.textContent("#fq-steuern")).includes("Grundfreibetrag"), "Frage klappt auf");
   ok(await page.locator("#sheet .fsrc a").count() >= 5, "Quellen sind verlinkt");
   await page.click('#sheet [data-a="close"]');
   await page.waitForSelector("#ov.hide", { state: "attached" });
