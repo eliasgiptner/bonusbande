@@ -1,4 +1,5 @@
 /* Kleine, reine Hilfsfunktionen ohne Zugriff auf DOM oder App-Zustand. */
+import { bankKey } from "./banks.js";
 
 /** Datum als "JJJJ-MM-TT" in lokaler Zeit. */
 export function iso(d) {
@@ -56,8 +57,9 @@ export function num(v) {
   return isFinite(n) ? n : 0;
 }
 
+/** Gleiche Bank? Erkennt auch andere Schreibweisen ("Post Bank" = "Postbank AG"), siehe banks.js. */
 export function same(a, b) {
-  return String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+  return bankKey(a) === bankKey(b);
 }
 
 /** Nur http(s)-Links zulassen. */
