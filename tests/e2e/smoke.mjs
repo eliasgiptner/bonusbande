@@ -57,6 +57,21 @@ try {
   await page.fill("#obf", "Test");
   await page.fill("#obl", "Person");
   await page.fill("#obbd", "2000-01-01");
+  await page.click('[data-a="obnext"]');
+  ok((await page.textContent(".obh")).includes("Deine Banken"), "Einrichtung fragt nach den Banken");
+  await page.click('[data-a="obhadd"]');
+  ok((await page.textContent("#obherr")).includes("Banknamen"), "Ohne Banknamen wird nichts hinzugefügt");
+  await page.fill("#obhb", "ING");
+  await page.click('[data-a="obhadd"]');
+  await page.fill("#obhb", "DKB");
+  await page.click('[data-a="obpick"][data-v="hst|closed"]');
+  ok(await page.inputValue("#obhb") === "DKB", "Eingabe bleibt beim Umschalten erhalten");
+  await page.click('[data-a="obhadd"]');
+  ok((await page.textContent("#obherr")).includes("Kündigungsdatum"), "Gekündigt ohne Datum geht nicht");
+  await page.fill("#obhc", "2026-03-01");
+  await page.click('[data-a="obhadd"]');
+  ok(await page.locator("#obhl .it").count() === 2, "Zwei Banken eingetragen");
+  ok((await page.textContent("#obhl")).includes("Gekündigt am 01.03.2026"), "Kündigungsdatum wird angezeigt");
   for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
   ok((await page.textContent("#ob")).includes("Ohne Konto geht das noch nicht"), "Freunde-Schritt erklärt, dass ein Konto nötig ist");
   await page.click('[data-a="obdone"]');
@@ -109,6 +124,8 @@ try {
   await page.click('#intro [data-a="intronext"]');
   await page.waitForSelector("#intro", { state: "detached" });
   ok(true, "Einführung schließt wieder");
+
+  ok((await page.textContent("#p-acc")).includes("ING") && (await page.textContent("#p-acc")).includes("Gekündigt am 01.03.2026"), "Banken aus der Einrichtung stehen im Konto");
 
   console.log("Häufige Fragen");
   await page.click('#p-acc [data-a="faq"]');

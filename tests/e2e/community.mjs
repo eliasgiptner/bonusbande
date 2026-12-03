@@ -48,7 +48,7 @@ async function person(first, last, email) {
   await page.fill("#obf", first);
   await page.fill("#obl", last);
   await page.fill("#obbd", "1995-05-05");
-  for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
+  for (let i = 0; i < 5; i++) await page.click('[data-a="obnext"]');
   await page.click('[data-a="obdone"]');
   await page.waitForSelector("#ob", { state: "detached" });
   return { ctx, page };
