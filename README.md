@@ -11,28 +11,43 @@ Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr r
 
 Danach öffnet sich Prämio wie eine normale App und funktioniert auch ohne Internet.
 
-## Stand
+## Was die App kann
 
-- Aktionen, Kalender, Berechtigungs-Check, Zinshopping und Freigrenze laufen komplett auf dem Gerät.
-- Mit Konto (E-Mail + Passwort, über Supabase) werden die eigenen Daten zwischen Geräten abgeglichen. Ohne Konto bleiben sie nur auf dem Gerät.
-- Unter **Konto → Deine Daten** gibt es zusätzlich Backup und Wiederherstellen.
-- Community (Freunde, Ranking, Werbelinks, Chats) und Admin-Bereich sind noch **Beispieldaten**. Sie werden als Nächstes mit Supabase echt.
+- **Aktionen:** Prämien aus dem Pool starten oder eigene eintragen, Schritte abhaken, Fristen im Kalender (mit Erinnerung in Google Kalender), Karteikarten „Weitermachen“.
+- **Berechtigungs-Check:** Alter, laufende Konten und Neukunden-Sperren werden vor dem Start geprüft.
+- **Freigrenze und Steuern:** 256-€-Grenze im Blick, abhängig vom Einkommen.
+- **Zinshopping (zuschaltbar):** Tagesgeld-Angebote vergleichen und mit Prämien verrechnen.
+- **Konto:** E-Mail und Passwort, Abgleich zwischen Geräten, Passwort vergessen/ändern, Konto löschen. Ohne Konto bleibt alles nur auf dem Gerät.
+- **Community (mit Konto):** Freunde per Namen suchen und Anfragen annehmen, Ranking unter Freunden, eigenen Werbelink nach erhaltener Prämie teilen, Werber aus dem Freundeskreis wählen, Hilfe-Chat je Aktion (Freundeskreis oder öffentlich), Geld-Partner finden, Nachricht ans Team.
+- **Admin-Bereich (nur für Admins):** gemeldete Aktionen freigeben oder ablehnen, Aktionen korrigieren oder archivieren, Nachrichten bearbeiten, Tagesgeld-Zinsen pflegen.
+
+Admin wird man, indem in Supabase in der Tabelle `profiles` bei der eigenen Zeile `is_admin` auf `true` gesetzt wird. Das geht nur im Dashboard, nicht aus der App heraus.
+
+## Sicherheit
+
+- Was jemand sehen und ändern darf, entscheidet die Datenbank (Row Level Security, Spaltenrechte, Prüf-Trigger), nicht die App. `supabase/test/` prüft das mit über 50 Fällen, auch in der CI.
+- Streng eingestellte Content-Security-Policy und weitere Schutz-Header (`vercel.json`). Ändert sich die Supabase-Adresse, muss sie dort unter `connect-src` angepasst werden.
+- Alles, was angezeigt wird, wird maskiert; geladene Stände (auch Backup-Dateien) werden vor der Nutzung bereinigt (`src/lib/sanitize.js`).
+- Spam-Bremsen in der Datenbank für Chat, Meldungen, Freundschaftsanfragen und gemeldete Aktionen.
+- Keine Tracker, keine externen Schriften. Der geheime `service_role`-Schlüssel gehört nie ins Repo.
 
 ## Entwickeln
 
 ```bash
 npm install
 npm run dev        # lokaler Server mit Live-Reload
-npm test           # Unit-Tests der Rechenlogik
+npm test           # Unit-Tests der Logik
+npm run test:db    # Zugriffsregeln gegen lokales Postgres (PGHOST/PGUSER/PGPASSWORD)
+npm run test:e2e   # Browser-Tests gegen einen lokalen Supabase-Nachbau (braucht Postgres + Playwright)
 npm run build      # fertige App nach dist/
-npm run test:e2e   # Browser-Rauchtest gegen dist/ (braucht Playwright)
 ```
 
 Aufbau:
 
 - `index.html` – Gerüst der Seite
 - `src/app.js` – Oberfläche und App-Ablauf
-- `src/lib/` – reine Logik (Datum, Berechtigung, Zinsen, Speichern), mit Tests in `tests/unit/`
+- `src/lib/` – Logik: Datum, Berechtigung, Zinsen, Speichern, Bereinigung (`sanitize.js`), Konto und Abgleich (`cloud.js`), Community-Daten (`community.js`), Rechtstexte (`legal.js`)
+- `tests/unit/` – Unit-Tests; `tests/e2e/` – Rauchtest und Community-Test mit zwei Personen gegen `fake-supabase.mjs` (bildet Anmeldung und REST-API von Supabase auf einer echten Postgres-Datenbank mit den echten Migrationen nach)
 - `public/icons/` – App-Icons (`npm run icons` erzeugt die PNGs aus `icon.svg`)
 - `.github/workflows/ci.yml` – testet jeden Push und Pull Request
 - `vercel.json` – Vercel veröffentlicht `main` automatisch und baut für jeden Pull Request eine Vorschau
@@ -40,6 +55,12 @@ Aufbau:
 ## Datenbank (Supabase)
 
 - `supabase/migrations/` – SQL-Dateien, der Reihe nach im Supabase **SQL Editor** ausführen. Jede kann gefahrlos mehrfach laufen.
-- `supabase/test/` – prüft die Zugriffsregeln gegen ein lokales Postgres.
-- `src/lib/config.js` – öffentliche Projekt-URL und Publishable Key. Der geheime `service_role`-Schlüssel gehört nie ins Repo.
+- `supabase/test/` – prüft die Zugriffsregeln gegen ein lokales Postgres (`npm run test:db`).
+- `src/lib/config.js` – öffentliche Projekt-URL und Publishable Key.
 - `node tests/e2e/cloud.mjs` – Abgleich-Test mit zwei Geräten gegen die echte Datenbank (legt ein Test-Konto an und löscht es wieder).
+
+## Vor dem öffentlichen Start
+
+- `src/lib/legal.js`: Platzhalter in Impressum und Datenschutz ausfüllen.
+- Supabase: Auftragsverarbeitungsvertrag abschließen, Serverregion in die Datenschutzerklärung eintragen.
+- Für „Passwort vergessen“ an beliebige Adressen braucht Supabase einen eigenen E-Mail-Versand (SMTP, z. B. Resend). Der eingebaute Versand schickt nur an Mitglieder des Supabase-Teams.

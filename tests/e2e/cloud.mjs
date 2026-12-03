@@ -28,6 +28,15 @@ async function device(browser) {
   await page.waitForSelector("#ob:not(.hide) .obh");
   return { ctx, page };
 }
+/* Eigene Aktion eintragen (unabhängig davon, was gerade im Pool steht) */
+async function addCustom(page, bank) {
+  await page.click('nav [data-v="todo"]');
+  await page.click('[data-a="menu"]');
+  await page.click('#sheet [data-a="custom"]');
+  await page.fill('#sheet [data-f="bank"]', bank);
+  await page.click('#sheet [data-a="save"]');
+  await page.waitForTimeout(300);
+}
 async function itemCount(page) { await page.click('nav [data-v="todo"]'); return page.locator("#p-todo .it").count(); }
 async function waitSynced(page) {
   await page.waitForFunction(() => {
@@ -63,12 +72,7 @@ try {
   await A.page.fill("#obbd", "2000-01-01");
   for (let i = 0; i < 4; i++) await A.page.click('[data-a="obnext"]');
   await A.page.click('[data-a="obdone"]');
-  await A.page.click('nav [data-v="todo"]');
-  await A.page.click('[data-a="menu"]');
-  await A.page.click('#sheet [data-a="offers"]');
-  await A.page.locator('#sheet [data-a="offer"]').first().click();
-  await A.page.click('#sheet [data-a="choose"]');
-  await A.page.waitForTimeout(300);
+  await addCustom(A.page, "Bank A");
   ok(await itemCount(A.page) === 1, "Aktion auf Gerät A angelegt");
   await waitSynced(A.page);
   ok(true, "Gerät A hat hochgeladen");
@@ -92,12 +96,7 @@ try {
   ok(await itemCount(B.page) === 1, "Aktion von Gerät A ist auf Gerät B da");
 
   console.log("Gerät B ändert, Gerät A holt ab");
-  await B.page.click('nav [data-v="todo"]');
-  await B.page.click('[data-a="menu"]');
-  await B.page.click('#sheet [data-a="offers"]');
-  await B.page.locator('#sheet [data-a="offer"]').first().click();
-  await B.page.click('#sheet [data-a="choose"]');
-  await B.page.waitForTimeout(300);
+  await addCustom(B.page, "Bank B");
   await waitSynced(B.page);
   await A.page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await A.page.waitForTimeout(2500);

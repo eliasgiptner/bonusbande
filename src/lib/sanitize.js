@@ -1,0 +1,86 @@
+/* Bringt einen geladenen App-Stand in eine sichere Form, egal woher er kommt
+   (Speicher des Browsers, importierte Backup-Datei, Cloud-Abgleich).
+   Jedes Feld bekommt den erwarteten Typ und ein erlaubtes Format. So kann eine
+   manipulierte Datei weder HTML einschleusen noch die App zum Absturz bringen. */
+import { imgSrc } from "./util.js";
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOCALID = /^[A-Za-z0-9_-]{1,40}$/;
+const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+
+const str = (v, max) => (v == null ? "" : String(v)).slice(0, max || 200);
+const date = (v) => (DATE.test(String(v || "")) ? String(v) : "");
+const uuid = (v) => (UUID.test(String(v || "")) ? String(v) : "");
+function int(v, min, max) {
+  const n = Math.round(Number(String(v == null ? "" : v).replace(",", ".")));
+  return isFinite(n) ? Math.max(min, Math.min(max, n)) : min;
+}
+function numOrEmpty(v, max) {
+  if (v === "" || v == null) return "";
+  return int(v, 0, max);
+}
+
+let seq = 0;
+function item(a) {
+  a = a && typeof a === "object" ? a : {};
+  const o = {
+    id: LOCALID.test(String(a.id || "")) ? String(a.id) : "x" + Date.now() + "-" + (seq++),
+    poolId: uuid(a.poolId),
+    bank: str(a.bank, 60),
+    amount: numOrEmpty(a.amount, 100000),
+    cond: str(a.cond, 500),
+    stage: int(a.stage, 0, 4),
+    sn: int(a.sn, 0, 100),
+    sd: int(a.sd, 0, 100),
+    su: str(a.su, 40),
+    open: date(a.open), frist: date(a.frist), payout: date(a.payout), recv: date(a.recv), cancel: date(a.cancel),
+    lock: int(a.lock, 0, 120),
+    color: HEX.test(String(a.color || "")) ? a.color : "#64748b",
+    ref: uuid(a.ref), refUser: uuid(a.refUser), refName: str(a.refName, 110), refCode: str(a.refCode, 300),
+  };
+  if (!o.ref) { o.refUser = ""; o.refName = ""; o.refCode = ""; }
+  if (a.doneSent) o.doneSent = true;
+  if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {
+    o.buddy = { u: uuid(a.buddy.u), name: str(a.buddy.name, 110), amt: int(a.buddy.amt, 0, 10000000), st: int(a.buddy.st, 0, 3), t: int(a.buddy.t, 0, 9e15) };
+  }
+  return o;
+}
+
+export function sanitizeState(s) {
+  s = s && typeof s === "object" ? s : {};
+  const P = s.profile && typeof s.profile === "object" ? s.profile : {};
+  const profile = {
+    onboarded: !!P.onboarded,
+    first: str(P.first, 50).trim(), last: str(P.last, 50).trim(),
+    birth: date(P.birth),
+    photo: imgSrc(P.photo),
+    tax: ["yes", "no"].includes(P.tax) ? P.tax : "",
+    cap: int(P.cap, 0, 100000000),
+    capVis: P.capVis === "friends" ? "friends" : "me",
+    zins: !!P.zins,
+    zcap: int(P.zcap || 5000, 0, 100000000),
+    zmon: [3, 6, 9, 12].includes(Number(P.zmon)) ? Number(P.zmon) : 6,
+    history: (Array.isArray(P.history) ? P.history : []).slice(0, 300)
+      .filter((h) => h && typeof h === "object" && String(h.bank || "").trim())
+      .map((h) => ({ bank: str(h.bank, 60), closed: date(h.closed) })),
+  };
+  profile.name = (profile.first + " " + profile.last).trim() || str(P.name, 110);
+  profile.liq = profile.capVis === "friends" ? profile.cap : 0;
+  const known = {};
+  if (s.known && typeof s.known === "object") Object.keys(s.known).forEach((k) => { if (UUID.test(k)) known[k] = true; });
+  const out = {
+    v: 2, seedV: int(s.seedV, 0, 1000),
+    profile,
+    items: (Array.isArray(s.items) ? s.items : []).slice(0, 500).map(item),
+    known, used: {},
+  };
+  /* Eindeutige IDs: doppelte bekommen eine neue */
+  const seen = {};
+  out.items.forEach((i) => { if (seen[i.id]) i.id = "x" + Date.now() + "-" + (seq++); seen[i.id] = 1; });
+  if (s._sync && typeof s._sync === "object" && UUID.test(String(s._sync.uid || ""))) {
+    out._sync = { uid: s._sync.uid, version: int(s._sync.version, 0, 9e15), dirty: !!s._sync.dirty };
+  }
+  if (s.exportedAt) out.exportedAt = int(s.exportedAt, 0, 9e15);
+  return out;
+}

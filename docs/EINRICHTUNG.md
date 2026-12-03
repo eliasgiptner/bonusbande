@@ -1,0 +1,42 @@
+# Community einschalten (einmalig, ca. 10 Minuten)
+
+Reihenfolge ist wichtig: erst die Datenbank, dann den Pull Request mergen.
+
+## 1. Datenbank erweitern
+
+1. Supabase öffnen → dein Projekt → links **SQL Editor** → **New query**.
+2. **Wichtig:** Automatische Übersetzung im Browser für diese Seite **aus**schalten (sonst übersetzt Chrome den SQL-Code und er funktioniert nicht).
+3. Auf GitHub die Datei `supabase/migrations/0002_community.sql` öffnen (im Branch `community-echt`), oben rechts auf **Raw** bzw. das Kopieren-Symbol klicken, alles kopieren.
+4. In den SQL Editor einfügen → **Run**.
+5. Falls Supabase vor einer „destructive operation“ warnt: bestätigen. Das Skript löscht nur seine eigenen Regeln, um sie neu anzulegen. Es kann gefahrlos mehrfach laufen.
+6. Unten sollte „Success. No rows returned“ stehen.
+
+## 2. Dich selbst zum Admin machen
+
+1. In der App einmal mit deinem Konto anmelden (falls noch nicht geschehen).
+2. Supabase → **Table Editor** → Tabelle **profiles**.
+3. In deiner Zeile (dein Vor- und Nachname) bei **is_admin** auf `false` doppelklicken → `true` wählen → speichern.
+4. App neu laden. Unter **Konto → Mehr** gibt es jetzt den **Admin-Bereich**.
+
+Nur über das Dashboard kann jemand Admin werden. Aus der App heraus geht das nicht, das prüft die Datenbank.
+
+## 3. Pull Request mergen
+
+GitHub → Pull Request „Community echt …“ → **Merge pull request** → **Confirm merge**. Vercel veröffentlicht die neue Version nach etwa einer Minute. In der App erscheint dann „Neue Version verfügbar. Aktualisieren“.
+
+## 4. Erste Inhalte
+
+- **Aktionen:** In der App unten auf **Aktionen → +** → **Prämienaktion melden**. Als Admin geht sie sofort live. Andere Nutzer melden Aktionen, du gibst sie im Admin-Bereich frei.
+- **Zinsen:** Admin-Bereich → ganz unten **Zins eintragen**.
+- **Freunde:** Konto → **Leute, denen ich folge** → **Freunde zu Prämio einladen**.
+
+## 5. Empfohlen (Supabase → Authentication)
+
+- **URL Configuration:** *Site URL* auf `https://praemio-six.vercel.app` setzen und unter *Redirect URLs* `https://praemio-six.vercel.app/**` hinzufügen. Sonst führt der Link in der „Passwort vergessen“-Mail ins Leere.
+- **Sign In / Providers → Email:** *Minimum password length* auf `8` setzen (die App verlangt 8, so prüft es auch der Server).
+- **Emails / SMTP:** Der eingebaute Mailversand von Supabase schickt nur an Mitglieder deines Supabase-Teams. Damit „Passwort vergessen“ für alle funktioniert, einen eigenen Versand einrichten (z. B. kostenlos über Resend).
+
+## 6. Vor dem öffentlichen Start
+
+- In `src/lib/legal.js` die Platzhalter in Impressum und Datenschutz ausfüllen (Name, Adresse, E-Mail, Supabase-Region, Datum).
+- In Supabase unter *Organization → Legal Documents* den Auftragsverarbeitungsvertrag (DPA) abschließen.

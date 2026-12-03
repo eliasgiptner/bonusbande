@@ -1,12 +1,22 @@
-/* Rauchtest: gebaute App starten und die wichtigsten Wege durchklicken.
-   Aufruf: npm run build && npm run test:e2e  (braucht Playwright mit Chromium) */
+/* Rauchtest: gebaute App starten und die wichtigsten Wege ohne Konto durchklicken.
+   Läuft gegen den lokalen Supabase-Nachbau (tests/e2e/fake-supabase.mjs) mit einer
+   echten Postgres-Datenbank. Aufruf: npm run test:e2e */
 import { createRequire } from "node:module";
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
+import { startFakeSupabase } from "./fake-supabase.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
-const PORT = 4174, URL0 = `http://localhost:${PORT}/`;
-const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort"], { stdio: "pipe" });
+const PORT = 4174, API = 54321, URL0 = `http://localhost:${PORT}/`;
+execFileSync("bash", ["tests/e2e/setup-db.sh", "praemio_e2e"], { stdio: "inherit" });
+const fake = await startFakeSupabase({ port: API, db: "praemio_e2e" });
+await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, link, status, min_age, lock_months) values
+  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'https://example.com', 'ok', 18, 12),
+  ('Kartenbank', 75, 'Kreditkarte 5× nutzen', 5, 'Kartenzahlungen', '', 'ok', 18, 6),
+  ('Ungeprüft', 999, 'noch nicht freigegeben', 0, '', '', 'review', 18, 12)`);
+await fake.sql(`insert into public.rates (bank, rate, months, rate_after, max_amount) values ('Zinsbank', 3.2, 6, 1.0, 100000)`);
+
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
   server.on("exit", () => rej(new Error("Server nicht gestartet")));
@@ -22,7 +32,7 @@ try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("console", (m) => { if (m.type() === "error" && (!/Failed to load resource/.test(m.text()) || /Content Security Policy/.test(m.text()))) errors.push(m.text()); });
 
   await page.goto(URL0);
   console.log("Einrichtung");
@@ -36,29 +46,44 @@ try {
   await page.fill("#obl", "Person");
   await page.fill("#obbd", "2000-01-01");
   for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
+  ok((await page.textContent("#ob")).includes("Ohne Konto geht das noch nicht"), "Freunde-Schritt erklärt, dass ein Konto nötig ist");
   await page.click('[data-a="obdone"]');
   await page.waitForSelector("#ob", { state: "detached" });
   ok(true, "Einrichtung abgeschlossen");
 
-  console.log("Aktion starten");
+  console.log("Keine Beispieldaten mehr");
+  const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
+  ok(!st.users && !st.pool && !st.refs && !st.chats && st.items.length === 0, "Keine erfundenen Personen, Aktionen oder Chats im Speicher");
+
+  console.log("Aktion aus dem Pool starten");
   await page.click('nav [data-v="todo"]');
   const before = await page.locator("#p-todo .it").count();
   await page.click('[data-a="menu"]');
   await page.click('#sheet [data-a="offers"]');
-  await page.locator('#sheet [data-a="offer"]').first().click();
+  const offers = await page.locator('#sheet [data-a="offer"]').allTextContents();
+  ok(offers.length === 2 && offers.some((t) => t.includes("Testbank")), "Pool zeigt nur freigegebene Aktionen aus der Datenbank");
+  await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
   const start = page.locator('#sheet [data-a="choose"]');
-  ok(await start.isEnabled(), "Erste Aktion ist startbar");
+  ok(await start.isEnabled(), "Aktion ist startbar");
   await start.click();
   await page.waitForTimeout(300);
-  if (await page.locator('#ov:not(.hide)').count()) await page.locator('#sheet [data-a="close"]').first().click().catch(() => {});
   await page.click('nav [data-v="todo"]');
   const after = await page.locator("#p-todo .it").count();
   ok(after === before + 1, `Neue Aktion in der Liste (${before} → ${after})`);
 
+  console.log("Eigene Aktion ohne Pool");
+  await page.click('[data-a="menu"]');
+  await page.click('#sheet [data-a="custom"]');
+  await page.fill('#sheet [data-f="bank"]', "Meine Bank");
+  await page.fill('#sheet [data-f="amount"]', "50");
+  await page.click('#sheet [data-a="save"]');
+  await page.click('nav [data-v="todo"]');
+  ok(await page.locator("#p-todo .it", { hasText: "Meine Bank" }).count() === 1, "Eigene Aktion eingetragen");
+
   console.log("Speichern und Neuladen");
   await page.reload();
   await page.click('nav [data-v="todo"]');
-  ok(await page.locator("#p-todo .it").count() === after, "Aktion ist nach Neuladen noch da");
+  ok(await page.locator("#p-todo .it").count() === after + 1, "Aktionen sind nach Neuladen noch da");
   ok(await page.locator("#ob:not(.hide)").count() === 0, "Einrichtung kommt nicht erneut");
 
   console.log("Alle Tabs");
@@ -66,12 +91,32 @@ try {
     await page.click(`nav [data-v="${t}"]`);
     ok(await page.locator(`#p-${t}:not(.hide)`).count() === 1, `Tab ${t} öffnet`);
   }
+  await page.click('nav [data-v="com"]');
+  ok(await page.locator('#p-com [data-a="login"]').count() === 1, "Community ohne Konto bittet ums Anmelden");
+  await page.click('nav [data-v="acc"]');
+  ok(await page.locator('#p-acc [data-a="admin"]').count() === 0, "Kein Admin-Bereich für normale Nutzer");
+  await page.click('#p-acc [data-a="legal"][data-v="datenschutz"]');
+  ok((await page.textContent("#sheet")).includes("Deine Rechte"), "Datenschutz-Seite öffnet");
+  await page.click('#sheet [data-a="close"]');
+  await page.click('#p-acc [data-a="zinstoggle"]');
+  await page.click('nav [data-v="zins"]');
+  ok((await page.textContent("#p-zins")).includes("Zinsbank"), "Zinsen kommen aus der Datenbank");
 
   console.log("Kaputter Speicher");
   await page.evaluate(() => localStorage.setItem("praemien-planer-v2", "{kaputt"));
   await page.reload();
   const keys = await page.evaluate(() => Object.keys(localStorage));
   ok(keys.some((k) => k.startsWith("praemien-planer-v2-kaputt-")), "Beschädigte Daten werden beiseitegelegt statt überschrieben");
+
+  console.log("Alter Prototyp-Stand wird aufgeräumt");
+  await page.evaluate(() => localStorage.setItem("praemien-planer-v2", JSON.stringify({
+    v: 2, seedV: 8, profile: { onboarded: true, first: "Alt", last: "Stand", name: "Alt Stand", history: [], helped: {} },
+    items: [{ id: "x1", poolId: "p1", ref: "r1", bank: "1822direkt", amount: 200, stage: 1, cond: "x" }],
+    pool: [{ id: "p1" }], users: [{ id: "u1", name: "Lena K." }], refs: [{ id: "r1" }], chats: { p1: [] }, pub: {}, tg: [], adminMsgs: [], motm: {},
+  })));
+  await page.reload();
+  const up = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
+  ok(!up.users && !up.pool && !up.refs && up.items.length === 1 && up.items[0].poolId === "" && up.items[0].ref === "", "Beispieldaten entfernt, eigene Aktion behalten");
 
   console.log("Offline");
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
@@ -80,6 +125,10 @@ try {
   await ctx.setOffline(true);
   await page.reload();
   ok(await page.locator("nav button").count() >= 4, "App öffnet ohne Internet");
+  await page.click('nav [data-v="todo"]');
+  await page.click('[data-a="menu"]');
+  await page.click('#sheet [data-a="offers"]');
+  ok(await page.locator('#sheet [data-a="offer"]').count() === 2, "Pool ist offline aus dem Zwischenspeicher da");
   await ctx.setOffline(false);
 
   const manifest = await page.evaluate(async () => {
@@ -89,8 +138,13 @@ try {
   ok(manifest && manifest.name === "Prämio" && manifest.icons.length >= 3, "Manifest zum Installieren vorhanden");
 
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+} catch (e) {
+  console.log("Abbruch:", e.message.split("\n")[0]);
+  console.log("JavaScript-Fehler bis hier:", errors.join(" | ") || "keine");
+  failed = true;
 } finally {
   await browser.close();
   server.kill();
+  await fake.close();
 }
 process.exit(failed ? 1 : 0);

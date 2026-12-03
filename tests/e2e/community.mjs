@@ -1,0 +1,296 @@
+/* Community-Test mit zwei Personen gegen den lokalen Supabase-Nachbau:
+   Freundschaft, Aktion melden und freigeben, Werbelink teilen und nutzen,
+   Ranking, Hilfe-Chat, Nachricht ans Team, Zinsen pflegen, Konto löschen.
+   Aufruf: npm run test:e2e */
+import { createRequire } from "node:module";
+import { spawn, execFileSync } from "node:child_process";
+import { startFakeSupabase } from "./fake-supabase.mjs";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const PORT = 4175, API = 54321, URL0 = `http://localhost:${PORT}/`;
+execFileSync("bash", ["tests/e2e/setup-db.sh", "praemio_e2e"], { stdio: "inherit" });
+const fake = await startFakeSupabase({ port: API, db: "praemio_e2e" });
+await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, status, ref_limit) values
+  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'ok', 1)`);
+const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
+await new Promise((res, rej) => {
+  server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
+  server.on("exit", () => rej(new Error("Server nicht gestartet")));
+  setTimeout(() => rej(new Error("Server-Timeout")), 20000);
+});
+
+let failed = false;
+const errors = [];
+function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed = true; }
+const browser = await chromium.launch();
+
+async function person(first, last, email) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(first + ": " + String(e)));
+  page.on("console", (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(first + ": " + m.text()); });
+  await page.goto(URL0);
+  await page.waitForSelector("#ob:not(.hide) #aem");
+  await page.fill("#aem", email);
+  await page.fill("#apw", "Test-Passwort-123");
+  await page.click("#abtn");
+  await page.waitForSelector("#obf", { timeout: 10000 });
+  await page.fill("#obf", first);
+  await page.fill("#obl", last);
+  await page.fill("#obbd", "1995-05-05");
+  for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
+  await page.click('[data-a="obdone"]');
+  await page.waitForSelector("#ob", { state: "detached" });
+  return { ctx, page };
+}
+const sheetText = (p) => p.textContent("#sheet");
+async function toastHas(p, t) {
+  return p.waitForFunction((x) => document.getElementById("toast").textContent.includes(x), t, { timeout: 8000 }).then(() => true, () => false);
+}
+async function waitRow(q) {
+  for (let i = 0; i < 50; i++) { const r = await fake.sql(q); if (r.rows.length) return r.rows; await new Promise((r) => setTimeout(r, 100)); }
+  return [];
+}
+async function closeSheet(p) { await p.evaluate(() => { const o = document.getElementById("ov"); if (!o.classList.contains("hide")) o.dispatchEvent(new MouseEvent("click", { bubbles: true })); }); }
+async function openTab(p, t) { await closeSheet(p); await p.click(`nav [data-v="${t}"]`); }
+async function syncNow(p) { await p.reload(); await p.waitForSelector("nav button"); await p.waitForTimeout(800); }
+
+try {
+  console.log("Zwei Konten");
+  const A = await person("Anna", "Admin", "anna@test.de");
+  const B = await person("Ben", "Beispiel", "ben@test.de");
+  const profs = await waitRow("select 1 from public.profiles where first_name in ('Anna','Ben') having count(*) = 2");
+  ok(profs.length === 1, "Beide Profile mit Namen in der Datenbank");
+  await fake.sql("update public.profiles set is_admin = true where first_name = 'Anna'");
+  await syncNow(A.page);
+
+  console.log("Freunde");
+  await openTab(B.page, "acc");
+  await B.page.click('#p-acc [data-a="friends"]');
+  await B.page.fill("#frq", "Ann");
+  await B.page.waitForSelector('#frr [data-a="follow"]');
+  ok((await B.page.textContent("#frr")).includes("Anna Admin"), "Suche findet Anna über den Namen");
+  ok(!(await B.page.textContent("#frr")).includes("anna@test.de"), "E-Mail-Adressen sind in der Suche nicht sichtbar");
+  await B.page.click('#frr [data-a="follow"]');
+  ok(await toastHas(B.page, "Anfrage gesendet"), "Anfrage gesendet");
+  await syncNow(A.page);
+  await openTab(A.page, "acc");
+  ok((await A.page.textContent("#p-acc")).includes("1 neue Anfrage"), "Anna sieht die neue Anfrage");
+  await A.page.click('#p-acc [data-a="friends"]');
+  await A.page.click('#sheet [data-a="accept"]');
+  ok(await toastHas(A.page, "befreundet"), "Anna nimmt an");
+  await closeSheet(A.page);
+
+  console.log("Aktion melden und freigeben");
+  await syncNow(B.page);
+  await openTab(B.page, "todo");
+  await B.page.click('[data-a="menu"]');
+  await B.page.click('#sheet [data-a="submit"]');
+  await B.page.fill('#sheet [data-f="bank"]', "Neue Bank");
+  await B.page.fill('#sheet [data-f="amount"]', "120");
+  await B.page.fill('#sheet [data-f="cond"]', "Girokonto mit 2 Geldeingängen");
+  await B.page.fill('#sheet [data-f="link"]', "javascript:alert(1)");
+  await B.page.click('#sheet [data-a="dosubmit"]');
+  ok((await B.page.textContent("#err")).includes("https://"), "Gefährlicher Link wird abgelehnt");
+  await B.page.fill('#sheet [data-f="link"]', "https://example.com/aktion");
+  await B.page.click('#sheet [data-a="dosubmit"]');
+  await B.page.waitForSelector('#sheet [data-a="startnew"]');
+  ok(true, "Meldung eingereicht");
+  await B.page.click('#sheet [data-a="close"]');
+  await openTab(B.page, "acc");
+  ok((await B.page.textContent("#p-acc")).includes("In Prüfung"), "Ben sieht seine Meldung als „In Prüfung“");
+  ok(await B.page.locator('#p-acc [data-a="admin"]').count() === 0, "Ben hat keinen Admin-Bereich");
+
+  await openTab(A.page, "acc");
+  await A.page.click('#p-acc [data-a="admin"]');
+  await A.page.waitForSelector('#sheet [data-a="approve"]');
+  ok((await sheetText(A.page)).includes("von Ben Beispiel"), "Anna sieht die Meldung mit Namen");
+  await A.page.click('#sheet [data-a="approve"]');
+  ok(await toastHas(A.page, "Freigegeben"), "Anna gibt frei");
+
+  console.log("Zinsen pflegen");
+  await A.page.waitForSelector('#sheet [data-f="rbank"]');
+  await A.page.fill('#sheet [data-f="rbank"]', "Zinsbank");
+  await A.page.fill('#sheet [data-f="rr"]', "3,1");
+  await A.page.fill('#sheet [data-f="rn"]', "6");
+  await A.page.click('#sheet [data-a="rateadd"]');
+  ok(await toastHas(A.page, "Zins eingetragen"), "Zins eingetragen");
+  await A.page.click('#sheet [data-a="close"]');
+
+  console.log("Admin bearbeitet eine Aktion");
+  await syncNow(A.page);
+  await openTab(A.page, "todo");
+  await A.page.click('[data-a="menu"]');
+  await A.page.click('#sheet [data-a="offers"]');
+  await A.page.locator('#sheet [data-a="offer"]', { hasText: "Neue Bank" }).click();
+  await A.page.click('#sheet [data-a="offeredit"]');
+  await A.page.fill('#sheet [data-f="amount"]', "130");
+  await A.page.click('#sheet [data-a="dosubmit"]');
+  ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130")).length === 1, "Änderung in der Datenbank");
+  await closeSheet(A.page);
+
+  console.log("Werbelink nach Prämie teilen");
+  await openTab(A.page, "todo");
+  await A.page.click('[data-a="menu"]');
+  await A.page.click('#sheet [data-a="offers"]');
+  await A.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
+  await A.page.click('#sheet [data-a="choose"]');
+  await A.page.waitForTimeout(500);
+  if (await A.page.locator('#ov:not(.hide)').count()) await A.page.click('#sheet [data-a="pick"][data-v=""]').catch(() => {});
+  await openTab(A.page, "todo");
+  await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
+  for (let i = 0; i < 3; i++) { await A.page.click('#sheet [data-a="adv"]'); await A.page.waitForTimeout(250); }
+  await A.page.waitForSelector("#sheet #myref");
+  ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
+  await A.page.fill("#myref", "https://example.com/werben/anna");
+  await A.page.click('#sheet [data-a="addref"]');
+  ok(await toastHas(A.page, "Werbelink ist jetzt"), "Anna teilt ihren Werbelink");
+  ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
+
+  console.log("Werbelink nutzen");
+  await syncNow(B.page);
+  await openTab(B.page, "todo");
+  await B.page.click('[data-a="menu"]');
+  await B.page.click('#sheet [data-a="offers"]');
+  const bOffers = await B.page.locator('#sheet [data-a="offer"]').allTextContents();
+  ok(bOffers.some((t) => t.includes("Neue Bank")), "Freigegebene Meldung steht im Pool");
+  await B.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
+  await B.page.click('#sheet [data-a="choose"]');
+  await B.page.waitForSelector('#sheet [data-a="pick"]:not([data-v=""])');
+  const pick = await sheetText(B.page);
+  ok(pick.includes("Anna Admin") && pick.includes("Prämio-Team"), "Ben sieht Annas Link als Empfehlung");
+  await B.page.click('#sheet [data-a="pick"]:not([data-v=""])');
+  await B.page.waitForSelector("#sheet .codebox");
+  ok((await sheetText(B.page)).includes("https://example.com/werben/anna"), "Ben bekommt Annas Werbelink angezeigt");
+  ok((await waitRow("select 1 from public.ref_uses u join public.profiles p on p.id = u.user_id where p.first_name = 'Ben'")).length === 1, "Werbung in der Datenbank vermerkt");
+  await B.page.click('#sheet [data-a="close"]');
+
+  console.log("Hilfe-Chat");
+  await openTab(B.page, "com");
+  await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
+  await B.page.click('#p-com [data-a="helplist"][data-v="f"]');
+  await B.page.locator('#sheet [data-a="com"]', { hasText: "Testbank" }).click();
+  await B.page.waitForSelector("#cmsg");
+  ok((await sheetText(B.page)).includes("1 Freund hat die Aktion geschafft"), "Ben sieht, dass Anna die Aktion geschafft hat");
+  await B.page.fill("#cmsg", "<img src=x onerror=alert(1)> Zählt Lohn vom Nebenjob?");
+  await B.page.click('#sheet [data-a="send"]');
+  await B.page.waitForSelector("#sheet .msg.me");
+  ok(await B.page.locator("#sheet .msg.me img").count() === 0, "Nachricht wird als Text angezeigt, nicht als HTML");
+  await openTab(A.page, "com");
+  await A.page.click('#p-com [data-a="cseg"][data-v="help"]');
+  await A.page.click('#p-com [data-a="helplist"][data-v="f"]');
+  await A.page.locator('#sheet [data-a="com"]', { hasText: "Testbank" }).click();
+  await A.page.waitForSelector('#sheet [data-a="like"]');
+  ok((await sheetText(A.page)).includes("Zählt Lohn vom Nebenjob?"), "Anna sieht Bens Frage im Freundeskreis");
+  await A.page.click('#sheet [data-a="like"]');
+  ok(await toastHas(A.page, "Danke ist angekommen"), "Anna sagt Danke");
+  await A.page.fill("#cmsg", "Bei mir hat jeder Geldeingang gezählt.");
+  await A.page.click('#sheet [data-a="send"]');
+  await A.page.waitForSelector("#sheet .msg.me");
+  await A.page.click('#sheet [data-a="cscope"][data-v="p"]');
+  await A.page.waitForSelector("#cmsg");
+  ok(!(await sheetText(A.page)).includes("Nebenjob"), "Freundeskreis-Fragen sind nicht öffentlich");
+  await closeSheet(A.page);
+
+  console.log("Ranking");
+  await syncNow(B.page);
+  await openTab(B.page, "com");
+  const rk = await B.page.textContent("#p-com");
+  ok(rk.includes("Anna Admin") && rk.includes("Du"), "Ranking zeigt Ben und Anna");
+  ok(/Absahner des Monats/.test(rk), "Absahner des Monats wird angezeigt");
+  ok((await B.page.textContent("#p-com .hero")).includes("Du"), "Ben führt (Meldung freigegeben 3 + Danke 2 + Beitrag 1 = 6 vor Anna mit 3 + 1 = 4)");
+
+  console.log("Nachricht ans Team");
+  await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
+  await B.page.click('#p-com [data-a="contact"]');
+  await B.page.fill('#sheet [data-f="x"]', "Die App ist super, aber ein Dunkelmodus wäre toll.");
+  await B.page.click('#sheet [data-a="docontact"]');
+  await B.page.waitForFunction(() => document.getElementById("sheet").textContent.includes("Nachricht gesendet"));
+  ok(true, "Ben schickt eine Nachricht");
+  await openTab(A.page, "acc");
+  await A.page.click('#p-acc [data-a="admin"]');
+  await A.page.waitForSelector('#sheet [data-a="msgdone"]');
+  ok((await sheetText(A.page)).includes("Dunkelmodus"), "Anna sieht die Nachricht im Admin-Bereich");
+  await A.page.click('#sheet [data-a="msgdone"]');
+  ok(await toastHas(A.page, "Erledigt"), "Nachricht erledigt");
+  await closeSheet(A.page);
+
+  console.log("Zinsen für alle");
+  await syncNow(B.page);
+  await openTab(B.page, "acc");
+  await B.page.click('#p-acc [data-a="zinstoggle"]');
+  await openTab(B.page, "zins");
+  ok((await B.page.textContent("#p-zins")).includes("Zinsbank"), "Ben sieht die vom Admin eingetragenen Zinsen");
+
+  console.log("Direkter Angriff über die API");
+  const hack = await B.page.evaluate(async (api) => {
+    const a = JSON.parse(localStorage.getItem("praemio-auth"));
+    const H = { apikey: "x", authorization: "Bearer " + a.access_token, "content-type": "application/json", prefer: "return=representation" };
+    const r1 = await fetch(api + "/rest/v1/offers?bank=eq.Testbank", { method: "PATCH", headers: H, body: JSON.stringify({ amount: 99999 }) });
+    const r2 = await fetch(api + "/rest/v1/profiles?first_name=eq.Ben", { method: "PATCH", headers: H, body: JSON.stringify({ is_admin: true }) });
+    const r3 = await fetch(api + "/rest/v1/reports?select=*", { headers: H });
+    return [r1.status === 200 ? (await r1.json()).length : -1, r2.status, r3.status === 200 ? (await r3.json()).length : -1];
+  }, fake.url);
+  ok(hack[0] <= 0, "Ben kann fremde Aktionen nicht ändern");
+  ok(hack[1] >= 400, "Ben kann sich nicht selbst zum Admin machen");
+  ok(hack[2] === 1, "Ben sieht nur seine eigene Nachricht ans Team");
+
+  console.log("Konto löschen");
+  await openTab(B.page, "acc");
+  const del = B.page.locator('[data-a="delacc"]');
+  await del.click(); await del.click();
+  await B.page.waitForSelector("#ob:not(.hide) #aem", { timeout: 10000 });
+  ok(true, "Ben ist gelöscht und abgemeldet");
+  const left = await fake.sql("select (select count(*) from public.friendships) f, (select count(*) from public.messages m join public.profiles p on p.id = m.user_id where p.first_name = 'Ben') m, (select count(*) from public.offers where bank = 'Neue Bank' and created_by is null) o");
+  ok(left.rows[0].f === "0" && left.rows[0].m === "0" && left.rows[0].o === "1", "Freundschaft und Beiträge weg, gemeldete Aktion bleibt ohne Namen");
+  await syncNow(A.page);
+  await openTab(A.page, "com");
+  ok(!(await A.page.textContent("#p-com")).includes("Ben"), "Ben ist aus Annas Ranking verschwunden");
+
+  console.log("Passwort");
+  await openTab(A.page, "acc");
+  await A.page.click('#p-acc [data-a="newpw"]');
+  await A.page.fill("#npw", "kurz");
+  await A.page.click('#sheet [data-a="donewpw"]');
+  ok((await A.page.textContent("#nerr")).includes("8 Zeichen"), "Zu kurzes Passwort wird abgelehnt");
+  await A.page.fill("#npw", "Neues-Passwort-456");
+  await A.page.click('#sheet [data-a="donewpw"]');
+  ok(await toastHas(A.page, "Neues Passwort gespeichert"), "Passwort geändert");
+
+  const C1 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const c1 = await C1.newPage();
+  c1.on("pageerror", (e) => errors.push("Gerät 3: " + String(e)));
+  await c1.goto(URL0);
+  await c1.waitForSelector("#ob:not(.hide) #aem");
+  await c1.click('[data-a="authm"][data-v="in"]');
+  await c1.click('[data-a="forgot"]');
+  await c1.fill("#fem", "anna@test.de");
+  await c1.click('#sheet [data-a="dofgt"]');
+  await c1.waitForFunction(() => document.getElementById("sheet").textContent.includes("E-Mail ist unterwegs"));
+  ok(fake.recovered.includes("anna@test.de"), "„Passwort vergessen“ fordert die Mail an");
+  await c1.goto("about:blank");
+  await c1.goto(URL0 + (await fake.recoveryHash("anna@test.de")));
+  await c1.waitForSelector("#npw", { timeout: 10000 });
+  ok(await c1.waitForSelector("#ob", { state: "detached", timeout: 3000 }).then(() => true, () => false), "Über den Mail-Link angemeldet, Einrichtung übersprungen");
+  ok(!(await c1.evaluate(() => location.hash)).includes("access_token"), "Zugangsdaten verschwinden aus der Adresszeile");
+  await c1.fill("#npw", "Wieder-Neu-789");
+  await c1.click('#sheet [data-a="donewpw"]');
+  ok(await toastHas(c1, "Neues Passwort gespeichert"), "Neues Passwort über den Mail-Link festgelegt");
+  const login = await c1.evaluate(async (api) => (await fetch(api + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: "anna@test.de", password: "Wieder-Neu-789" }) })).status, fake.url);
+  ok(login === 200, "Anmelden mit dem neuen Passwort klappt");
+  await C1.close();
+
+  ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+} catch (e) {
+  console.log("Abbruch:", e.message.split("\n")[0]);
+  console.log("JavaScript-Fehler bis hier:", errors.join(" | ") || "keine");
+  failed = true;
+} finally {
+  await browser.close();
+  server.kill();
+  await fake.close();
+}
+process.exit(failed ? 1 : 0);
