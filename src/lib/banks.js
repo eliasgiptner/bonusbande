@@ -234,6 +234,9 @@ export function bankSearch(q, limit = 6) {
     if (s < 99) hits.push({ n: b.n, s: s * 2 + b.r });
   });
   if (hits.length) {
+    // Gibt es Treffer am Wortanfang, keine Treffer mitten im Wort zeigen ("Ing" soll nicht "Dettinger Bank" bringen)
+    const best = Math.min(...hits.map((h) => h.s));
+    if (best < 6) for (let i = hits.length - 1; i >= 0; i--) if (hits[i].s >= 6) hits.splice(i, 1);
     hits.sort((a, b) => a.s - b.s || a.n.length - b.n.length || a.n.localeCompare(b.n, "de"));
     return hits.slice(0, limit).map((h) => ({ n: h.n, fuzzy: false }));
   }

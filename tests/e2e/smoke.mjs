@@ -69,7 +69,7 @@ try {
   await page.fill("#obhb", "Trade Repbulic");
   ok((await page.textContent(".obadd .bsug")).includes("Meintest du"), "Bei Tippfehlern kommt ein Vorschlag");
   await page.fill("#obhb", "comdi");
-  await page.click('.bs[data-v="comdirect"]');
+  await page.click('.bpk[data-v="comdirect"]');
   ok(await page.inputValue("#obhb") === "comdirect", "Vorschlag antippen übernimmt den Namen");
   await page.click('[data-a="obpick"][data-v="hst|closed"]');
   ok(await page.inputValue("#obhb") === "comdirect", "Eingabe bleibt beim Umschalten erhalten");

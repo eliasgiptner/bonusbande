@@ -20,6 +20,9 @@ var QUOTES=[
 "Andere sammeln Briefmarken.","Heute schon Neukunde gewesen?","Neukunde ist ein Lebensgefühl.","Geld liegt auf der Straße. Oder auf dem Girokonto.","Mitnehmen ist auch eine Strategie.","Die Bank gibt. Du nimmst. Fair ist fair.","Wer A sagt, muss auch Geldeingang sagen."];
 /* Zufälliger Spruch, aber nicht zweimal hintereinander derselbe */
 var QUOTE=(function(){var last=-1;try{last=Number(localStorage.getItem("praemio-spruch"));}catch(e){}var i=Math.floor(Math.random()*QUOTES.length);if(i===last)i=(i+1)%QUOTES.length;try{localStorage.setItem("praemio-spruch",String(i));}catch(e){}return QUOTES[i];})();
+/* Browserleiste oben exakt in der Hintergrundfarbe der App */
+function syncBar(){var c=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();if(c)document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.setAttribute("content",c);});}
+syncBar();try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",syncBar);}catch(e){}
 document.getElementById("sq").textContent=QUOTE;var T0=Date.now();
 
 /* ---------- Grundlagen ---------- */
@@ -69,7 +72,7 @@ var out=sanitizeState(s);if(!out.profile.first)out.profile.onboarded=false;out.s
 function save(){var cu=currentUser();if(cu){if(!S._sync||S._sync.uid!==cu.id)S._sync={uid:cu.id,version:0};S._sync.dirty=true;CHANGES++;schedulePush();}if(!writeJSON(KEY,S)&&!save.warned){save.warned=true;toast("Speichern fehlgeschlagen. Ist der Speicher voll oder ein privates Fenster aktiv?");}}
 
 /* ---------- Personen, Ranking, Pool ---------- */
-function me(){var P=S.profile;return{id:"me",name:P.name||"Du",photo:P.photo,color:"#1d64d8"};}
+function me(){var P=S.profile;return{id:"me",name:P.name||"Du",photo:P.photo,color:"#c15f3c"};}
 function myId(){var u=currentUser();return u?u.id:"";}
 function friends(){return C.people.filter(function(p){return p.rel==="friend";});}
 function person(id){if(!id||id==="me"||id===myId())return me();
@@ -317,7 +320,7 @@ function bankInp(at,v,ph){return'<div class="bwrap"><input '+at+' type="text" da
 function bankFld(l,k,ph,v){return'<label>'+l+'</label>'+bankInp('data-f="'+k+'"',v,ph);}
 function bankSug(inp){var box=inp.parentNode.querySelector(".bsug");if(!box)return;var q=inp.value,k=bankKnown(q),l=bankSearch(q).filter(function(x){return x.n!==k;}),h="";
 if(k)h+='<div class="bok">'+ic("check",14,2.4)+' Erkannt: <b>'+esc(k)+'</b></div>';
-if(l.length)h+=(l[0].fuzzy?'<div class="bhd">Meintest du:</div>':'')+'<div class="bls">'+l.map(function(x){return'<button type="button" class="bs" data-a="bpick" data-v="'+esc(x.n)+'">'+esc(x.n)+'</button>';}).join("")+'</div>';
+if(l.length)h+=(l[0].fuzzy?'<div class="bhd">Meintest du:</div>':'')+'<div class="bls">'+l.map(function(x){return'<button type="button" class="bpk" data-a="bpick" data-v="'+esc(x.n)+'">'+esc(x.n)+'</button>';}).join("")+'</div>';
 else if(!k&&q.trim().length>=3)h+='<div class="bhd">Nicht im Verzeichnis. Du kannst den Namen trotzdem so eintragen.</div>';
 box.innerHTML=h;}
 function vals(){var v={};document.querySelectorAll("#sheet [data-f]").forEach(function(e){v[e.dataset.f]=e.value;});return v;}
