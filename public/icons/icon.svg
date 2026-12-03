@@ -1,18 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#3b7bff"/>
-      <stop offset="1" stop-color="#1d4fd0"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <rect width="512" height="512" rx="112" fill="#262c30"/>
   <!-- drei Münzen gestapelt, die oberste mit Häkchen -->
-  <g fill="none" stroke="#fff" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
-    <ellipse cx="256" cy="330" rx="118" ry="44" opacity=".55"/>
-    <path d="M138 286v44M374 286v44" opacity=".55"/>
-    <ellipse cx="256" cy="252" rx="118" ry="44" opacity=".8"/>
-    <path d="M138 208v44M374 208v44" opacity=".8"/>
-    <ellipse cx="256" cy="174" rx="118" ry="44" fill="#2a63ea"/>
-    <path d="M214 174l28 22 52-44"/>
+  <g fill="none" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="256" cy="330" rx="118" ry="44" stroke="#774e42"/>
+    <path d="M138 286v44M374 286v44" stroke="#774e42"/>
+    <ellipse cx="256" cy="252" rx="118" ry="44" stroke="#a7624c"/>
+    <path d="M138 208v44M374 208v44" stroke="#a7624c"/>
+    <ellipse cx="256" cy="174" rx="118" ry="44" fill="#262c30" stroke="#d97757"/>
+    <path d="M214 174l28 22 52-44" stroke="#a3bda1"/>
   </g>
 </svg>
