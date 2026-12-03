@@ -10,8 +10,15 @@ import { IMPRESSUM, DATENSCHUTZ } from "./lib/legal.js";
 var C=CM.C;
 
 /* Spruch beim Start */
-var QUOTES=["The sky’s the limit.","Geduld ist eine Tugend.","Kleinvieh macht auch Mist.","Wer plant, kassiert.","Small steps, big rewards.","Ordnung ist das halbe Geld.","Jede Frist im Blick.","Stay patient, stay paid.","Langsam, aber sicher zum nächsten Bonus.","Fristen sind auch nur Termine."];
-var QUOTE=QUOTES[Math.floor(Math.random()*QUOTES.length)];
+var QUOTES=[
+/* Bisherige */
+"The sky’s the limit.","Geduld ist eine Tugend.","Kleinvieh macht auch Mist.","Wer plant, kassiert.","Small steps, big rewards.","Ordnung ist das halbe Geld.","Jede Frist im Blick.","Stay patient, stay paid.","Langsam, aber sicher zum nächsten Bonus.","Fristen sind auch nur Termine.",
+/* Sprichwörter, leicht verbogen */
+"Wer rastet, der rostet.","Hüte dich vor Opportunitätsverlusten.","Der frühe Vogel fängt die Prämie.","Morgenstund hat Prämie im Mund.","Wer zuletzt kündigt, lacht am besten.","Reden ist Silber, Prämie ist Gold.","In der Ruhe liegt die Prämie.","Ohne Fleiß kein Preis. Ohne Frist keine Prämie.","Steter Tropfen füllt das Konto.","Eine Prämie kommt selten allein.","Hätte, hätte, Geldeingangskette.","Das Glück ist mit den Fristbewussten.","Es ist noch kein Prämienprofi vom Himmel gefallen.","Wer den Cent nicht ehrt, ist der Prämie nicht wert.","Kleine Prämien erhalten die Freundschaft.","Lieber die Prämie auf dem Konto als die Taube auf dem Dach.","Gut Ding will Weile haben. Und zwei Geldeingänge.","Erst die Frist, dann das Vergnügen.","Aufgeschoben ist nicht aufgehoben. Außer bei Fristen.","Eine Prämie im Monat hält den Dispo fern.","Zeit ist Geld. Fristen auch.","Von nichts kommt nichts.","Übung macht den Prämienprofi.",
+/* Eigene */
+"Andere sammeln Briefmarken.","Heute schon Neukunde gewesen?","Nicht kleckern, kassieren.","Neukunde ist ein Lebensgefühl.","Geld liegt auf der Straße. Oder auf dem Girokonto.","Mitnehmen ist auch eine Strategie.","Die Bank gibt. Du nimmst. Fair ist fair.","Wer A sagt, muss auch Geldeingang sagen."];
+/* Zufälliger Spruch, aber nicht zweimal hintereinander derselbe */
+var QUOTE=(function(){var last=-1;try{last=Number(localStorage.getItem("praemio-spruch"));}catch(e){}var i=Math.floor(Math.random()*QUOTES.length);if(i===last)i=(i+1)%QUOTES.length;try{localStorage.setItem("praemio-spruch",String(i));}catch(e){}return QUOTES[i];})();
 document.getElementById("sq").textContent=QUOTE;var T0=Date.now();
 
 /* ---------- Grundlagen ---------- */
