@@ -7,7 +7,6 @@ import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
 import { IMPRESSUM, DATENSCHUTZ } from "./lib/legal.js";
-import { logoOf } from "./lib/banks.js";
 var C=CM.C;
 
 /* Spruch beim Start */
@@ -122,7 +121,7 @@ trend:'<path d="M4 17l5-5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
 lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
 reset:'<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/>'};
 function ic(n,s,w){s=s||20;return'<svg class="i" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(w||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+I[n]+'</svg>';}
-function mono(name,c,s){s=s||42;var lg=logoOf(name);if(lg)return'<img class="mono logo" src="'+lg+'" alt="" width="'+s+'" height="'+s+'" style="width:'+s+'px;height:'+s+'px" decoding="async">';return'<span class="mono" style="width:'+s+'px;height:'+s+'px;background:'+color(c)+'">'+esc(String(name||"?").trim().charAt(0).toUpperCase())+'</span>';}
+function mono(name,c,s){s=s||42;return'<span class="mono" style="width:'+s+'px;height:'+s+'px;background:'+color(c)+'">'+esc(String(name||"?").trim().charAt(0).toUpperCase())+'</span>';}
 function badge(c){return c.ok?(c.warn?'<span class="bdg wa"><i></i>Profil ergänzen</span>':'<span class="bdg ok"><i></i>Berechtigt</span>'):'<span class="bdg no"><i></i>Nicht berechtigt</span>';}
 function sec(t,r){return'<div class="sec"><span>'+t+'</span>'+(r!=null?'<span>'+r+'</span>':'')+'</div>';}
 function dueTxt(d){return d<0?(d===-1?'seit gestern überfällig':'seit '+(-d)+' Tagen überfällig'):d===0?'heute':d===1?'morgen':'in '+d+' Tagen';}
