@@ -226,9 +226,13 @@ async function namesFor(ids) {
   ids.forEach((id) => { if (nameCache[id]) out[id] = nameCache[id]; });
   return out;
 }
+/* Chat ohne Aktion („Anderes Thema“): in der Datenbank ist offer_id dann leer. */
+export const OTHER = "sonst";
 export async function messages(offerId, scope) {
   const u = currentUser();
-  const rows = check(await sb.from("messages").select("id, user_id, body, created_at").eq("offer_id", offerId).eq("scope", scope)
+  let q = sb.from("messages").select("id, user_id, body, created_at").eq("scope", scope);
+  q = offerId === OTHER ? q.is("offer_id", null) : q.eq("offer_id", offerId);
+  const rows = check(await q
     .order("created_at", { ascending: true }).limit(300));
   const names = await namesFor(rows.map((r) => r.user_id));
   const th = rows.length ? check(await sb.from("message_thanks").select("message_id").eq("user_id", u.id).in("message_id", rows.map((r) => r.id))) : [];
@@ -236,7 +240,7 @@ export async function messages(offerId, scope) {
   return rows.map((r) => ({ id: r.id, u: r.user_id, mine: r.user_id === u.id, name: names[r.user_id] || "Gelöschtes Konto", x: r.body, t: r.created_at, liked: !!liked[r.id] }));
 }
 export async function sendMessage(offerId, scope, body) {
-  check(await sb.from("messages").insert({ offer_id: offerId, scope, body: String(body).trim().slice(0, 2000) }));
+  check(await sb.from("messages").insert({ offer_id: offerId === OTHER ? null : offerId, scope, body: String(body).trim().slice(0, 2000) }));
 }
 export async function deleteMessage(id) { check(await sb.from("messages").delete().eq("id", id)); }
 export async function thank(messageId) {
@@ -246,7 +250,7 @@ export async function thank(messageId) {
 /** Anzahl Beiträge je Aktion (für die Übersicht). */
 export async function messageCounts(scope) {
   const rows = check(await sb.from("messages").select("offer_id").eq("scope", scope).limit(2000));
-  const n = {}; rows.forEach((r) => { n[r.offer_id] = (n[r.offer_id] || 0) + 1; });
+  const n = {}; rows.forEach((r) => { const k = r.offer_id || OTHER; n[k] = (n[k] || 0) + 1; });
   return n;
 }
 

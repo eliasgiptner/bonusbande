@@ -146,6 +146,18 @@ reset role;
 select case when (select count(*) from public.messages where user_id = pg_temp.id('b')) = 2 then 'ok: Absender erzwungen, leere abgelehnt, Fremde löschen nicht' else 'FEHLER: Chat-Schreiben' end;
 select case when (select count(*) from public.message_thanks) = 1 then 'ok: kein Selbst-Danke' else 'FEHLER: Selbst-Danke' end;
 set role authenticated;
+-- Anderes Thema: Nachricht ohne Aktion, Sichtbarkeit wie sonst auch
+select pg_temp.als('b');
+insert into public.messages (offer_id, scope, body) values (null, 'friends', 'Allgemeine Frage');
+select pg_temp.als('d');
+select case when (select count(*) from public.messages where offer_id is null) = 0 then 'ok: Allgemeine Freundes-Frage für Fremde unsichtbar' else 'FEHLER: Allgemeiner Chat sichtbar' end;
+select pg_temp.als('c');
+select case when (select count(*) from public.messages where offer_id is null) = 1 then 'ok: Allgemeine Frage für Freunde sichtbar' else 'FEHLER: Allgemeiner Chat' end;
+select pg_temp.als('b');
+delete from public.messages where offer_id is null;
+reset role;
+select case when (select count(*) from public.messages where offer_id is null) = 0 then 'ok: Allgemeine Frage löschbar' else 'FEHLER: Allgemeine Frage nicht gelöscht' end;
+set role authenticated;
 -- Spam-Bremse
 select pg_temp.als('c');
 do $$ begin for i in 1..25 loop
