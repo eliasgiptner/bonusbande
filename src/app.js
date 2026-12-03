@@ -544,7 +544,7 @@ h+='<div class="obsp"></div><div class="obd" aria-label="Seite '+(IN+1)+' von '+
 h+='<div class="btns"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
 el.innerHTML=h;el.scrollTop=0;}
 function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
-function endIntro(){if(INMODE==="first"){INMODE="";OB=0;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
+function endIntro(){if(INMODE==="first"){INMODE="";OB=1;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
 function introGo(d){var n=IN+d;if(n<0)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
 /* Wischen nach links/rechts blättert in der Einführung */
 function bindSwipe(el){var x0=null,y0=0;el.addEventListener("touchstart",function(e){if(!INMODE)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
@@ -707,6 +707,7 @@ decline:function(v){friendAct(function(){return CM.respondFriend(v,false);},"");
 invite:function(){shareText("Ich sammle Bankprämien mit Prämio und behalte damit alle Fristen im Blick. Komm dazu, dann sehen wir uns im Ranking und helfen uns mit Werbelinks: "+location.origin+"/","Einladung kopiert. Schick sie deinen Freunden.");},
 legal:function(v){openLegal(v);},
 obnext:function(){var P=S.profile;
+if(OB===0){startIntro("first");return;}
 if(OB===1){var f=document.getElementById("obf").value.trim(),l=document.getElementById("obl").value.trim();if(!f||!l){document.getElementById("oberr").textContent="Bitte Vor- und Nachnamen eintragen.";return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=document.getElementById("obbd").value;}
 if(OB===3)P.tax=OBD.tax||"";
 if(OB===4){OBD.cap=document.getElementById("obcap").value;P.cap=num(OBD.cap);P.capVis=OBD.capVis||"me";P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;}
@@ -775,7 +776,7 @@ if(AUTHM==="up"&&pw.length<8){err.textContent="Das Passwort braucht mindestens 8
 b.disabled=true;b.textContent="Einen Moment …";err.textContent="";
 try{if(AUTHM==="up")await signUp(em,pw);else await signIn(em,pw);
 var r=await syncAfterLogin();CM.initCache();syncCommunity();
-if(ctx==="ob"){if(r==="remote"&&S.profile.onboarded){finishOb();toast("Willkommen zurück! Deine Daten sind da.");}else{OB++;renderOb();}}
+if(ctx==="ob"){if(r==="remote"&&S.profile.onboarded){finishOb();toast("Willkommen zurück! Deine Daten sind da.");}else startIntro("first");}
 else{closeSheet();toast(r==="remote"?"Angemeldet. Deine Daten aus dem Konto sind jetzt da.":"Angemeldet. Deine Daten sind jetzt in deinem Konto gesichert.");pushProfile();}
 }catch(e){err.textContent=niceError(e);b.disabled=false;b.textContent=AUTHM==="up"?"Konto erstellen":"Anmelden";}}
 function finishOb(){S.profile.onboarded=true;save();var el=document.getElementById("ob");if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}buildNav();render();pushProfile();}
@@ -861,10 +862,10 @@ else if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))r
 window.addEventListener("online",function(){pushNow();syncCommunity(true);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
 
-show("cal");if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);startIntro("first");}
+show("cal");if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
 function dock(){if(DOCKED)return;DOCKED=true;var sp=document.getElementById("splash"),src=document.getElementById("sq"),dst=document.querySelector("#p-cal .qt");
-if(!sp)return;if(!S.profile.onboarded){if(dst)dst.classList.remove("wait");sp.classList.add("go");src.style.transition="opacity .5s";src.style.opacity="0";setTimeout(function(){sp.remove();},700);return;}if(!dst||tab!=="cal"||matchMedia("(prefers-reduced-motion: reduce)").matches){if(dst)dst.classList.remove("wait");sp.remove();return;}
+if(!S.profile.onboarded){if(dst)dst.classList.remove("wait");if(sp)sp.remove();return;}if(!sp)return;if(!dst||tab!=="cal"||matchMedia("(prefers-reduced-motion: reduce)").matches){if(dst)dst.classList.remove("wait");sp.remove();return;}
 window.scrollTo(0,0);var a=src.getBoundingClientRect(),b=dst.getBoundingClientRect(),k=Math.min(b.width/a.width,b.height/a.height);
 var dx=(b.left+b.width/2)-(a.left+a.width/2),dy=(b.top+b.height/2)-(a.top+a.height/2);
 src.style.animation="none";src.style.transition="transform .75s cubic-bezier(.65,0,.25,1)";

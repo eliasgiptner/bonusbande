@@ -36,10 +36,13 @@ try {
 
   await page.goto(URL0);
   console.log("Einrichtung");
+  await page.waitForSelector("#ob:not(.hide) #aem");
+  ok(await page.locator("#splash").count() === 0, "Beim ersten Start kein Spruch");
+  ok(await page.locator("#aem").count() === 1, "Zuerst kommt die Anmeldung mit E-Mail-Feld");
   console.log("Einführung");
+  await page.click('[data-a="obnext"]');
   await page.waitForSelector("#ob:not(.hide) .obh");
-  ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Einführung beginnt mit Willkommen");
-  ok(await page.locator("#aem").count() === 0, "Einführung kommt vor der Anmeldung");
+  ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Ohne Konto weiter: Einführung beginnt mit Willkommen");
   await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 4, "Zweite Seite erklärt die vier Schritte");
   await page.click('[data-a="introback"]');
@@ -48,10 +51,8 @@ try {
   ok((await page.textContent(".obh")).includes("Gut zu wissen") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
   ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
   await page.click('[data-a="intronext"]');
-  await page.waitForSelector("#ob:not(.hide) #aem");
-  ok((await page.textContent(".obh")).includes("Prämio"), "Danach Einrichtung mit Konto-Schritt");
-  ok(await page.locator("#aem").count() === 1, "Konto-Schritt mit E-Mail-Feld");
-  await page.click('[data-a="obnext"]');
+  await page.waitForSelector("#obf");
+  ok(true, "Nach der Einführung kommt das Profil");
   await page.click('[data-a="obnext"]');
   ok((await page.textContent("#oberr")).length > 0, "Ohne Namen geht es nicht weiter");
   await page.fill("#obf", "Test");

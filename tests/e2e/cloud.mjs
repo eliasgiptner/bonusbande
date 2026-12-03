@@ -16,12 +16,15 @@ await new Promise((res, rej) => {
 
 let failed = false;
 function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed = true; }
-/* Beim ersten Start kommt die Einführung: überspringen */
+/* Beim ersten Start kommt zuerst die Anmeldung */
 async function skipIntro(pg) {
+  await pg.waitForSelector("#ob:not(.hide) #aem", { timeout: 15000 });
+}
+/* Nach dem Anlegen eines Kontos kommt die Einführung: überspringen */
+async function introWeg(pg) {
   const b = pg.locator('#ob [data-a="introskip"]');
   await b.waitFor({ timeout: 15000 });
   await b.click();
-  await pg.waitForSelector("#ob:not(.hide) #aem");
 }
 const email = `test-${Date.now()}@praemio-test.de`, pw = "Test-Passwort-123";
 const errors = [];
@@ -71,6 +74,7 @@ try {
   await A.page.fill("#aem", email);
   await A.page.fill("#apw", pw);
   await A.page.click("#abtn");
+  await introWeg(A.page);
   await A.page.waitForSelector("#obf", { timeout: 15000 }).catch(() => {});
   const aerr = await A.page.locator("#aerr").textContent().catch(() => "");
   ok(await A.page.locator("#obf").count() === 1, "Konto angelegt, weiter zum Profil" + (aerr ? " (" + aerr + ")" : ""));
