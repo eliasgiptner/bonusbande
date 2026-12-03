@@ -38,5 +38,5 @@ GitHub → Pull Request „Community echt …“ → **Merge pull request** → 
 
 ## 6. Vor dem öffentlichen Start
 
-- In `src/lib/legal.js` die Platzhalter in Impressum und Datenschutz ausfüllen (Name, Adresse, E-Mail, Supabase-Region, Datum).
-- In Supabase unter *Organization → Legal Documents* den Auftragsverarbeitungsvertrag (DPA) abschließen.
+- Impressum und Datenschutz sind ausgefüllt (`src/lib/legal.js`). Der Auftragsverarbeitungsvertrag mit Supabase gilt automatisch als Teil der Nutzungsbedingungen, dafür ist nichts zu unterschreiben.
+- Eigenen E-Mail-Versand (SMTP) einrichten, damit „Passwort vergessen“ bei allen ankommt (siehe Abschnitt 5).
