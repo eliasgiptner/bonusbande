@@ -12,7 +12,8 @@ const PORT = 4175, API = 54321, URL0 = `http://localhost:${PORT}/`;
 execFileSync("bash", ["tests/e2e/setup-db.sh", "praemio_e2e"], { stdio: "inherit" });
 const fake = await startFakeSupabase({ port: API, db: "praemio_e2e" });
 await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, status, ref_limit) values
-  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'ok', 1)`);
+  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'ok', 1),
+  ('Kartenbank', 50, 'Kreditkarte beantragen und 3 Zahlungen', 3, 'Zahlungen', 'ok', 0)`);
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
@@ -23,6 +24,13 @@ await new Promise((res, rej) => {
 let failed = false;
 const errors = [];
 function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed = true; }
+/* Beim ersten Start kommt die Einführung: überspringen */
+async function skipIntro(pg) {
+  const b = pg.locator('#ob [data-a="introskip"]');
+  await b.waitFor({ timeout: 15000 });
+  await b.click();
+  await pg.waitForSelector("#ob:not(.hide) #aem");
+}
 const browser = await chromium.launch();
 
 async function person(first, last, email) {
@@ -31,6 +39,7 @@ async function person(first, last, email) {
   page.on("pageerror", (e) => errors.push(first + ": " + String(e)));
   page.on("console", (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(first + ": " + m.text()); });
   await page.goto(URL0);
+  await skipIntro(page);
   await page.waitForSelector("#ob:not(.hide) #aem");
   await page.fill("#aem", email);
   await page.fill("#apw", "Test-Passwort-123");
@@ -129,6 +138,23 @@ try {
   await A.page.click('#sheet [data-a="dosubmit"]');
   ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130")).length === 1, "Änderung in der Datenbank");
+  await closeSheet(A.page);
+
+  console.log("Schufa-Hinweis und Häufige Fragen");
+  await openTab(A.page, "todo");
+  await A.page.click('[data-a="menu"]');
+  await A.page.click('#sheet [data-a="offers"]');
+  const kb = A.page.locator('#sheet [data-a="offer"]', { hasText: "Kartenbank" });
+  ok((await kb.locator(".tg.wa").textContent()).includes("Kredit"), "Kreditkarten-Aktion ist als Schufa · Kredit markiert");
+  ok(await A.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).locator(".tg.wa").count() === 0, "Aktion ohne Kredit hat keine Kredit-Markierung");
+  await kb.click();
+  ok((await A.page.textContent("#sheet .hint")).includes("Kreditkarte oder Dispo"), "Detail zeigt Schufa-Hinweis für Kreditkarte");
+  await A.page.click('#sheet [data-a="faq"]');
+  await A.page.waitForSelector("#sheet #fq-score[open]");
+  ok((await A.page.textContent("#sheet #fq-score")).includes("28 Tagen"), "„Mehr zur Schufa“ öffnet die passende Frage");
+  await A.page.click('#sheet .back[data-a="offer"]');
+  await A.page.waitForSelector('#sheet [data-a="choose"]');
+  ok(true, "Zurück zur Aktion");
   await closeSheet(A.page);
 
   console.log("Werbelink nach Prämie teilen");
@@ -241,6 +267,7 @@ try {
   await openTab(B.page, "acc");
   const del = B.page.locator('[data-a="delacc"]');
   await del.click(); await del.click();
+  await skipIntro(B.page);
   await B.page.waitForSelector("#ob:not(.hide) #aem", { timeout: 10000 });
   ok(true, "Ben ist gelöscht und abgemeldet");
   const left = await fake.sql("select (select count(*) from public.friendships) f, (select count(*) from public.messages m join public.profiles p on p.id = m.user_id where p.first_name = 'Ben') m, (select count(*) from public.offers where bank = 'Neue Bank' and created_by is null) o");
@@ -263,6 +290,7 @@ try {
   const c1 = await C1.newPage();
   c1.on("pageerror", (e) => errors.push("Gerät 3: " + String(e)));
   await c1.goto(URL0);
+  await skipIntro(c1);
   await c1.waitForSelector("#ob:not(.hide) #aem");
   await c1.click('[data-a="authm"][data-v="in"]');
   await c1.click('[data-a="forgot"]');

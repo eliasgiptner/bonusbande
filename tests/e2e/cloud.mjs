@@ -16,6 +16,13 @@ await new Promise((res, rej) => {
 
 let failed = false;
 function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed = true; }
+/* Beim ersten Start kommt die Einführung: überspringen */
+async function skipIntro(pg) {
+  const b = pg.locator('#ob [data-a="introskip"]');
+  await b.waitFor({ timeout: 15000 });
+  await b.click();
+  await pg.waitForSelector("#ob:not(.hide) #aem");
+}
 const email = `test-${Date.now()}@praemio-test.de`, pw = "Test-Passwort-123";
 const errors = [];
 console.log("Test-Konto:", email);
@@ -25,7 +32,7 @@ async function device(browser) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(String(e)));
   await page.goto(URL0);
-  await page.waitForSelector("#ob:not(.hide) .obh");
+  await skipIntro(page);
   return { ctx, page };
 }
 /* Eigene Aktion eintragen (unabhängig davon, was gerade im Pool steht) */
@@ -115,7 +122,7 @@ try {
   await A.page.click('nav [data-v="acc"]');
   const del = A.page.locator('[data-a="delacc"]');
   await del.click(); await del.click();
-  await A.page.waitForSelector("#ob:not(.hide) .obh", { timeout: 15000 });
+  await skipIntro(A.page);
   ok(await A.page.locator("#aem").count() === 1, "Nach dem Löschen startet die App neu ohne Daten");
   const again = await A.page.evaluate(async ([e, p]) => {
     const r = await fetch("https://hykncuqwyactxyailrbi.supabase.co/auth/v1/token?grant_type=password", {
