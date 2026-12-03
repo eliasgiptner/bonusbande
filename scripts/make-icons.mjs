@@ -17,8 +17,8 @@ async function shot(file, size, pad, bg) {
 }
 await shot("icon-192.png", 192, 0, "transparent");
 await shot("icon-512.png", 512, 0, "transparent");
-await shot("apple-touch-icon.png", 180, 0, "#1d4fd0");
+await shot("apple-touch-icon.png", 180, 0, "#262c30");
 /* maskable: Inhalt in der sicheren Zone, Rand in Markenfarbe */
-await shot("icon-maskable-512.png", 512, 0.1, "#2558e0");
+await shot("icon-maskable-512.png", 512, 0.1, "#262c30");
 await browser.close();
 console.log("Icons erzeugt.");

@@ -24,7 +24,7 @@ document.getElementById("sq").textContent=QUOTE;var T0=Date.now();
 
 /* ---------- Grundlagen ---------- */
 var KEY="praemien-planer-v2",OLD="praemien-planer-v1",APPV=typeof __APP_VERSION__!=="undefined"?__APP_VERSION__:"dev";
-var COLORS=["#2f7de1","#e8590c","#2b9348","#9c36b5","#d6336c","#0c8599","#c9a227","#6741d9"];
+var COLORS=["#c15f3c","#5e7f5c","#3f6e8c","#8a5a83","#b07d1a","#2f7a72","#a0522d","#5f6a9a"];
 var STAGES=[
 {t:"Eröffnung begonnen",k:"open",h:"Antrag abschließen bis",b:"Konto eröffnet"},
 {t:"Bedingungen erfüllen",k:"frist",h:"Bedingungen erfüllen bis",b:"Bedingungen erfüllt"},
