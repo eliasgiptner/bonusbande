@@ -235,7 +235,8 @@ return h;}
 function helpHtml(){var h='<div class="grp">';
 if(currentUser())h+='<button class="it" data-a="helplist" data-v="f"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Freundeskreis fragen</div><div class="s">Nur Leute, denen du folgst, sehen deine Frage</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="helplist" data-v="p"><span class="ico">'+ic("chat")+'</span><div class="m"><div class="t">Öffentlich fragen</div><div class="s">Alle Nutzer sehen die Frage, von ihnen nur den Namen</div></div><span class="chev">'+ic("chev",18)+'</span></button>';
-h+='<button class="it" data-a="contact" data-v=""><span class="ico">'+ic("mail")+'</span><div class="m"><div class="t">Prämio-Team schreiben</div><div class="s">Fehler melden, Fragen zur App, Feedback</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
+h+='<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
+'<button class="it" data-a="contact" data-v=""><span class="ico">'+ic("mail")+'</span><div class="m"><div class="t">Prämio-Team schreiben</div><div class="s">Fehler melden, Fragen zur App, Feedback</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
 h+='<div class="box" style="margin-top:14px"><div class="t">Unsere Regeln</div><ul class="rules" style="margin-top:6px">'+["Respektvoll bleiben: keine Beleidigungen, kein Druck.","Keine Werbung außerhalb der Werbelink-Liste.","Keine sensiblen Daten im Chat, etwa Kontonummern, IBAN oder Passwörter.","Fragen sind immer willkommen, auch die einfachen.","Verstöße meldest du über „Prämio-Team schreiben“."].map(function(r){return'<li>'+ic("check",18,2.2)+'<span>'+r+'</span></li>';}).join("")+'</ul></div>';
 if(!currentUser())h+=needLogin("Für den Hilfe-Chat brauchst du ein Konto, damit klar ist, wer schreibt.");
 return h;}
@@ -284,6 +285,7 @@ h+=accountHtml();
 h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">'+(currentUser()?'Deine Daten sind in deinem Konto gesichert. Das Backup ist eine zusätzliche Kopie für dich.':'Ohne Konto liegen deine Daten nur auf diesem Gerät. Mach ab und zu ein Backup oder leg ein Konto an.')+'</p>';
 h+=sec("Einstellungen")+'<div class="grp"><button class="it" data-a="zinstoggle"><span class="ico">'+ic("trend")+'</span><div class="m"><div class="t">Zinshopping-Tab</div><div class="s">Tagesgeld-Zinsen vergleichen und mitrechnen</div></div><span class="sw'+(P.zins?" on":"")+'"><i></i></span></button></div>';
 h+=sec("Mehr")+'<div class="grp">'+(C.admin?'<button class="it" data-a="admin"><span class="ico">'+ic("shield")+'</span><div class="m"><div class="t">Admin-Bereich</div><div class="s">Einreichungen prüfen, Nachrichten, Zinsen pflegen</div></div><span class="chev">'+ic("chev",18)+'</span></button>':'')+
+'<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="contact" data-v=""><span class="ico">'+ic("mail")+'</span><div class="m"><div class="t">Prämio-Team schreiben</div><div class="s">Fehler melden, Fragen, Feedback</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="legal" data-v="impressum"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Impressum</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="legal" data-v="datenschutz"><span class="ico">'+ic("lock")+'</span><div class="m"><div class="t">Datenschutz</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>'+
@@ -485,6 +487,30 @@ if(OB===3)h+='<div class="obh">Verschiebbares Kapital</div><p class="obp">Wie vi
 if(OB===4)h+='<div class="obh">Zinshopping</div><p class="obp">Viele Banken zahlen Neukunden für ein paar Monate höhere Tagesgeldzinsen. Wer sein Geld dorthin verschiebt, verdient nebenbei mit. Die App ist in erster Linie für Prämien, Zinshopping kannst du dazuschalten.</p><div class="box zbig" style="text-align:left"><div class="lab" id="obzl">Beispiel</div><div class="zv" id="obzp">0,00 €</div><div class="s">Beispielrechnung, ohne Gewähr</div></div><div class="chs">'+choice("zins","1","Zinshopping-Tab aktivieren","Vergleiche Tagesgeld und sieh die besten Gesamtangebote")+choice("zins","","Später","Jederzeit im Konto unter Einstellungen einschaltbar")+'</div><div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obnext">Weiter</button></div>';
 if(OB===5)h+='<div class="obh">Freunden folgen</div><p class="obp">Such nach den Namen deiner Freunde. Sie müssen deine Anfrage annehmen, dann seht ihr euch im Ranking, im Hilfe-Chat und bei den Werbelinks.</p>'+(currentUser()?'<input id="obq" placeholder="Namen suchen" aria-label="Namen suchen" autocomplete="off" maxlength="60"><div class="grp" id="obr" style="margin-top:10px"><div class="muted">Gib mindestens 2 Buchstaben ein.</div></div><div class="btns" style="margin-top:12px"><button class="btn" data-a="invite">'+ic("link",18)+' Freunde einladen</button></div>':'<div class="box"><div class="t">Ohne Konto geht das noch nicht</div><div class="s">Freunde, Ranking und Hilfe-Chat brauchen ein Konto. Du kannst es jederzeit unter Konto anlegen.</div></div>')+'<div class="obsp"></div><div class="btns"><button class="btn" data-a="obback">Zurück</button><button class="btn pri" data-a="obdone">Fertig</button></div>';
 var y=el.scrollTop;el.innerHTML=h+'</div>';el.scrollTop=same0?y:0;if(OB===4&&!same0)obZinsPreview();}
+/* Einführung: ein paar Seiten, die erklären, worum es geht. Beim ersten Start vor der Einrichtung,
+   später jederzeit unter Konto → Mehr → „So funktioniert Prämio“. */
+var IN=0,INMODE="";
+var INTRO=[
+{i:"trophy",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft 100 bis 250 € dafür, dass sie ein Konto eröffnen. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen."},
+{i:"todo",h:"So läuft eine Aktion",p:"Jede Aktion hat vier Schritte. Die App zeigt dir immer, was als Nächstes dran ist.",l:["Konto eröffnen","Bedingungen erfüllen, z. B. Gehaltseingang oder ein paar Kartenzahlungen","Prämie kassieren","Konto wieder kündigen, sobald es erlaubt ist"]},
+{i:"cal",h:"Keine Frist mehr verpassen",p:"Im Kalender siehst du alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
+{i:"com",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Wer eine Prämie geschafft hat, teilt seinen Werbelink, und oft bekommt ihr beide etwas extra. Im Hilfe-Chat fragt ihr euch gegenseitig, im Ranking seht ihr, wer diesen Monat vorne liegt."},
+{i:"shield",h:"Gut zu wissen",l:["Prämien über 256 € im Jahr können steuerpflichtig sein. Die App behält die Grenze für dich im Blick.","Prämio ist keine Bank und berät nicht. Es gelten immer die Bedingungen der jeweiligen Bank.","Ohne Konto bleiben deine Daten nur auf deinem Gerät. Mit Konto sind sie auf all deinen Geräten gleich."]}];
+function introEl(){var el=document.getElementById(INMODE==="first"?"ob":"intro");if(!el&&INMODE!=="first"){el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","So funktioniert Prämio");document.body.appendChild(el);bindSwipe(el);}return el;}
+function renderIntro(){var el=introEl(),S0=INTRO[IN],last=IN===INTRO.length-1;
+var h='<div class="obin intro"><div class="intop">'+(IN>0?'<button class="lnk" data-a="introback">'+ic("back",18)+' Zurück</button>':'<span></span>')+(last?'<span></span>':'<button class="lnk" data-a="introskip">Überspringen</button>')+'</div>';
+h+='<div class="obsp"></div><div class="inico">'+ic(S0.i,44,1.6)+'</div><div class="obh" style="text-align:center">'+S0.h+'</div>';
+if(S0.p)h+='<p class="obp" style="text-align:center">'+S0.p+'</p>';
+if(S0.l)h+='<ol class="inl'+(S0.i==="shield"?' bul':'')+'">'+S0.l.map(function(t){return'<li>'+t+'</li>';}).join("")+'</ol>';
+h+='<div class="obsp"></div><div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k===IN?' class="on"':'')+'></i>';}).join("")+'</div>';
+h+='<div class="btns"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
+el.innerHTML=h;el.scrollTop=0;}
+function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
+function endIntro(){if(INMODE==="first"){INMODE="";OB=0;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
+function introGo(d){var n=IN+d;if(n<0)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
+/* Wischen nach links/rechts blättert in der Einführung */
+function bindSwipe(el){var x0=null,y0=0;el.addEventListener("touchstart",function(e){if(!INMODE)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
+el.addEventListener("touchend",function(e){if(!INMODE||x0==null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)introGo(dx<0?1:-1);},{passive:true});}
 /* Aktion bearbeiten */
 function itemById(id){return S.items.filter(function(x){return x.id===id;})[0];}
 function openForm(id){
@@ -643,6 +669,10 @@ if(OB===4){P.zins=OBD.zins==="1";buildNav();}
 save();OB++;renderOb();},
 obback:function(){OB=Math.max(0,OB-1);renderOb();},
 obdone:function(){finishOb();},
+intronext:function(){introGo(1);},
+introback:function(){introGo(-1);},
+introskip:function(){endIntro();},
+intro:function(){startIntro("replay");},
 auth:function(v){doAuth(v);},
 authm:function(v){var e=document.getElementById("aem");if(e)AUTHE=e.value;AUTHM=v;if(document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide")&&OB===0)renderOb(true);else sheet(authHtml("sheet"),true);},
 login:function(){sheet(authHtml("sheet"));},
@@ -778,7 +808,7 @@ else if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))r
 window.addEventListener("online",function(){pushNow();syncCommunity(true);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
 
-show("cal");if(!S.profile.onboarded){OB=0;OBD={};document.getElementById("ob").classList.remove("hide");renderOb();}
+show("cal");if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);startIntro("first");}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
 function dock(){if(DOCKED)return;DOCKED=true;var sp=document.getElementById("splash"),src=document.getElementById("sq"),dst=document.querySelector("#p-cal .qt");
 if(!sp)return;if(!S.profile.onboarded){if(dst)dst.classList.remove("wait");sp.classList.add("go");src.style.transition="opacity .5s";src.style.opacity="0";setTimeout(function(){sp.remove();},700);return;}if(!dst||tab!=="cal"||matchMedia("(prefers-reduced-motion: reduce)").matches){if(dst)dst.classList.remove("wait");sp.remove();return;}

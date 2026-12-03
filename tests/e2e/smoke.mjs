@@ -36,8 +36,20 @@ try {
 
   await page.goto(URL0);
   console.log("Einrichtung");
+  console.log("Einführung");
   await page.waitForSelector("#ob:not(.hide) .obh");
-  ok((await page.textContent(".obh")).includes("Prämio"), "Willkommen-Seite erscheint");
+  ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Einführung beginnt mit Willkommen");
+  ok(await page.locator("#aem").count() === 0, "Einführung kommt vor der Anmeldung");
+  await page.click('[data-a="intronext"]');
+  ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 4, "Zweite Seite erklärt die vier Schritte");
+  await page.click('[data-a="introback"]');
+  ok((await page.textContent(".obh")).includes("Willkommen"), "Zurück blättert zur ersten Seite");
+  for (let i = 0; i < 4; i++) await page.click('[data-a="intronext"]');
+  ok((await page.textContent(".obh")).includes("Gut zu wissen") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
+  ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
+  await page.click('[data-a="intronext"]');
+  await page.waitForSelector("#ob:not(.hide) #aem");
+  ok((await page.textContent(".obh")).includes("Prämio"), "Danach Einrichtung mit Konto-Schritt");
   ok(await page.locator("#aem").count() === 1, "Konto-Schritt mit E-Mail-Feld");
   await page.click('[data-a="obnext"]');
   await page.click('[data-a="obnext"]');
@@ -85,6 +97,13 @@ try {
   await page.click('nav [data-v="todo"]');
   ok(await page.locator("#p-todo .it").count() === after + 1, "Aktionen sind nach Neuladen noch da");
   ok(await page.locator("#ob:not(.hide)").count() === 0, "Einrichtung kommt nicht erneut");
+  await page.click('nav [data-v="acc"]');
+  await page.click('#p-acc [data-a="intro"]');
+  await page.waitForSelector("#intro .obh");
+  ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
+  await page.click('#intro [data-a="introskip"]');
+  await page.waitForSelector("#intro", { state: "detached" });
+  ok(true, "Einführung schließt wieder");
 
   console.log("Alle Tabs");
   for (const t of ["cal", "com", "acc", "todo"]) {
