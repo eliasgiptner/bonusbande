@@ -5,7 +5,7 @@
 
 export const OWNER = {
   name: "Elias Giptner",
-  street: "Mentorstraße 43",
+  street: "Menterstraße 43",
   city: "81247 München",
   email: "eliasgiptner@gmail.com",
 };
