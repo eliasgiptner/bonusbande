@@ -258,3 +258,11 @@ nav button .nd{position:absolute;top:5px;left:calc(50% + 8px);width:9px;height:9
 .fol{margin:0 0 10px;padding-left:20px}.fol li{margin-bottom:10px}
 .inmore{display:flex;margin:14px auto 0;flex:none}
 .obadd{margin-top:14px}.obadd .chs{gap:8px}
+/* Bankauswahl: Vorschläge unter dem Eingabefeld */
+.bsug:empty{display:none}
+.bsug{margin:6px 2px 0}
+.bok{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ok);margin:2px 4px 6px}
+.bhd{font-size:13px;color:var(--mu);margin:2px 4px 6px}
+.bls{display:flex;flex-wrap:wrap;gap:6px}
+.bs{border:1px solid var(--line);background:var(--fill);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;cursor:pointer;text-align:left}
+.bs:active{opacity:.7}

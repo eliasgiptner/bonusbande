@@ -165,3 +165,46 @@ describe("Schufa-Stufe", () => {
     expect(schufaLevel({ cond: "3 Monate Geldeingang ab 700 €" })).toBe(0);
   });
 });
+
+import { bankName, bankKey, bankSearch, bankKnown, BANK_COUNT } from "../../src/lib/banks.js";
+import { same } from "../../src/lib/util.js";
+import { checkEligibility as ce } from "../../src/lib/eligibility.js";
+
+describe("Bankverzeichnis", () => {
+  it("enthält überregionale und regionale Banken", () => {
+    expect(BANK_COUNT).toBeGreaterThan(1000);
+    for (const b of ["Hamburger Sparkasse", "Berliner Volksbank", "Sparda-Bank West", "PSD Bank Nord", "Trade Republic", "Revolut", "American Express"])
+      expect(bankKnown(b)).toBe(b);
+  });
+  it("erkennt andere Schreibweisen", () => {
+    for (const [a, b] of [["Post Bank", "Postbank"], ["Postbank AG", "Postbank"], ["ing-diba", "ING"], ["Deutsche Kreditbank", "DKB"],
+      ["Comdirekt", "comdirect"], ["haspa", "Hamburger Sparkasse"], ["Number26", "N26"], ["amex", "American Express"], ["Sparda Bank Berlin", "Sparda-Bank Berlin"]])
+      expect(bankName(a)).toBe(b);
+  });
+  it("lässt Unbekanntes stehen, nur ohne doppelte Leerzeichen", () => {
+    expect(bankName("  Meine  Hausbank ")).toBe("Meine Hausbank");
+  });
+  it("vergleicht über den Schlüssel", () => {
+    expect(same("Post Bank", "Postbank AG")).toBe(true);
+    expect(same("DKB", "Deutsche Kreditbank")).toBe(true);
+    expect(same("Deutsche Bank", "DKB")).toBe(false);
+    expect(same("Sparkasse KölnBonn", "Kreissparkasse Köln")).toBe(false);
+    expect(bankKey("ING")).toBe(bankKey("ING-DiBa AG"));
+  });
+  it("schlägt beim Tippen vor", () => {
+    expect(bankSearch("spark köln").map((x) => x.n)).toContain("Sparkasse KölnBonn");
+    expect(bankSearch("Comdi")[0].n).toBe("comdirect");
+    expect(bankSearch("x")).toEqual([]);
+  });
+  it("hilft bei Tippfehlern", () => {
+    const r = bankSearch("Trade Repbulic");
+    expect(r[0]).toEqual({ n: "Trade Republic", fuzzy: true });
+    expect(bankSearch("Posbank")[0].n).toBe("Postbank");
+  });
+  it("Neukunden-Prüfung erkennt die Bank trotz anderer Schreibweise", () => {
+    const o = { bank: "Postbank", lock: 6, minAge: 18 };
+    const r = ce(o, { profile: { birth: "1990-01-01", history: [{ bank: "Post Bank AG", closed: "" }] }, items: [], today: "2026-12-03" });
+    expect(r.ok).toBe(false);
+    expect(r.r.join(" ")).toContain("Du hast noch ein Konto bei Postbank");
+  });
+});
