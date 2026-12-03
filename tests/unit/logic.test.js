@@ -165,3 +165,19 @@ describe("Schufa-Stufe", () => {
     expect(schufaLevel({ cond: "3 Monate Geldeingang ab 700 €" })).toBe(0);
   });
 });
+
+import { logoOf } from "../../src/lib/banks.js";
+describe("Bank-Logos", () => {
+  it("findet Logos auch mit Zusätzen und anderer Schreibweise", () => {
+    expect(logoOf("ING")).toBe("/logos/ing.png");
+    expect(logoOf("ING-DiBa")).toBe("/logos/ing.png");
+    expect(logoOf("DKB Bank")).toBe("/logos/dkb.png");
+    expect(logoOf("Deutsche Bank AG")).toBe("/logos/deutsche-bank.png");
+    expect(logoOf("TARGOBANK")).toBe("/logos/targobank.png");
+  });
+  it("ohne bekanntes Logo leer, damit der Anfangsbuchstabe bleibt", () => {
+    expect(logoOf("Sparkasse")).toBe("");
+    expect(logoOf("Ingolstadt Bank")).toBe("");
+    expect(logoOf("")).toBe("");
+  });
+});
