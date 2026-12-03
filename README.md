@@ -2,7 +2,7 @@
 
 Bankprämien planen, Fristen im Blick behalten und mit Freunden gemeinsam mehr rausholen.
 
-**App öffnen:** https://praemio-six.vercel.app/
+**App öffnen:** https://komm-zur-bonusbande.vercel.app/
 
 ## Auf dem Handy installieren
 
