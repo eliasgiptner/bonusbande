@@ -33,7 +33,7 @@ GitHub → Pull Request „Community echt …“ → **Merge pull request** → 
 
 ## 5. Empfohlen (Supabase → Authentication)
 
-- **URL Configuration:** *Site URL* auf `https://praemio-six.vercel.app` setzen und unter *Redirect URLs* `https://praemio-six.vercel.app/**` hinzufügen. Sonst führt der Link in der „Passwort vergessen“-Mail ins Leere.
+- **URL Configuration:** *Site URL* auf `https://komm-zur-bonusbande.vercel.app` setzen und unter *Redirect URLs* `https://komm-zur-bonusbande.vercel.app/**` hinzufügen. Sonst führt der Link in der „Passwort vergessen“-Mail ins Leere.
 - **Sign In / Providers → Email:** *Minimum password length* auf `8` setzen (die App verlangt 8, so prüft es auch der Server).
 - **Emails / SMTP:** Der eingebaute Mailversand von Supabase schickt nur an Mitglieder deines Supabase-Teams. Damit „Passwort vergessen“ für alle funktioniert, einen eigenen Versand einrichten (z. B. kostenlos über Resend).
 
