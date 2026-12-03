@@ -167,6 +167,11 @@ try {
   if (await A.page.locator('#ov:not(.hide)').count()) await A.page.click('#sheet [data-a="pick"][data-v=""]').catch(() => {});
   await openTab(A.page, "todo");
   await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
+  await A.page.click('#sheet [data-a="editdata"]');
+  ok(await A.page.locator("#sheet #lockd").count() === 1 && await A.page.locator('#sheet [data-f="bank"], #sheet [data-f="amount"], #sheet [data-f="cond"]').count() === 0, "Pool-Aktion: Bank, Prämie und Bedingung sind nicht änderbar");
+  ok(await A.page.locator('#sheet [data-f="sd"]').count() === 1, "Eigener Fortschritt bleibt änderbar");
+  await A.page.click('#sheet .back[data-a="edit"]');
+  await A.page.waitForSelector('#sheet [data-a="adv"]');
   for (let i = 0; i < 3; i++) { await A.page.click('#sheet [data-a="adv"]'); await A.page.waitForTimeout(250); }
   await A.page.waitForSelector("#sheet #myref");
   ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
