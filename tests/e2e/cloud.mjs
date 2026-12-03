@@ -77,7 +77,7 @@ try {
   await A.page.fill("#obf", "Test");
   await A.page.fill("#obl", "Gerät");
   await A.page.fill("#obbd", "2000-01-01");
-  for (let i = 0; i < 4; i++) await A.page.click('[data-a="obnext"]');
+  for (let i = 0; i < 5; i++) await A.page.click('[data-a="obnext"]');
   await A.page.click('[data-a="obdone"]');
   await addCustom(A.page, "Bank A");
   ok(await itemCount(A.page) === 1, "Aktion auf Gerät A angelegt");
