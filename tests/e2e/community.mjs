@@ -24,12 +24,15 @@ await new Promise((res, rej) => {
 let failed = false;
 const errors = [];
 function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed = true; }
-/* Beim ersten Start kommt die Einführung: überspringen */
+/* Beim ersten Start kommt zuerst die Anmeldung */
 async function skipIntro(pg) {
+  await pg.waitForSelector("#ob:not(.hide) #aem", { timeout: 15000 });
+}
+/* Nach dem Anlegen eines Kontos kommt die Einführung: überspringen */
+async function introWeg(pg) {
   const b = pg.locator('#ob [data-a="introskip"]');
   await b.waitFor({ timeout: 15000 });
   await b.click();
-  await pg.waitForSelector("#ob:not(.hide) #aem");
 }
 const browser = await chromium.launch();
 
@@ -44,6 +47,7 @@ async function person(first, last, email) {
   await page.fill("#aem", email);
   await page.fill("#apw", "Test-Passwort-123");
   await page.click("#abtn");
+  await introWeg(page);
   await page.waitForSelector("#obf", { timeout: 10000 });
   await page.fill("#obf", first);
   await page.fill("#obl", last);
