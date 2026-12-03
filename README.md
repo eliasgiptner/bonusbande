@@ -61,6 +61,5 @@ Aufbau:
 
 ## Vor dem öffentlichen Start
 
-- `src/lib/legal.js`: Platzhalter in Impressum und Datenschutz ausfüllen.
-- Supabase: Auftragsverarbeitungsvertrag abschließen, Serverregion in die Datenschutzerklärung eintragen.
+- Impressum und Datenschutz stehen in `src/lib/legal.js`. Bei Änderungen (Adresse, neue Dienste) dort anpassen und das Datum aktualisieren.
 - Für „Passwort vergessen“ an beliebige Adressen braucht Supabase einen eigenen E-Mail-Versand (SMTP, z. B. Resend). Der eingebaute Versand schickt nur an Mitglieder des Supabase-Teams.

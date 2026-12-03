@@ -1,14 +1,13 @@
 /* Impressum und Datenschutzerklärung.
-   ENTWURF: Alles in [eckigen Klammern] muss vor dem öffentlichen Start ausgefüllt werden.
    Das ist keine Rechtsberatung. Bei Unsicherheit einen Generator (z. B. von e-recht24)
    oder eine Anwältin/einen Anwalt fragen.
    Die Texte sind festes HTML ohne Nutzereingaben. */
 
 export const OWNER = {
-  name: "[Vor- und Nachname]",
-  street: "[Straße und Hausnummer]",
-  city: "[PLZ und Ort]",
-  email: "[E-Mail-Adresse für Anfragen]",
+  name: "Elias Giptner",
+  street: "Mentorstraße 43",
+  city: "81247 München",
+  email: "eliasgiptner@gmail.com",
 };
 
 export const IMPRESSUM = `
@@ -34,14 +33,14 @@ export const DATENSCHUTZ = `
 <p><b>3. Wer hilft uns dabei?</b></p>
 <ul>
 <li><b>Vercel Inc.</b> (USA) liefert die App aus. Dabei werden technisch nötige Daten wie IP-Adresse und Zeitpunkt kurz verarbeitet. Grundlage: berechtigtes Interesse am sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO) und EU-Standardvertragsklauseln.</li>
-<li><b>Supabase Inc.</b> betreibt Datenbank und Anmeldung. Serverstandort: [Region aus dem Supabase-Dashboard eintragen, z. B. Frankfurt (EU)]. Mit Supabase besteht ein Auftragsverarbeitungsvertrag [bitte im Supabase-Dashboard abschließen].</li>
+<li><b>Supabase Inc.</b> betreibt Datenbank und Anmeldung. Serverstandort: Irland (EU, AWS eu-west-1). Mit Supabase besteht ein Auftragsverarbeitungsvertrag (Data Processing Addendum, Bestandteil der Nutzungsbedingungen von Supabase) nach Art. 28 DSGVO; für Übermittlungen in die USA gelten EU-Standardvertragsklauseln.</li>
 <li>Die Schriftart ist in die App eingebaut, es werden keine Schriften von Google geladen.</li>
 </ul>
 
 <p><b>4. Wie lange?</b><br>Bis du dein Konto löschst. Das geht jederzeit unter Konto, „Konto löschen“. Dann werden dein Konto, deine gespeicherten Daten, Freundschaften, Werbelinks und Chat-Beiträge sofort gelöscht. Von dir gemeldete und freigegebene Aktionen bleiben ohne Bezug zu dir im Pool.</p>
 
-<p><b>5. Deine Rechte</b><br>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit (unter Konto, „Backup herunterladen“) und Widerspruch. Schreib dafür an ${OWNER.email}. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren.</p>
+<p><b>5. Deine Rechte</b><br>Du hast das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit (unter Konto, „Backup herunterladen“) und Widerspruch. Schreib dafür an ${OWNER.email}. Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren, zum Beispiel beim Bayerischen Landesamt für Datenschutzaufsicht (BayLDA), Promenade 18, 91522 Ansbach.</p>
 
 <p><b>6. Sicherheit</b><br>Die Verbindung ist verschlüsselt (HTTPS). In der Datenbank regeln Zugriffsregeln, dass jede Person nur sieht, was für sie bestimmt ist.</p>
 
-<p>Stand: [Datum]</p>`;
+<p>Stand: 3. Dezember 2026</p>`;
