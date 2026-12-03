@@ -26,7 +26,8 @@ GitHub → Pull Request „Community echt …“ → **Merge pull request** → 
 
 ## 4. Erste Inhalte
 
-- **Aktionen:** In der App unten auf **Aktionen → +** → **Prämienaktion melden**. Als Admin geht sie sofort live. Andere Nutzer melden Aktionen, du gibst sie im Admin-Bereich frei.
+- **Erste Aktionen auf einmal:** Inhalt von `supabase/daten/aktionen_2026-12.sql` im SQL Editor ausführen (wie in Schritt 1). Das legt fünf geprüfte Aktionen an (Stand 03.12.2026), alle aus den offiziellen Bedingungen der Banken.
+- **Weitere Aktionen:** In der App unten auf **Aktionen → +** → **Prämienaktion melden**. Als Admin geht sie sofort live. Andere Nutzer melden Aktionen, du gibst sie im Admin-Bereich frei.
 - **Zinsen:** Admin-Bereich → ganz unten **Zins eintragen**.
 - **Freunde:** Konto → **Leute, denen ich folge** → **Freunde zu Prämio einladen**.
 
