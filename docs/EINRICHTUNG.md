@@ -29,6 +29,7 @@ GitHub → Pull Request „Community echt …“ → **Merge pull request** → 
 - **Erste Aktionen auf einmal:** Inhalt von `supabase/daten/aktionen_2026-12.sql` im SQL Editor ausführen (wie in Schritt 1). Das legt fünf geprüfte Aktionen an (Stand 03.12.2026), alle aus den offiziellen Bedingungen der Banken.
 - **Noch mehr Aktionen und Werbeprämien:** danach `supabase/daten/aktionen_2026-12b.sql` genauso ausführen (Commerzbank, Consorsbank, DKB-Kreditkarte sowie die Werbeprämien von ING, 1822direkt und Deutsche Bank).
 - **Hilfe-Chat „Anderes Thema“:** `supabase/migrations/0003_chat_anderes_thema.sql` einmal im SQL Editor ausführen.
+- **Fristen der Aktionen:** erst `supabase/migrations/0006_fristen.sql`, dann `supabase/daten/aktionen_fristen.sql` ausführen. Danach kennt die App für jede Aktion, wie lange man Zeit für die Bedingungen hat, wann die Prämie kommt und ab wann man kündigen kann.
 - **Eine durchgeklickte Aktion zurücksetzen:** `supabase/daten/aktion_zuruecksetzen.sql` (E-Mail des Kontos eintragen).
 - **Weitere Aktionen:** In der App unten auf **Aktionen → +** → **Prämienaktion melden**. Als Admin geht sie sofort live. Andere Nutzer melden Aktionen, du gibst sie im Admin-Bereich frei.
 - **Zinsen:** Admin-Bereich → ganz unten **Zins eintragen**.

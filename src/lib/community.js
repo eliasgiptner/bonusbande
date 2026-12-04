@@ -55,12 +55,23 @@ export function offerFromDb(r) {
     id: r.id, bank: r.bank, amount: r.amount, cond: r.cond, sn: r.steps || 0, su: r.step_unit || "",
     link: r.link || "", until: r.valid_until || "", minAge: r.min_age || 0, maxAge: r.max_age || 0,
     lock: r.lock_months || 0, refLimit: r.ref_limit || 0, schufa: !!r.schufa, status: r.status,
+    /* Fristen (0006_fristen.sql); "" = steht nicht in den Bedingungen */
+    condM: r.cond_months ?? "", condUntil: r.cond_until ? String(r.cond_until).slice(0, 10) : "",
+    payM: r.payout_months ?? "", payDate: r.payout_date ? String(r.payout_date).slice(0, 10) : "", keepM: r.keep_months ?? "",
     by: u && r.created_by === u.id ? "me" : r.created_by || "",
   };
 }
+/* Gibt es die Fristen-Spalten schon (0006_fristen.sql gelaufen)? Sonst lässt die App sie beim Speichern weg. */
+let HAS_FRISTEN = true;
 export function offerToDb(o) {
   const n = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
+  const opt = (v, max) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : n(v, 0, max));
+  const fr = !HAS_FRISTEN ? {} : {
+    cond_months: opt(o.condM, 60), cond_until: o.condUntil || null,
+    payout_months: opt(o.payM, 60), payout_date: o.payDate || null, keep_months: opt(o.keepM, 120),
+  };
   return {
+    ...fr,
     bank: String(o.bank || "").trim().slice(0, 60),
     amount: n(o.amount, 0, 100000),
     cond: String(o.cond || "").trim().slice(0, 500),
@@ -90,7 +101,9 @@ export async function loadPublic() {
     sb.from("offers").select("*").order("amount", { ascending: false }).limit(500),
     sb.from("rates").select("*").order("rate", { ascending: false }).limit(200),
   ]);
-  C.pool = check(o).map(offerFromDb);
+  const rows = check(o);
+  if (rows.length) HAS_FRISTEN = "cond_months" in rows[0];
+  C.pool = rows.map(offerFromDb);
   C.rates = check(r).map(rateFromDb);
   writeCache();
 }

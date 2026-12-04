@@ -1,5 +1,5 @@
 import { bankSearch, bankKnown, bankName } from "./lib/banks.js";
-import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd as daysBetween, age as ageAt, openBy } from "./lib/util.js";
+import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd as daysBetween, age as ageAt, openBy, condDue, payoutDue, cancelFrom } from "./lib/util.js";
 import { checkEligibility, ageTxt, schufaLevel } from "./lib/eligibility.js";
 import { FAQ, FAQ_QUELLEN, FAQ_STAND } from "./lib/faq.js";
 import { zinsCalc } from "./lib/zins.js";
@@ -149,8 +149,8 @@ buildNav();
 /* ---------- Seite: Aktionen ---------- */
 var FOLD={wait:false,done:false};
 /* Ab wann bei der Bank wieder Neukunde: Kündigung + Sperrfrist. null = Kündigungsdatum fehlt */
-function freeAt(a){return a.cancel?iso(addM(a.cancel,Number(a.lock)||0)):null;}
-function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?dd(dt):null,sub=dt?st.h+' '+fmt(dt):esc(a.cond);
+function freeAt(a){var c=a.cancelled||a.cancel;return c?iso(addM(c,Number(a.lock)||0)):null;}
+function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?dd(dt):null,sub=dt?st.h+' '+fmt(dt)+(isEst(a,st.k)?' (geschätzt)':''):esc(a.cond);
 if(a.stage===4){var f=freeAt(a);sub=f?'Wieder Neukunde ab '+fmt(f):'Kündigungsdatum fehlt';}
 var h='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s">'+sub+'</div></div><div class="rt"><span class="amt">'+eur(a.amount)+'</span>'+(dt&&a.stage<2?'<span class="due '+dueCls(d0)+'" style="font-size:12px">'+dueTxt(d0)+'</span>':'')+'</div>';
 if(a.stage===1&&a.sn)h+='<div class="pg"><div class="pgb"><i style="width:'+Math.min(100,sd/a.sn*100)+'%'+(sd>=a.sn?';background:var(--ok)':'')+'"></i></div><span>'+sd+'/'+a.sn+' '+esc(a.su||'')+'</span></div>';
@@ -345,7 +345,16 @@ var tab="cal",DOCKED=false;
 function show(t){if(t==="zins"&&!S.profile.zins)t="cal";tab=t;["todo","cal","zins","com","acc"].forEach(function(x){document.getElementById("p-"+x).classList.toggle("hide",x!==t);});
 document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);}
 /* Schon gestartete Pool-Aktionen ohne Eröffnungs-Frist bekommen sie nachträglich (Ende der Aktion minus 2 Tage) */
-function fillOpenBy(){var ch=false;S.items.forEach(function(a){if(a.stage===0&&!a.open&&a.poolId){var o=offer(a.poolId),d=o?openBy(o.until,todayIso):"";if(d){a.open=d;ch=true;}}});if(ch)save();}
+function fillOpenBy(){var ch=false;S.items.forEach(function(a){if(a.stage===0&&!a.open&&a.poolId){var o=offer(a.poolId),d=o?openBy(o.until,todayIso):"";if(d){a.open=d;ch=true;}}else if(planStage(a))ch=true;});if(ch)save();}
+/* Nach jedem Schritt die nächste Frist setzen, aus den Fristen der Aktion (0006_fristen.sql).
+   Steht dazu nichts in den Bedingungen, wird geschätzt und als „geschätzt“ markiert.
+   Ein Datum, das schon da ist (z. B. selbst eingetragen), bleibt. */
+var STK=[null,"frist","payout","cancel"];
+function planStage(a){var k=STK[a.stage];if(!k||a[k])return false;var o=a.poolId?offer(a.poolId):null,op=a.opened||todayIso,r;
+if(k==="frist"){if(o&&!o.sn&&!o.condUntil&&!(Number(o.condM)>0))return false;/* Aktion ohne Bedingungen (z. B. nur eröffnen) */r=condDue(o,op,todayIso);}
+else if(k==="payout")r=payoutDue(o,op,todayIso);else r=cancelFrom(o,op,todayIso);
+a[k]=r.d;a.est=a.est||{};if(r.est||!a.opened)a.est[k]=1;else delete a.est[k];return true;}
+function isEst(a,k){return !!(a.est&&a.est[k]);}
 function render(){fillOpenBy();({todo:renderTodo,cal:renderCal,zins:renderZins,com:renderCom,acc:renderAcc})[tab]();}
 
 /* ---------- Overlays ---------- */
@@ -417,7 +426,7 @@ function openOffer(id){var o=offer(id);if(!o){toast("Diese Aktion gibt es nicht 
 var h=backBtn("offers","Alle Aktionen")+'<div style="display:flex;align-items:center;gap:14px;margin:10px 4px 18px">'+mono(o.bank,poolColor(o),52)+'<div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">'+esc(o.bank)+'</div><div class="s">Prämie '+eur(o.amount)+'</div></div></div>';
 h+='<div class="res gl '+cl+'"><span class="ico">'+ic(c.ok?(c.warn?"alert":"check"):"x",20,2.2)+'</span><div><div class="t">'+(c.ok?(c.warn?'Fast geschafft':'Du bist berechtigt'):'Nicht berechtigt')+'</div><ul>'+c.r.map(function(x){return'<li>'+esc(x)+'</li>';}).join("")+'</ul></div></div>';
 h+=schufaHint(o);
-h+='<div class="grp"><div class="kv col"><span>Bedingungen</span><span>'+esc(o.cond)+'</span></div>'+(o.sn?'<div class="kv"><span>Schritte</span><span>'+o.sn+' '+esc(o.su||'')+'</span></div>':'')+'<div class="kv"><span>Alter</span><span>'+ageTxt(o)+'</span></div><div class="kv"><span>Neukunden-Sperre</span><span>'+(o.lock?o.lock+' Monate':'keine')+'</span></div>'+(o.refLimit?'<div class="kv"><span>Werbelimit</span><span>max. '+o.refLimit+' pro Werber</span></div>':'')+(o.until?'<div class="kv"><span>Läuft bis</span><span>'+fmt(o.until)+'</span></div>':'')+(lk?'<div class="kv"><span>Website</span><span><a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:4px;align-items:center">Zur Bank '+ic("ext",14)+'</a></span></div>':'')+'</div>';
+h+='<div class="grp"><div class="kv col"><span>Bedingungen</span><span>'+esc(o.cond)+'</span></div>'+(o.sn?'<div class="kv"><span>Schritte</span><span>'+o.sn+' '+esc(o.su||'')+'</span></div>':'')+'<div class="kv"><span>Alter</span><span>'+ageTxt(o)+'</span></div><div class="kv"><span>Neukunden-Sperre</span><span>'+(o.lock?o.lock+' Monate':'keine')+'</span></div>'+(o.refLimit?'<div class="kv"><span>Werbelimit</span><span>max. '+o.refLimit+' pro Werber</span></div>':'')+(o.until?'<div class="kv"><span>Läuft bis</span><span>'+fmt(o.until)+'</span></div>':'')+fristRows(o)+(lk?'<div class="kv"><span>Website</span><span><a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:4px;align-items:center">Zur Bank '+ic("ext",14)+'</a></span></div>':'')+'</div>';
 h+='<div class="btns"><button class="btn pri" data-a="choose" data-v="'+o.id+'"'+(c.ok?'':' disabled')+'>Aktion starten</button></div>';
 h+='<div style="text-align:center;margin-top:10px">'+(C.admin?'<button class="inl" style="font-weight:500;margin-right:14px" data-a="offeredit" data-v="'+o.id+'">Bearbeiten (Admin)</button>':'')+'<button class="inl" style="color:var(--mu);font-weight:500" data-a="contact" data-v="'+o.id+'">Stimmt etwas nicht? Melden</button></div>';sheet(h);}
 
@@ -462,10 +471,17 @@ var h='<div style="text-align:center;padding:8px 8px 0">'+av({id:r.user,name:r.n
 h+='<div class="codebox gl"><div class="lab">'+(lk?'Werbelink':'Werbecode')+'</div><div class="cv"'+(lk?' style="font-size:15px;font-weight:500;word-break:break-all"':'')+'>'+esc(r.code)+'</div>'+(lk?'<div class="s" style="margin:-4px 0 12px">Führt zu <b>'+esc(host(lk))+'</b>. Öffne ihn nur, wenn das die Seite der Bank ist.</div>':'')+'<div class="row" style="gap:8px">'+(lk?'<a class="btn pri" style="display:block" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Link öffnen</a>':'')+'<button class="btn" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';
 if(fresh)h+='<div class="btns" style="margin-top:8px"><button class="btn dark" data-a="close">Zu meinen Aktionen</button></div>';sheet(h);}
 
+/* Fristen einer Aktion in Worten (nur was in den Bedingungen steht) */
+function known(v){return v!==""&&v!==null&&v!==undefined;}
+function fristRows(o){var r="";
+if(o.condUntil)r+='<div class="kv"><span>Bedingungen bis</span><span>'+fmt(o.condUntil)+'</span></div>';else if(known(o.condM)&&Number(o.condM)>0)r+='<div class="kv"><span>Bedingungen</span><span>in den ersten '+o.condM+' Monaten</span></div>';
+if(o.payDate)r+='<div class="kv"><span>Prämie</span><span>bis '+fmt(o.payDate)+'</span></div>';else if(known(o.payM)&&Number(o.payM)>0)r+='<div class="kv"><span>Prämie</span><span>etwa '+o.payM+' Monate nach Eröffnung</span></div>';
+if(known(o.keepM))r+='<div class="kv"><span>Konto behalten</span><span>'+(Number(o.keepM)?'mindestens '+o.keepM+' Monate':'bis zur Prämie')+'</span></div>';return r;}
 function openSubmit(editId){var E=editId?offer(editId):null;if(!currentUser()){sheet(H("Prämienaktion melden")+needLogin("Um eine Aktion zu melden, brauchst du ein Konto. So kann das Prämio-Team bei Fragen nachhaken, und du bekommst die Ranking-Punkte."));return;}
-var o=E||{},z=function(v){return v?v:"";};
+var o=E||{},z=function(v){return v?v:"";},z0=function(v){return known(v)?v:"";};
 var h=(E?backBtn("offer","Zurück",E.id)+H("Aktion bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Änderungen gelten sofort für alle.</p>':backBtn("menu","Zurück")+H("Prämienaktion melden")+'<p class="note" style="margin-top:-8px">'+(C.admin?'Admin: Die Aktion geht sofort für alle live.':'Das Prämio-Team prüft deine Angaben, bevor die Aktion für alle sichtbar wird. Freigegebene Aktionen bringen dir 3 Ranking-Punkte.')+'</p>');
 h+=bankFld("Bank","bank","z. B. DKB",o.bank)+fld("Prämie in €","amount","number","100",o.amount)+fld("Bedingungen","cond","text","z. B. 3 Monate Geldeingang ab 700 €",o.cond)+'<div class="row" style="gap:8px"><div>'+fld("Anzahl Schritte","sn","number","5",z(o.sn))+'</div><div>'+fld("Was ist ein Schritt?","su","text","Kartenzahlungen",o.su)+'</div></div>'+fld("Link zur Aktion","link","url","https://",o.link)+fld("Aktion läuft bis","until","date","",o.until);
+h+=sec("Fristen aus den Bedingungen")+'<p class="note" style="margin:-4px 4px 10px">Leer lassen, was nicht in den Bedingungen steht. Die App schätzt dann und zeigt das an.</p><div class="row" style="gap:8px"><div>'+fld("Bedingungen in (Monaten)","condM","number","z. B. 3",z0(o.condM))+'</div><div>'+fld("oder bis (Datum)","condUntil","date","",o.condUntil)+'</div></div><div class="row" style="gap:8px"><div>'+fld("Prämie nach (Monaten)","payM","number","z. B. 4",z0(o.payM))+'</div><div>'+fld("oder bis (Datum)","payDate","date","",o.payDate)+'</div></div>'+fld("Konto behalten (Monate, 0 = nur bis zur Prämie)","keepM","number","z. B. 12",z0(o.keepM));
 h+='<div class="row" style="gap:8px"><div>'+fld("Mindestalter","minAge","number","18",E?z(o.minAge):18)+'</div><div>'+fld("Höchstalter","maxAge","number","keins",z(o.maxAge))+'</div></div><div class="row" style="gap:8px"><div>'+fld("Sperre (Monate)","lock","number","12",E?o.lock:"")+'</div><div>'+fld("Werbelimit","refLimit","number","keins",z(o.refLimit))+'</div></div>';
 h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns"><button class="btn pri" id="subbtn" data-a="dosubmit"'+(E?' data-v="'+E.id+'"':'')+'>'+(E?'Speichern':'Zur Prüfung senden')+'</button></div>';sheet(h);}
 function offerVals(v){var e="";if(!v.bank.trim()||!v.cond.trim())e="Bitte mindestens Bank und Bedingungen eintragen.";
@@ -476,7 +492,7 @@ else if(num(v.amount)>100000)e="Die Prämie wirkt zu hoch. Bitte prüf den Betra
 return e;}
 async function doSubmit(editId){var v=vals();v.bank=bankName(v.bank);var e=offerVals(v),b=document.getElementById("subbtn");if(e){document.getElementById("err").textContent=e;return;}
 b.disabled=true;b.textContent="Wird gesendet …";
-var f={bank:v.bank,amount:num(v.amount),cond:v.cond,sn:num(v.sn),su:v.su,link:v.link,until:v.until,minAge:num(v.minAge),maxAge:num(v.maxAge),lock:num(v.lock),refLimit:num(v.refLimit)};
+var f={bank:v.bank,amount:num(v.amount),cond:v.cond,sn:num(v.sn),su:v.su,link:v.link,until:v.until,minAge:num(v.minAge),maxAge:num(v.maxAge),lock:num(v.lock),refLimit:num(v.refLimit),condM:v.condM,condUntil:v.condUntil,payM:v.payM,payDate:v.payDate,keepM:v.keepM};
 if(editId){try{f.schufa=!!(offer(editId)||{}).schufa;await CM.updateOffer(editId,f);await CM.loadPublic();toast("Gespeichert.");openOffer(editId);}catch(x){document.getElementById("err").textContent=niceError(x);b.disabled=false;b.textContent="Speichern";}return;}
 var nx=null;try{nx=await CM.submitOffer(f);}
 catch(x){document.getElementById("err").textContent=niceError(x);b.disabled=false;b.textContent="Zur Prüfung senden";return;}
@@ -630,6 +646,7 @@ else if(a.stage===3)txt=a.cancel?(a.cancel<=todayIso?'Du kannst das Konto jetzt 
 else txt='Diese Aktion ist abgeschlossen.';
 h+='<div class="box" style="padding:20px"><div class="lab">'+(a.stage<4?'Schritt '+(a.stage+1)+' von 4':'Fertig')+'</div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em;margin:4px 0 6px">'+T+'</div><div style="font-size:15px;color:var(--mu)">'+txt+'</div>';
 if(dt&&a.stage<4){var d0=dd(dt);h+='<div style="margin-top:8px"><span class="due '+dueCls(d0)+'">'+st.h+' '+fmt(dt)+'</span>'+(a.stage<2?'<span class="s"> · '+dueTxt(d0)+'</span>':'')+'</div>';}
+if(dt&&a.stage<4&&isEst(a,st.k))h+='<p class="s" style="margin:8px 0 0">Geschätzt: '+(a.poolId?'Die Bedingungen der Aktion sagen dazu nichts Genaues.':'Bei eigenen Aktionen kennt die App die Bedingungen nicht.')+' Prüf das Datum bei der Bank und pass es unter „Daten bearbeiten“ an.</p>';
 var olk=a.stage===0&&!r&&a.poolId&&offer(a.poolId)?safe(offer(a.poolId).link):"";
 if(olk)h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">Offizielle Seite der Bank</div><div class="s" style="margin:2px 0 12px">Führt zu <b>'+esc(host(olk))+'</b>.</div><a class="btn" style="display:block;background:var(--glass)" href="'+esc(olk)+'" target="_blank" rel="noopener noreferrer">Zur Bank</a></div>';
 if(a.stage===0&&r){var lk=safe(r.code);h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">'+(lk?'Werbelink':'Werbecode')+' von '+esc(r.name)+'</div><div class="cv"'+(lk?' style="font-size:14px;font-weight:500"':'')+'>'+esc(r.code)+'</div><div class="row" style="gap:8px">'+(lk?'<a class="btn" style="display:block;background:var(--glass)" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Öffnen</a>':'')+'<button class="btn" style="background:var(--glass)" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';}
@@ -692,7 +709,7 @@ if(cur&&cur.poolId&&id!=="new"){var po=poolFields(cur);["bank","amount","cond","
 else{if(!String(v.bank||"").trim()){document.getElementById("err").textContent="Bitte trag eine Bank ein.";return;}
 v.sn=num(v.sn);v.sd=Math.min(num(v.sd),v.sn||num(v.sd));v.amount=num(v.amount);v.stage=Number(v.stage);v.lock=num(v.lock);v.bank=bankName(v.bank);}
 if(id==="new"){if(!DRAFT)return;S.items.push(DRAFT);id=DRAFT.id;DRAFT=null;}
-var hit=null;S.items.forEach(function(a){if(a.id===id){if(a.stage<3&&v.stage>=3)hit=a;for(var k in v)a[k]=v[k];}});save();closeSheet();if(hit)markDone(hit);}
+var hit=null;S.items.forEach(function(a){if(a.id===id){if(a.stage<3&&v.stage>=3)hit=a;["frist","payout","cancel"].forEach(function(k){if(a.est&&v[k]!==undefined&&v[k]!==a[k])delete a.est[k];});for(var k in v)a[k]=v[k];}});save();closeSheet();if(hit)markDone(hit);}
 /* Prämie erhalten: in der Community als geschafft melden und anbieten, den eigenen Werbelink zu teilen */
 function markDone(a){if(a.doneSent)return;a.doneSent=true;save();
 if(a.poolId&&currentUser())CM.markCompleted(a.poolId).then(function(){return CM.loadMine();}).catch(function(e){console.warn(e);a.doneSent=false;save();});
@@ -729,7 +746,7 @@ tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosub
 edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
 cseg:function(v){comSeg=v;renderCom();},
 choose:function(v){openPick(v,null);},
-adv:function(v){var got=null,fin=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}a.stage++;if(a.stage===4)fin=a;}});save();render();
+adv:function(v){var got=null,fin=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===0&&!a.opened)a.opened=todayIso;if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}if(a.stage===3)a.cancelled=todayIso;a.stage++;planStage(a);if(a.stage===4)fin=a;}});save();render();
 if(got){markDone(got);return;}if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 step:function(v){S.items.forEach(function(a){if(a.id===v&&a.sn){a.sd=Math.min(a.sn,(a.sd||0)+1);if(a.sd>=a.sn)toast("Alle Bedingungen erfüllt. Tippe auf „Bedingungen erfüllt“.");}});save();render();if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 del:function(v){var a=S.items.filter(function(x){return x.id===v;})[0];S.items=S.items.filter(function(x){return x.id!==v;});if(a&&a.stage>=3)unDone(a);if(a)releaseRef(a);save();closeSheet();},

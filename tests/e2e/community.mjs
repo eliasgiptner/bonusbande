@@ -4,6 +4,7 @@
    Aufruf: npm run test:e2e */
 import { createRequire } from "node:module";
 import { spawn, execFileSync } from "node:child_process";
+import { iso, addM } from "../../src/lib/util.js";
 import { startFakeSupabase } from "./fake-supabase.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -11,9 +12,9 @@ const { chromium } = require("playwright");
 const PORT = 4175, API = 54321, URL0 = `http://localhost:${PORT}/`;
 execFileSync("bash", ["tests/e2e/setup-db.sh", "praemio_e2e"], { stdio: "inherit" });
 const fake = await startFakeSupabase({ port: API, db: "praemio_e2e" });
-await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, status, ref_limit) values
-  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'ok', 1),
-  ('Kartenbank', 50, 'Kreditkarte beantragen und 3 Zahlungen', 3, 'Zahlungen', 'ok', 0)`);
+await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, status, ref_limit, cond_months, payout_months, keep_months) values
+  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'ok', 1, 4, 5, 12),
+  ('Kartenbank', 50, 'Kreditkarte beantragen und 3 Zahlungen', 3, 'Zahlungen', 'ok', 0, null, null, null)`);
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
 await new Promise((res, rej) => {
   server.stdout.on("data", (d) => { if (String(d).includes(String(PORT))) res(); });
@@ -79,6 +80,7 @@ async function swipe(page, text, dir) {
 }
 async function stageOf(page, bank) { return page.evaluate((b) => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === b).stage, bank); }
 
+function minus2(s) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() - 2); return iso(d); }
 try {
   console.log("Zwei Konten");
   const A = await person("Anna", "Admin", "anna@test.de");
@@ -149,9 +151,12 @@ try {
   await A.page.locator('#sheet [data-a="offer"]', { hasText: "Neue Bank" }).click();
   await A.page.click('#sheet [data-a="offeredit"]');
   await A.page.fill('#sheet [data-f="amount"]', "130");
+  await A.page.fill('#sheet [data-f="keepM"]', "0");
+  await A.page.fill('#sheet [data-f="payDate"]', "2027-05-31");
   await A.page.click('#sheet [data-a="dosubmit"]');
   ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
-  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130")).length === 1, "Änderung in der Datenbank");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130 and keep_months = 0 and payout_date = '2027-05-31' and cond_months is null")).length === 1, "Änderung samt Fristen in der Datenbank (leer bleibt leer, 0 bleibt 0)");
+  ok((await sheetText(A.page)).includes("bis zur Prämie") && (await sheetText(A.page)).includes("31.05.2027"), "Fristen stehen in der Aktion");
   await closeSheet(A.page);
 
   console.log("Schufa-Hinweis und Häufige Fragen");
@@ -186,9 +191,17 @@ try {
   ok(await A.page.locator('#sheet [data-f="sd"]').count() === 1, "Eigener Fortschritt bleibt änderbar");
   await closeSheet(A.page);
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
-  await swipe(A.page, "Testbank", 1); await swipe(A.page, "Testbank", 1);
+  await swipe(A.page, "Testbank", 1);
+  const T0 = iso(new Date()), item = () => A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank"));
+  let it = await item();
+  ok(it.opened === T0 && it.frist === minus2(iso(addM(T0, 4))) && !(it.est || {}).frist, `Konto eröffnet: Frist für die Bedingungen = 4 Monate minus 2 Tage (${it.frist})`);
+  await swipe(A.page, "Testbank", 1);
+  it = await item();
+  ok(it.payout === iso(addM(T0, 5)), `Bedingungen erfüllt: Prämie erwartet nach 5 Monaten (${it.payout})`);
   await A.page.click("#p-todo .wfold summary"); // „Auf Prämie warten“ steht unter „Warten“
   await swipe(A.page, "Testbank", 1);
+  it = await item();
+  ok(it.cancel === iso(addM(T0, 12)), `Prämie erhalten: kündigen ab 12 Monaten nach Eröffnung (${it.cancel})`);
   await A.page.waitForSelector("#sheet #myref");
   ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
   await A.page.fill("#myref", "https://example.com/werben/anna");

@@ -220,3 +220,18 @@ describe("Frist zum Eröffnen", () => {
   it("nie vor heute", () => { expect(openBy("2026-12-05", "2026-12-04")).toBe("2026-12-04"); });
   it("ohne Ende oder abgelaufen: leer", () => { expect(openBy("", "2026-12-04")).toBe(""); expect(openBy("2026-12-01", "2026-12-04")).toBe(""); });
 });
+
+import { condDue, payoutDue, cancelFrom } from "../../src/lib/util.js";
+describe("Fristen nach jedem Schritt", () => {
+  const T = "2026-12-04";
+  it("Bedingungen: Monate ab Eröffnung minus 2 Tage", () => { expect(condDue({ condM: 4 }, "2026-12-04", T)).toEqual({ d: "2027-04-02", est: false }); });
+  it("Bedingungen: fester Tag minus 2 Tage", () => { expect(condDue({ condUntil: "2027-01-15" }, "2026-12-04", T)).toEqual({ d: "2027-01-13", est: false }); });
+  it("Bedingungen unbekannt: 3 Monate, geschätzt", () => { expect(condDue({}, "2026-12-04", T)).toEqual({ d: "2027-03-02", est: true }); });
+  it("Prämie: fester Tag", () => { expect(payoutDue({ payDate: "2027-01-31" }, "2026-12-04", T)).toEqual({ d: "2027-01-31", est: false }); });
+  it("Prämie: Monate ab Eröffnung", () => { expect(payoutDue({ payM: 4 }, "2026-11-10", T)).toEqual({ d: "2027-03-10", est: false }); });
+  it("Prämie unbekannt: 2 Monate ab heute, geschätzt", () => { expect(payoutDue(null, "2026-10-01", T)).toEqual({ d: "2027-02-04", est: true }); });
+  it("Kündigen: Mindestlaufzeit ab Eröffnung", () => { expect(cancelFrom({ keepM: 12 }, "2026-12-04", T)).toEqual({ d: "2027-12-04", est: false }); });
+  it("Kündigen: nur bis zur Prämie = sofort", () => { expect(cancelFrom({ keepM: 0 }, "2026-08-01", T)).toEqual({ d: T, est: false }); });
+  it("Kündigen unbekannt: 6 Monate ab Eröffnung, geschätzt", () => { expect(cancelFrom({}, "2026-12-04", T)).toEqual({ d: "2027-06-04", est: true }); });
+  it("Nie in der Vergangenheit", () => { expect(condDue({ condUntil: "2026-12-01" }, "2026-11-01", T).d).toBe(T); });
+});
