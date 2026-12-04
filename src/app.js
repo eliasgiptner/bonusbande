@@ -1,5 +1,5 @@
 import { bankSearch, bankKnown, bankName } from "./lib/banks.js";
-import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd as daysBetween, age as ageAt } from "./lib/util.js";
+import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd as daysBetween, age as ageAt, openBy } from "./lib/util.js";
 import { checkEligibility, ageTxt, schufaLevel } from "./lib/eligibility.js";
 import { FAQ, FAQ_QUELLEN, FAQ_STAND } from "./lib/faq.js";
 import { zinsCalc } from "./lib/zins.js";
@@ -344,7 +344,9 @@ function openPhoto(){var P=S.profile;sheet('<div style="text-align:center;paddin
 var tab="cal",DOCKED=false;
 function show(t){if(t==="zins"&&!S.profile.zins)t="cal";tab=t;["todo","cal","zins","com","acc"].forEach(function(x){document.getElementById("p-"+x).classList.toggle("hide",x!==t);});
 document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);}
-function render(){({todo:renderTodo,cal:renderCal,zins:renderZins,com:renderCom,acc:renderAcc})[tab]();}
+/* Schon gestartete Pool-Aktionen ohne Eröffnungs-Frist bekommen sie nachträglich (Ende der Aktion minus 2 Tage) */
+function fillOpenBy(){var ch=false;S.items.forEach(function(a){if(a.stage===0&&!a.open&&a.poolId){var o=offer(a.poolId),d=o?openBy(o.until,todayIso):"";if(d){a.open=d;ch=true;}}});if(ch)save();}
+function render(){fillOpenBy();({todo:renderTodo,cal:renderCal,zins:renderZins,com:renderCom,acc:renderAcc})[tab]();}
 
 /* ---------- Overlays ---------- */
 function sheet(h,keep){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.innerHTML='<div class="grab" aria-hidden="true"><i></i></div>'+h;ov.classList.remove("hide");el.style.transform="";
@@ -444,7 +446,7 @@ function curRefId(iid){var a=iid&&itemById(iid);return a&&a.ref?a.ref:"";}
 function setRef(item,r){item.ref=r?r.id:"";item.refName=r?r.name:"";item.refCode=r?r.code:"";item.refUser=r?r.user:"";
 if(item.poolId&&currentUser())CM.useRef(item.poolId,r?r.id:null).catch(function(e){console.warn(e);toast("Werber konnte nicht gespeichert werden: "+niceError(e));});}
 function refOf(a){return a&&a.ref&&a.refCode?{id:a.ref,user:a.refUser,name:a.refName||"Unbekannt",code:a.refCode,bank:a.bank}:null;}
-function startOffer(id,r,why){var o=offer(id),it={ref:"",sn:Number(o.sn)||0,sd:0,su:o.su||"",id:"x"+Date.now(),poolId:id,bank:o.bank,amount:o.amount,cond:o.cond,stage:0,open:"",frist:"",payout:"",cancel:"",lock:Number(o.lock)||0,color:poolColor(o)};
+function startOffer(id,r,why){var o=offer(id),it={ref:"",sn:Number(o.sn)||0,sd:0,su:o.su||"",id:"x"+Date.now(),poolId:id,bank:o.bank,amount:o.amount,cond:o.cond,stage:0,open:openBy(o.until,todayIso),frist:"",payout:"",cancel:"",lock:Number(o.lock)||0,color:poolColor(o)};
 S.items.push(it);if(r)setRef(it,r);save();
 if(!r){var olk=safe(o.link);if(!olk){closeSheet();show("todo");toast(o.bank+" steht jetzt unter „Konto eröffnen“.");return;}show("todo");officialSheet(o,olk,why);return;}
 show("todo");codeSheet(refOf(it),true);}
@@ -621,6 +623,7 @@ var a=itemById(id);if(!a)return;var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.s
 var h=(FROMDECK?backBtn("deck","Weitermachen"):'')+'<div style="display:flex;align-items:center;gap:14px;margin:10px 4px 14px">'+mono(a.bank,a.color,52)+'<div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">'+esc(a.bank)+'</div><div class="s">Prämie '+eur(a.amount)+'</div></div></div>';
 var T=["Konto eröffnen","Bedingungen erfüllen","Auf Prämie warten","Bis zur Kündigungsmöglichkeit warten","Erledigt"][a.stage],txt="";
 if(a.stage===0)txt=r?'Eröffne dein Konto über den Werbelink von <b style="color:var(--ink)">'+esc(r.name)+'</b>.':'Eröffne dein Konto bei '+esc(a.bank)+(a.poolId&&offer(a.poolId)&&safe(offer(a.poolId).link)?' direkt auf der Website der Bank':'')+'. Wenn du über jemanden geworben werden willst, wähl ihn vorher aus.';
+if(a.stage===0&&a.poolId&&offer(a.poolId)&&offer(a.poolId).until&&a.open&&a.open<offer(a.poolId).until)txt+=' Die Aktion läuft bis '+fmt(offer(a.poolId).until)+'. Damit nichts am letzten Tag schiefgeht, ist deine Frist '+daysBetween(offer(a.poolId).until,a.open)+(daysBetween(offer(a.poolId).until,a.open)===1?' Tag':' Tage')+' früher.';
 else if(a.stage===1)txt=esc(a.cond);
 else if(a.stage===2)txt=a.payout?'Die Prämie kommt voraussichtlich am '+fmt(a.payout)+'.':'Die Prämie ist unterwegs.';
 else if(a.stage===3)txt=a.cancel?(a.cancel<=todayIso?'Du kannst das Konto jetzt kündigen.':'Kündigen ist ab '+fmt(a.cancel)+' möglich.'):'Warte, bis du kündigen kannst.';

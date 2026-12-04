@@ -82,3 +82,15 @@ export function age(b, today) {
   if (n.getMonth() < d.getMonth() || (n.getMonth() === d.getMonth() && n.getDate() < d.getDate())) a--;
   return a;
 }
+
+/** Bis wann man das Konto eröffnen sollte: Ende der Aktion minus Puffer (Standard 2 Tage),
+    damit Antrag, Identifizierung oder ein Fehler nicht am letzten Tag scheitern.
+    Nie vor heute; ohne Enddatum oder bei abgelaufener Aktion leer. */
+export function openBy(until, today, buffer = 2) {
+  until = String(until || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until) || until < today) return "";
+  const d = new Date(until + "T00:00:00");
+  d.setDate(d.getDate() - buffer);
+  const x = iso(d);
+  return x < today ? today : x;
+}

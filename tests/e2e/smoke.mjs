@@ -10,10 +10,10 @@ const { chromium } = require("playwright");
 const PORT = 4174, API = 54321, URL0 = `http://localhost:${PORT}/`;
 execFileSync("bash", ["tests/e2e/setup-db.sh", "praemio_e2e"], { stdio: "inherit" });
 const fake = await startFakeSupabase({ port: API, db: "praemio_e2e" });
-await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, link, status, min_age, lock_months) values
-  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'https://example.com', 'ok', 18, 12),
-  ('Kartenbank', 75, 'Kreditkarte 5× nutzen', 5, 'Kartenzahlungen', '', 'ok', 18, 6),
-  ('Ungeprüft', 999, 'noch nicht freigegeben', 0, '', '', 'review', 18, 12)`);
+await fake.sql(`insert into public.offers (bank, amount, cond, steps, step_unit, link, status, min_age, lock_months, valid_until) values
+  ('Testbank', 150, '3 Monate Geldeingang ab 700 €', 3, 'Geldeingänge', 'https://example.com', 'ok', 18, 12, current_date + 60),
+  ('Kartenbank', 75, 'Kreditkarte 5× nutzen', 5, 'Kartenzahlungen', '', 'ok', 18, 6, null),
+  ('Ungeprüft', 999, 'noch nicht freigegeben', 0, '', '', 'review', 18, 12, null)`);
 await fake.sql(`insert into public.rates (bank, rate, months, rate_after, max_amount) values ('Zinsbank', 3.2, 6, 1.0, 100000)`);
 
 const server = spawn("npx", ["vite", "preview", "--port", String(PORT), "--strictPort", "--outDir", "dist-test"], { stdio: "pipe", env: { ...process.env, VITE_SUPABASE_URL: "http://127.0.0.1:54321" } });
@@ -133,6 +133,15 @@ try {
   await page.click('nav [data-v="todo"]');
   const after = await page.locator("#p-todo .it").count();
   ok(after === before + 1, `Neue Aktion in der Liste (${before} → ${after})`);
+  const tb = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank"));
+  const exp = new Date(); exp.setDate(exp.getDate() + 58);
+  const expIso = exp.getFullYear() + "-" + String(exp.getMonth() + 1).padStart(2, "0") + "-" + String(exp.getDate()).padStart(2, "0");
+  ok(tb.open === expIso, `Frist zum Eröffnen: 2 Tage vor Ende der Aktion (${tb.open})`);
+  ok((await page.textContent("#p-todo")).includes("Antrag abschließen bis"), "Frist steht in der Liste (und damit im Kalender)");
+  /* Vorher gestartete Aktionen ohne Frist bekommen sie nachträglich */
+  await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items.find((a) => a.bank === "Testbank").open = ""; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
+  await page.reload(); await page.click('nav [data-v="todo"]');
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").open) === expIso, "Schon gestartete Aktion ohne Frist bekommt sie nachträglich");
 
   ok(await page.locator("#p-todo .wfold summary").count() === 1 && (await page.textContent("#p-todo")).includes("Konto eröffnen"), "Aktionen-Tab: Überschriften und aufklappbares Warten");
   ok(await page.locator("#p-todo .grp .muted").count() === 0, "Keine leeren Kacheln");
