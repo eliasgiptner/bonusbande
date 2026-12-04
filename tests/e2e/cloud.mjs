@@ -41,7 +41,7 @@ async function device(browser) {
 /* Eigene Aktion eintragen (unabhängig davon, was gerade im Pool steht) */
 async function addCustom(page, bank) {
   await page.click('nav [data-v="todo"]');
-  await page.click('[data-a="menu"]');
+  await page.click('#p-todo [data-a="menu"]');
   await page.click('#sheet [data-a="custom"]');
   await page.fill('#sheet [data-f="bank"]', bank);
   await page.click('#sheet [data-a="save"]');
@@ -79,7 +79,7 @@ try {
   const aerr = await A.page.locator("#aerr").textContent().catch(() => "");
   ok(await A.page.locator("#obf").count() === 1, "Konto angelegt, weiter zum Profil" + (aerr ? " (" + aerr + ")" : ""));
   await A.page.fill("#obf", "Test");
-  await A.page.fill("#obl", "Gerät");
+  await A.page.fill("#obl", "Gerät " + email.slice(5, 18)); // eindeutig, Namen gibt es nur einmal
   await A.page.fill("#obbd", "2000-01-01");
   for (let i = 0; i < 5; i++) await A.page.click('[data-a="obnext"]');
   await A.page.click('[data-a="obdone"]');
@@ -124,7 +124,8 @@ try {
   console.log("Konto löschen");
   await B.ctx.close();
   await A.page.click('nav [data-v="acc"]');
-  const del = A.page.locator('[data-a="delacc"]');
+  await A.page.click('#p-acc [data-a="settings"]');
+  const del = A.page.locator('#sheet [data-a="delacc"]');
   await del.click(); await del.click();
   await skipIntro(A.page);
   ok(await A.page.locator("#aem").count() === 1, "Nach dem Löschen startet die App neu ohne Daten");
@@ -136,6 +137,9 @@ try {
   }, [email, pw]);
   ok(again === 400, "Gelöschtes Konto kann sich nicht mehr anmelden");
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
+} catch (e) {
+  failed = true;
+  console.log("Abbruch:", e.message.split("\n")[0]);
 } finally {
   if (failed) await cleanup(email, pw).catch((e) => console.log("Test-Konto bitte im Supabase-Dashboard löschen:", email, e.message));
   await browser.close();

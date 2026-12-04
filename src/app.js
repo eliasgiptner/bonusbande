@@ -5,7 +5,7 @@ import { FAQ, FAQ_QUELLEN, FAQ_STAND } from "./lib/faq.js";
 import { zinsCalc } from "./lib/zins.js";
 import { readJSON, writeJSON, keepBackup, validState, downloadJSON } from "./lib/storage.js";
 import { sanitizeState } from "./lib/sanitize.js";
-import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
+import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
 import { IMPRESSUM, DATENSCHUTZ } from "./lib/legal.js";
 var C=CM.C;
@@ -148,20 +148,24 @@ buildNav();
 
 /* ---------- Seite: Aktionen ---------- */
 var FOLD={wait:false,done:false};
-function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?dd(dt):null;
-var h='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s">'+(dt?st.h+' '+fmt(dt):esc(a.cond))+'</div></div><div class="rt"><span class="amt">'+eur(a.amount)+'</span>'+(dt&&a.stage<2?'<span class="due '+dueCls(d0)+'" style="font-size:12px">'+dueTxt(d0)+'</span>':'')+'</div>';
+/* Ab wann bei der Bank wieder Neukunde: Kündigung + Sperrfrist. null = Kündigungsdatum fehlt */
+function freeAt(a){return a.cancel?iso(addM(a.cancel,Number(a.lock)||0)):null;}
+function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?dd(dt):null,sub=dt?st.h+' '+fmt(dt):esc(a.cond);
+if(a.stage===4){var f=freeAt(a);sub=f?'Wieder Neukunde ab '+fmt(f):'Kündigungsdatum fehlt';}
+var h='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s">'+sub+'</div></div><div class="rt"><span class="amt">'+eur(a.amount)+'</span>'+(dt&&a.stage<2?'<span class="due '+dueCls(d0)+'" style="font-size:12px">'+dueTxt(d0)+'</span>':'')+'</div>';
 if(a.stage===1&&a.sn)h+='<div class="pg"><div class="pgb"><i style="width:'+Math.min(100,sd/a.sn*100)+'%'+(sd>=a.sn?';background:var(--ok)':'')+'"></i></div><span>'+sd+'/'+a.sn+' '+esc(a.su||'')+'</span></div>';
 return h+'</button>';}
-function group(list,empty){return'<div class="grp">'+(list.length?list.map(itemRow).join(""):'<div class="muted">'+empty+'</div>')+'</div>';}
+/* Leere Abschnitte zeigen nur die Überschrift */
+function group(list){return list.length?'<div class="grp">'+list.map(itemRow).join("")+'</div>':'';}
 function renderTodo(){var by=function(n){return S.items.filter(function(a){return a.stage===n;});};
 var h='<div class="addw"><button class="add" data-a="menu" aria-label="Neue Aktion starten oder Prämienaktion melden">'+ic("plus",28,2.2)+'</button></div>';
 if(!S.items.length){document.getElementById("p-todo").innerHTML=h+'<p class="note" style="text-align:center;margin-top:24px">Noch keine Aktionen. Tippe auf das Plus, um loszulegen.</p>';return;}
-h+=sec("Konto eröffnen",by(0).length)+group(by(0),"Gerade keine Eröffnung offen");
-h+=sec("Bedingungen erfüllen",by(1).length)+group(by(1),"Gerade keine Bedingungen offen");
-var w2=by(2),w3=by(3),dn=by(4);
-h+='<details class="fold" data-fold="wait"'+(FOLD.wait?' open':'')+'><summary class="gl"><span>Warten</span><span class="fr"><span class="cnt2">'+(w2.length+w3.length)+'</span>'+ic("chev",18)+'</span></summary>';
-h+=sec("Auf Prämie warten",w2.length)+group(w2,"Keine Prämie ausstehend")+sec("Bis zur Kündigungsmöglichkeit warten",w3.length)+group(w3,"Nichts zu kündigen")+'</details>';
-if(dn.length)h+='<details class="fold" data-fold="done"'+(FOLD.done?' open':'')+'><summary class="gl"><span>Erledigt</span><span class="fr"><span class="cnt2">'+dn.length+'</span>'+ic("chev",18)+'</span></summary>'+group(dn,"")+'</details>';
+h+=sec("Konto eröffnen",by(0).length)+group(by(0));
+h+=sec("Bedingungen erfüllen",by(1).length)+group(by(1));
+/* Erledigte Aktionen warten, bis man wieder Neukunde ist; danach verschwinden sie hier (bleiben im Konto unter „Deine Banken“) */
+var w2=by(2),w3=by(3),w4=by(4).filter(function(a){var f=freeAt(a);return !f||f>todayIso;}),n=w2.length+w3.length+w4.length;
+h+='<details class="wfold" data-fold="wait"'+(FOLD.wait?' open':'')+'><summary class="sec"><span>Warten '+ic("chev",15)+'</span><span>'+n+'</span></summary>';
+h+=sec("Bis zur Prämie",w2.length).replace('class="sec"','class="sec sub"')+group(w2)+sec("Bis zur Kündigung",w3.length).replace('class="sec"','class="sec sub"')+group(w3)+sec("Bis du wieder Neukunde bist",w4.length).replace('class="sec"','class="sec sub"')+group(w4)+'</details>';
 document.getElementById("p-todo").innerHTML=h;}
 /* ---------- Seite: Kalender ---------- */
 var calM=new Date(),selDay=null;calM.setDate(1);
@@ -178,7 +182,7 @@ h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.d
 h+='<div class="grp" style="margin-top:14px">';if(!list.length)h+='<div class="muted">An diesem Tag ist nichts zu tun</div>';
 list.forEach(function(e){h+='<button class="it" data-a="edit" data-v="'+e.a.id+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+e.label+'</div></div>'+remLink(e.a,e.k)+'</button>';});
 h+='</div>';var td=todos();
-h+='<button class="cta" data-a="deck"'+(td.length?'':' disabled')+'>'+ic("arrow",19)+'Weitermachen'+(td.length?' <span class="tg ac" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
+h+='<button class="cta" data-a="'+(td.length?'deck':'menu')+'">'+ic("arrow",19)+'Weitermachen'+(td.length?' <span class="tg ac" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
 
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
@@ -244,21 +248,25 @@ if(!friends().length)h+='<div class="grp" style="margin-top:14px"><button class=
 h+='<p class="note" style="margin-top:16px">Punkte im '+monthName()+': geschaffte Aktion 3, „Hat mir geholfen“ im Chat 2, gemeldete und freigegebene Aktion 3, Chat-Beitrag 1. Das Ranking bestimmt die Reihenfolge in der Werbelink-Liste: Wer weiter oben steht, wird eher als Werber vorgeschlagen.</p>';
 return h;}
 function helpHtml(){var h='<div class="grp">';
-if(currentUser())h+='<button class="it" data-a="helplist" data-v="f"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Freundeskreis fragen</div><div class="s">Nur Leute, denen du folgst, sehen deine Frage</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
-'<button class="it" data-a="helplist" data-v="p"><span class="ico">'+ic("chat")+'</span><div class="m"><div class="t">Öffentlich fragen</div><div class="s">Alle Nutzer sehen die Frage, von ihnen nur den Namen</div></div><span class="chev">'+ic("chev",18)+'</span></button>';
+h+='<button class="it" data-a="helplist"><span class="ico ac">'+ic("chat")+'</span><div class="m"><div class="t">Fragen</div><div class="s">Freunde, alle Nutzer oder das Prämio-Team, zu einer Aktion oder einem anderen Thema</div></div><span class="chev">'+ic("chev",18)+'</span></button>';
 h+='<button class="it" data-a="faq"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Häufige Fragen</div><div class="s">Schufa, Steuern, ist das legal? Ehrlich erklärt</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+'<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
-'<button class="it" data-a="contact" data-v=""><span class="ico">'+ic("mail")+'</span><div class="m"><div class="t">Prämio-Team schreiben</div><div class="s">Fehler melden, Fragen zur App, Feedback</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
+'</div>';
 if(!currentUser())h+=needLogin("Für den Hilfe-Chat brauchst du ein Konto, damit klar ist, wer schreibt.");
 return h;}
 var SCOPE="f";
-async function openHelpList(v){if(v)SCOPE=v;if(!currentUser()){sheet(authHtml("sheet"));return;}
-var title=SCOPE==="p"?"Öffentlich fragen":"Freundeskreis fragen";sheet(H(title)+'<div class="muted">Lädt …</div>');
-var n={};try{n=await CM.messageCounts(SCOPE==="p"?"public":"friends");}catch(e){}
-var h=H(title)+'<p class="note" style="margin-top:-8px">Wähl die Aktion, zu der du eine Frage hast. Alles andere findest du ganz unten.</p><div class="grp">';
+async function openHelpList(){if(!currentUser()){sheet(authHtml("sheet"));return;}
+sheet(H("Fragen")+'<div class="muted">Lädt …</div>');
+var n={};try{var r=await Promise.all([CM.messageCounts("friends"),CM.messageCounts("public")]);[r[0],r[1]].forEach(function(m){for(var k in m)n[k]=(n[k]||0)+m[k];});}catch(e){}
+var h=H("Fragen")+'<p class="note" style="margin-top:-8px">Worum geht es? Danach wählst du, wen du fragst.</p><div class="grp">';
 var list=pool();if(!list.length)h+='<div class="muted">Noch keine Aktionen im Pool</div>';
 list.forEach(function(o){var ms=n[o.id]||0;
-h+='<button class="it" data-a="com" data-v="'+o.id+'">'+mono(o.bank,poolColor(o))+'<div class="m"><div class="t">'+esc(o.bank)+'</div><div class="s">'+eur(o.amount)+' Prämie · '+ms+(ms===1?' Beitrag':' Beiträge')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button>';});
-var ot=n[CM.OTHER]||0;h+='</div><div class="grp" style="margin-top:14px"><button class="it" data-a="com" data-v="'+CM.OTHER+'"><span class="ico">'+ic("chat")+'</span><div class="m"><div class="t">Zu einem anderen Thema fragen</div><div class="s">Alles, was zu keiner Aktion passt · '+ot+(ot===1?' Beitrag':' Beiträge')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';if(!document.getElementById("ov").classList.contains("hide"))sheet(h);}
+h+='<button class="it" data-a="ask" data-v="'+o.id+'">'+mono(o.bank,poolColor(o))+'<div class="m"><div class="t">'+esc(o.bank)+'</div><div class="s">'+eur(o.amount)+' Prämie · '+ms+(ms===1?' Beitrag':' Beiträge')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button>';});
+var ot=n[CM.OTHER]||0;h+='</div><div class="grp" style="margin-top:14px"><button class="it" data-a="ask" data-v="'+CM.OTHER+'"><span class="ico">'+ic("chat")+'</span><div class="m"><div class="t">Zu einem anderen Thema fragen</div><div class="s">Alles, was zu keiner Aktion passt · '+ot+(ot===1?' Beitrag':' Beiträge')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';if(!document.getElementById("ov").classList.contains("hide"))sheet(h);}
+/* Zweiter Schritt: wen fragen? */
+function openAsk(id){var oth=id===CM.OTHER,o=oth?null:offer(id);if(!oth&&!o)return;
+function row(v,ico,t,sub,ac){return'<button class="it" data-a="askto" data-v="'+v+'|'+esc(id)+'"><span class="ico'+(ac?' ac':'')+'">'+ic(ico)+'</span><div class="m"><div class="t">'+t+'</div><div class="s">'+sub+'</div></div><span class="chev">'+ic("chev",18)+'</span></button>';}
+sheet(backBtn("helplist","Alle Themen")+H(oth?"Anderes Thema":esc(o.bank))+'<p class="note" style="margin-top:-8px">Wen möchtest du fragen?</p><div class="grp">'+
+row("f","com","Freundeskreis","Nur Leute, denen du folgst, sehen deine Frage",true)+row("p","chat","Öffentlich","Alle Nutzer sehen die Frage, von dir nur den Namen")+row("t","mail","Prämio-Team","Fehler, Fragen zur App, Feedback. Nur das Team liest mit")+'</div>');}
 function openWho(id){var u=rankOf(id)||person(id),isMe=id==="me"||id===myId();
 sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1><div class="s">'+(rankPos(id)?'Platz '+rankPos(id)+' · '+(u.score||0)+' Punkte im '+monthName():'')+'</div></div>'+(u.score!=null?'<div class="box">'+breakdown(u,true)+'</div>':'')+'');}
 
@@ -267,10 +275,8 @@ function renderAcc(){var P=S.profile,a=age(P.birth),got=0,open=0;
 var Y=todayIso.slice(0,4),later={};S.items.forEach(function(x){var v=Number(x.amount)||0;
 if(x.stage>=3){if((x.recv||todayIso).slice(0,4)===Y)got+=v;}else{var py=(x.payout||todayIso).slice(0,4);if(py===Y)open+=v;else if(py>Y)later[py]=(later[py]||0)+v;}});
 var taxT={yes:"Einkommen über Grundfreibetrag",no:"Einkommen unter Grundfreibetrag","":"Einkommen nicht angegeben"}[P.tax||""];
-var h='<div class="prof"><div class="pw">'+av(me(),96)+'<label class="camb" title="Profilbild wählen" aria-label="Profilbild wählen">'+ic("cam",16,2)+'<input type="file" id="photo" accept="image/*" hidden></label></div><div class="pn">'+esc(P.name||"Dein Profil")+'</div>';
-h+='<div class="pi">'+(a!==null?a+' Jahre · geb. '+fmt(P.birth):'Geburtsdatum fehlt')+'</div><div class="pi">'+taxT+'</div><div class="pi2">'+(P.cap?'Kapital '+eur(P.cap)+(P.capVis==='friends'?' · für Freunde sichtbar':' · nur für dich')+'<br>':'')+(rankPos("me")&&C.ranking.length>1?'Platz '+rankPos("me")+' im Ranking unter deinen Freunden':'')+'</div>';
-if(a!==null&&a<18)h+='<div class="pi2" style="color:var(--no)">Bankprämien gibt es meist erst ab 18 Jahren.</div>';
-h+='<div class="pbtns"><button class="pill" data-a="profedit">Daten ändern</button></div>'+(P.photo?'<button class="inl" style="margin-top:10px" data-a="rmphoto">Profilbild entfernen</button>':'')+'</div>';
+var h='<div class="prof"><button class="pw pwb" data-a="photomenu" aria-label="Profilbild ändern">'+av(me(),96)+'<span class="camb">'+ic("cam",16,2)+'</span></button><div class="pn">'+esc(P.name||"Dein Profil")+'</div>';
+h+='<div class="pbtns"><button class="pill" data-a="settings">'+ic("acc",16)+'Profil und Einstellungen</button></div></div>';
 if(P.tax==="no"){h+=sec("Prämien "+Y)+'<div class="box"><div class="bh"><span>Erhalten in '+Y+'</span><b>'+eur(got)+'</b></div><div class="bc" style="margin-top:6px">Erwartet in '+Y+': '+eur(open)+'</div><div class="bc" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">Die 256-€-Grenze ist ausgeblendet, weil dein Einkommen unter dem Grundfreibetrag liegt. Dann fällt keine Einkommensteuer an, auch nicht auf Prämien. Zähl die Prämien aber mit: Bringen sie dich über 12.348 €, wird es wieder relevant.</div></div>';}
 else{var G=256,tot=got+open,mx=Math.max(G,tot,1),pc=function(v){return(v/mx*100).toFixed(2)+'%';};
 h+=sec("Freigrenze "+Y)+'<div class="box">';
@@ -278,6 +284,8 @@ h+='<div class="bw"><div class="bh"><span>Erhalten in '+Y+'</span><b>'+eur(got)+
 h+='<div class="bw"><div class="bh"><span>Erhalten + erwartet in '+Y+'</span><b>'+eur(tot)+'</b></div><div class="bt"><div class="bs"><i style="width:'+pc(got)+';background:var(--ac)"></i><i style="width:'+pc(open)+';background:var(--ac);opacity:.35"></i></div><i class="bm" style="left:'+pc(G)+'"></i></div><div class="bc">'+(tot<=G?'Auch mit allen erwarteten Prämien bleibst du unter der Freigrenze.':'Kommen alle erwarteten Prämien, liegst du '+eur(tot-G)+' darüber.')+'</div></div>';
 var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-top:14px">'+lk.map(function(y){return'Für '+y+' erwartet: <b style="color:var(--ink)">'+eur(later[y])+'</b>, zählt zur Freigrenze '+y+'.';}).join('<br>')+'</div>';
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
+var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
+h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
 h+=sec("Deine Banken")+'<div class="grp">';
 function st(free,openTxt){if(!free)return['wa','Konto offen',openTxt];return free<=todayIso?['ok','Neukunde','']:['no','Gesperrt','Neukunde ab ca. '+fmt(free)];}
 S.items.forEach(function(x){var l=Number(x.lock)||0,ended=x.stage===4||(x.cancel&&x.stage===3&&x.cancel<todayIso),free=ended&&x.cancel?iso(addM(x.cancel,l)):null,b=ended?st(free):['mu','Aktion läuft',''];
@@ -288,12 +296,6 @@ h+='<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;heig
 var mine=C.pool.filter(function(o){return o.by==="me";});
 if(mine.length){h+=sec("Meine Einreichungen")+'<div class="grp">';
 mine.forEach(function(o){var st={review:['wa','In Prüfung'],ok:['ok','Freigegeben'],rejected:['no','Abgelehnt'],archived:['mu','Archiviert']}[o.status]||['mu',''];h+='<div class="kv"><span>'+esc(o.bank)+' · '+eur(o.amount)+'</span><span class="bdg '+st[0]+'"><i></i>'+st[1]+'</span></div>';});h+='</div>';}
-h+=sec("Steuern")+'<div class="box" style="font-size:14px;color:var(--mu)">Prämien zählen meist zu den sonstigen Einkünften. Verdienst du im Jahr insgesamt weniger als den Grundfreibetrag (2026: 12.348 €), fällt keine Einkommensteuer an. Liegt dein Einkommen darüber, ist bei Prämien ab 256 € pro Kalenderjahr der gesamte Betrag zu versteuern (Anlage SO). Angestellte: Nebeneinkünfte bis 410 € im Jahr werden meist wieder abgezogen (Härteausgleich). Mehr unter „Häufige Fragen“. Das ist keine Steuerberatung.</div>';
-var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
-h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+=accountHtml();
-h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">'+(currentUser()?'Deine Daten sind in deinem Konto gesichert. Das Backup ist eine zusätzliche Kopie für dich.':'Ohne Konto liegen deine Daten nur auf diesem Gerät. Mach ab und zu ein Backup oder leg ein Konto an.')+'</p>';
-h+=sec("Einstellungen")+'<div class="grp"><button class="it" data-a="zinstoggle"><span class="ico">'+ic("trend")+'</span><div class="m"><div class="t">Zinshopping-Tab</div><div class="s">Tagesgeld-Zinsen vergleichen und mitrechnen</div></div><span class="sw'+(P.zins?" on":"")+'"><i></i></span></button></div>';
 h+=sec("Mehr")+'<div class="grp">'+(C.admin?'<button class="it" data-a="admin"><span class="ico">'+ic("shield")+'</span><div class="m"><div class="t">Admin-Bereich</div><div class="s">Einreichungen prüfen, Nachrichten, Zinsen pflegen</div></div><span class="chev">'+ic("chev",18)+'</span></button>':'')+
 '<button class="it" data-a="faq"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Häufige Fragen</div><div class="s">Schufa, Steuern, ist das legal? Ehrlich erklärt</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+'<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="contact" data-v=""><span class="ico">'+ic("mail")+'</span><div class="m"><div class="t">Prämio-Team schreiben</div><div class="s">Fehler melden, Fragen, Feedback</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
@@ -302,6 +304,40 @@ h+=sec("Mehr")+'<div class="grp">'+(C.admin?'<button class="it" data-a="admin"><
 '<p class="note" style="text-align:center;margin-top:18px">Prämio · Version '+APPV+'</p>';
 document.getElementById("p-acc").innerHTML=h;}
 
+/* Profil und Einstellungen: eigene Angaben, Konto, Daten, Schalter */
+function openSettings(keep){var P=S.profile,a=age(P.birth),h='<span id="setx" hidden></span>'+H("Profil und Einstellungen");
+var taxT={yes:"Über dem Grundfreibetrag",no:"Unter dem Grundfreibetrag","":"Nicht angegeben"}[P.tax||""];
+h+=sec("Deine Angaben")+'<div class="grp"><div class="kv"><span>Name</span><span>'+esc(P.name||"–")+'</span></div><div class="kv"><span>Geburtsdatum</span><span>'+(P.birth?fmt(P.birth)+(a!==null?' ('+a+' Jahre)':''):'fehlt')+'</span></div><div class="kv"><span>Einkommen</span><span>'+taxT+'</span></div><div class="kv"><span>Kapital</span><span>'+(P.cap?eur(P.cap)+(P.capVis==='friends'?' · Freunde sehen es':' · nur für dich'):'nicht angegeben')+'</span></div>'+
+'<button class="it" data-a="profedit"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Daten ändern</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
+h+=accountHtml();
+h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">'+(currentUser()?'Deine Daten sind in deinem Konto gesichert. Das Backup ist eine zusätzliche Kopie für dich.':'Ohne Konto liegen deine Daten nur auf diesem Gerät. Mach ab und zu ein Backup oder leg ein Konto an.')+'</p>';
+h+=sec("Einstellungen")+'<div class="grp"><button class="it" data-a="zinstoggle"><span class="ico">'+ic("trend")+'</span><div class="m"><div class="t">Zinshopping-Tab</div><div class="s">Tagesgeld-Zinsen vergleichen und mitrechnen</div></div><span class="sw'+(P.zins?" on":"")+'"><i></i></span></button>'+
+'<button class="it" data-a="pushtoggle" id="pushrow"><span class="ico">'+ic("bell")+'</span><div class="m"><div class="t">Benachrichtigungen</div><div class="s" id="pushs">Fristen, Antworten und Freundschaftsanfragen aufs Handy</div></div><span class="sw" id="pushsw"><i></i></span></button></div>';
+sheet(h,keep===true);pushShow();}
+/* ---------- Push-Benachrichtigungen ---------- */
+function pushSupported(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window;}
+function isIos(){return /iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);}
+function standalone(){return (window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;}
+async function pushSub(){if(!pushSupported())return null;var r=await navigator.serviceWorker.getRegistration();return r?r.pushManager.getSubscription():null;}
+/* Schalter und Hinweis in den Einstellungen auf den echten Stand bringen */
+async function pushShow(){var s=document.getElementById("pushs"),w=document.getElementById("pushsw");if(!s)return;var t="",on=false;
+if(!pushSupported())t=isIos()&&!standalone()?"Auf dem iPhone: Füge Prämio erst zum Home-Bildschirm hinzu (Teilen → „Zum Home-Bildschirm“) und öffne es von dort.":"Dieser Browser kann keine Benachrichtigungen empfangen.";
+else if(!currentUser())t="Dafür brauchst du ein Konto.";
+else if(Notification.permission==="denied")t="Blockiert. Erlaube Benachrichtigungen für Prämio in den Einstellungen deines Handys.";
+else{try{on=!!(await pushSub());}catch(e){}if(on)t="An: Fristen, Antworten und Freundschaftsanfragen";}
+if(t)s.textContent=t;if(w)w.classList.toggle("on",on);}
+async function pushOn(){if(!currentUser()){toast("Melde dich zuerst an.");return;}
+if(!pushSupported()||Notification.permission==="denied"){pushShow();return;}
+var p=await Notification.requestPermission();if(p!=="granted"){pushShow();return;}
+var k=await pushPublicKey();if(!k){toast("Benachrichtigungen sind noch nicht ganz eingerichtet. Versuch es in ein paar Minuten nochmal.");return;}
+var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});
+await pushSave(sub.toJSON());toast("Benachrichtigungen sind an.");}
+async function pushOff(){var sub=await pushSub();if(!sub)return;var ep=sub.endpoint;await sub.unsubscribe().catch(function(){});if(currentUser())await pushForget(ep).catch(function(){});}
+function b64u(s){var p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
+function setOpen(){return !!document.getElementById("setx")&&!document.getElementById("ov").classList.contains("hide");}
+/* Profilbild: Tippen aufs Bild öffnet Ändern oder Entfernen */
+function openPhoto(){var P=S.profile;sheet('<div style="text-align:center;padding:4px 0 14px">'+av(me(),88)+'</div>'+H("Profilbild")+'<div class="grp"><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit;cursor:pointer"><span class="ico ac">'+ic("cam")+'</span><div class="m"><div class="t">'+(P.photo?'Anderes Foto wählen':'Foto wählen')+'</div></div><input type="file" id="photo" accept="image/*" hidden></label>'+(P.photo?'<button class="it" data-a="rmphoto"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger">Profilbild entfernen</div></div></button>':'')+'</div>');}
 var tab="cal",DOCKED=false;
 function show(t){if(t==="zins"&&!S.profile.zins)t="cal";tab=t;["todo","cal","zins","com","acc"].forEach(function(x){document.getElementById("p-"+x).classList.toggle("hide",x!==t);});
 document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);}
@@ -461,11 +497,11 @@ sheet(h,true);}
 /* Hilfe-Chat je Aktion. Lesen und schreiben regelt die Datenbank. */
 var CHAT=[];
 async function openCom(id,keep){cur=id;var oth=id===CM.OTHER,o=oth?{bank:"Anderes Thema"}:offer(id);if(!o)return;var pub=SCOPE==="p";
-if(!keep)sheet(backBtn("helplist","Alle Aktionen")+H(esc(o.bank))+'<div class="muted">Lädt …</div>');
+if(!keep)sheet(backBtn("ask","Zurück",id)+H(esc(o.bank))+'<div class="muted">Lädt …</div>');
 var hp=[],cnt=0;try{var r=await Promise.all([CM.messages(id,pub?"public":"friends"),oth?(pub?0:[]):pub?CM.doneCount(id):CM.helpers(id)]);CHAT=r[0];if(pub)cnt=r[1];else hp=r[1];}
-catch(e){sheet(backBtn("helplist","Alle Aktionen")+H(esc(o.bank))+'<p class="note">'+esc(niceError(e))+'</p>');return;}
+catch(e){sheet(backBtn("ask","Zurück",id)+H(esc(o.bank))+'<p class="note">'+esc(niceError(e))+'</p>');return;}
 if(cur!==id||document.getElementById("ov").classList.contains("hide"))return;
-var n=pub?cnt:hp.length,h=backBtn("helplist","Alle Aktionen")+H(esc(o.bank));
+var n=pub?cnt:hp.length,h=backBtn("ask","Zurück",id)+H(esc(o.bank));
 h+='<div class="seg"><button data-a="cscope" data-v="f" class="'+(pub?'':'on')+'">'+ic("com",17)+'Freundeskreis</button><button data-a="cscope" data-v="p" class="'+(pub?'on':'')+'">'+ic("chat",17)+'Öffentlich</button></div>';
 if(oth)h+='<div class="box"><div class="t">Fragen, die zu keiner Aktion passen</div><div class="s">'+(pub?'Öffentlich: Alle Nutzer sehen deine Frage und deinen Namen.':'Nur Leute, denen du folgst, sehen diese Fragen.')+'</div></div>';
 else h+='<div class="box"><div class="t">'+(n?n+(pub?(n===1?' Person hat':' Personen haben'):(n===1?' Freund hat':' Freunde haben'))+' die Aktion geschafft':'Noch hat '+(pub?'niemand':'keiner deiner Freunde')+' die Aktion geschafft')+'</div><div class="s">'+(pub?'Öffentlich: Alle Nutzer sehen deine Frage und deinen Namen.':'Nur Leute, denen du folgst, sehen diese Fragen.')+'</div>'+(pub||!hp.length?'':'<div class="avs">'+hp.map(function(u){return'<span class="avi">'+av(u,40)+esc(u.name.split(" ")[0])+'</span>';}).join("")+'</div>')+'</div>';
@@ -480,18 +516,18 @@ h+='<div class="cin"><textarea id="cmsg" rows="1" maxlength="2000" placeholder="
 h+='<p class="note">Keine Kontonummern, IBAN oder Passwörter in den Chat schreiben.</p>';
 sheet(h,keep);}
 var CATS=["Bedingungen stimmen nicht mehr","Aktion ist abgelaufen","Problem mit einem Werbelink","Unangemessener Beitrag im Chat","Frage zur App","Feedback","Sonstiges"];
-function openContact(oid,cat,text){if(!currentUser()){sheet(H("Prämio-Team schreiben")+needLogin("Damit wir antworten und Missbrauch verhindern können, brauchst du für Nachrichten ein Konto."));return;}
+function openContact(oid,cat,text,back){if(!currentUser()){sheet(H("Prämio-Team schreiben")+needLogin("Damit wir antworten und Missbrauch verhindern können, brauchst du für Nachrichten ein Konto."));return;}
 var o=oid?offer(oid):null;
-var h=H("Prämio-Team schreiben")+'<p class="note" style="margin-top:-8px">Deine Nachricht geht an das Prämio-Team. Es sieht deinen Namen, aber nicht deine E-Mail-Adresse oder deine Aktionen.</p>';
+var h=(back?backBtn("ask","Zurück",back):'')+H("Prämio-Team schreiben")+'<p class="note" style="margin-top:-8px">Deine Nachricht geht an das Prämio-Team. Es sieht deinen Namen, aber nicht deine E-Mail-Adresse oder deine Aktionen.</p>';
 h+='<label>Zu welcher Aktion?</label><select data-f="oid"><option value="">Allgemein, keine bestimmte Aktion</option>'+pool().map(function(p){return'<option value="'+p.id+'"'+(p.id===oid?' selected':'')+'>'+esc(p.bank)+'</option>';}).join("")+'</select>';
 h+='<label>Worum geht es?</label><select data-f="cat">'+CATS.map(function(c){return'<option'+(c===cat?' selected':'')+'>'+c+'</option>';}).join("")+'</select><label>Nachricht</label><textarea data-f="x" rows="4" maxlength="2000" placeholder="Was passt nicht? Je genauer, desto schneller geht es.">'+esc(text||"")+'</textarea><p class="note" id="err" style="color:var(--no)"></p><div class="btns"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" id="cbtn" data-a="docontact">Senden</button></div>';sheet(h);}
 
 /* Profil-Daten bearbeiten */
 function openProfile(){var P=S.profile;
-var h=H("Daten ändern")+'<div class="row" style="gap:8px"><div>'+fld("Vorname","first","text","Vorname",P.first)+'</div><div>'+fld("Nachname","last","text","Nachname",P.last)+'</div></div>'+fld("Geburtsdatum","birth","date","",P.birth);
+var h=backBtn("settings","Zurück")+H("Daten ändern")+'<div class="row" style="gap:8px"><div>'+fld("Vorname","first","text","Vorname",P.first)+'</div><div>'+fld("Nachname","last","text","Nachname",P.last)+'</div></div>'+fld("Geburtsdatum","birth","date","",P.birth);
 h+='<label>Verdienst du im Jahr mehr als 12.348 € (Grundfreibetrag 2026)?</label><select data-f="tax">'+[["yes","Ja"],["no","Nein"],["","Weiß nicht"]].map(function(o){return'<option value="'+o[0]+'"'+((P.tax||"")===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join("")+'</select><p class="note">Nur wenn ja, ist die Freigrenze von 256 € für dich wichtig. Bei „Weiß nicht“ wird sie sicherheitshalber angezeigt.</p>';
 h+=''+fld("Verschiebbares Kapital in € (freiwillig)","cap","number","5000",P.cap||"")+'<label>Wer sieht diese Angabe?</label><select data-f="capVis"><option value="me"'+(P.capVis!=="friends"?" selected":"")+'>Nur ich</option><option value="friends"'+(P.capVis==="friends"?" selected":"")+'>Meine Freunde (für Überweisungsbuddys)</option></select><p class="note">Nur für dich: Der Zinsrechner nutzt den Betrag. Für Freunde: Sie sehen, dass du bei Geldeingängen aushelfen kannst.</p>';
-h+='<div class="btns"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="profsave">Speichern</button></div>';sheet(h);}
+h+='<p class="note" id="perr" style="color:var(--no)"></p><div class="btns"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="profsave">Speichern</button></div>';sheet(h);}
 function openBankAdd(){sheet(H("Bank hinzufügen")+bankFld("Bank","bank","z. B. DKB")+fld("Gekündigt am","closed","date")+'<p class="note">Leer lassen, wenn das Konto noch offen ist.</p><p class="note" id="err" style="color:var(--no)"></p><div class="btns"><button class="btn" data-a="close">Abbrechen</button><button class="btn pri" data-a="hadd">Hinzufügen</button></div>');}
 /* Personen suchen und folgen: Fremde sehen nur den Namen */
 function personRow(u){var r=u.rel||"none",b;
@@ -663,7 +699,7 @@ function catchUpDone(){if(!currentUser())return;S.items.forEach(function(a){if(a
 /* ---------- Aktionen ---------- */
 var A={
 tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,close:closeSheet,admin:openAdmin,
-edit:openForm,save:saveForm,helplist:function(v){openHelpList(v);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
+edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
 cseg:function(v){comSeg=v;renderCom();},
 choose:function(v){openPick(v,null);},
 adv:function(v){var got=null,fin=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}a.stage++;if(a.stage===4)fin=a;}});save();render();
@@ -706,7 +742,9 @@ hnew:function(){openBankAdd();},
 hadd:function(){var v=vals();v.bank=bankName(v.bank);if(!v.bank.trim()){document.getElementById("err").textContent="Bitte einen Banknamen eintragen.";return;}S.profile.history.push({bank:v.bank.trim(),closed:v.closed});save();closeSheet();toast(v.bank.trim()+" hinzugefügt.");},
 hdel:function(v){S.profile.history.splice(Number(v),1);save();renderAcc();},
 profedit:function(){openProfile();},
-profsave:function(){var v=vals(),P=S.profile;if(!v.first.trim()||!v.last.trim()){toast("Bitte Vor- und Nachnamen eintragen.");return;}P.first=v.first.trim().slice(0,50);P.last=v.last.trim().slice(0,50);P.name=(P.first+' '+P.last).trim();P.birth=v.birth;P.tax=v.tax;P.cap=num(v.cap);P.capVis=v.capVis;P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;save();closeSheet();toast("Gespeichert.");pushProfile();},
+profsave:async function(v0,b){var v=vals(),P=S.profile,er=document.getElementById("perr"),f=v.first.trim().slice(0,50),l=v.last.trim().slice(0,50),e0=profErr(f,l,v.birth);if(e0){er.innerHTML=e0;return;}
+if((f+" "+l).toLowerCase()!==(P.first+" "+P.last).toLowerCase()){b.disabled=true;var ok=await nameFree(f,l);b.disabled=false;if(!ok){er.innerHTML=nameTakenMsg(f,l);return;}}
+P.first=f;P.last=l;P.name=(P.first+' '+P.last).trim();P.birth=v.birth;P.tax=v.tax;P.cap=num(v.cap);P.capVis=v.capVis;P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;save();renderAcc();openSettings();toast("Gespeichert.");pushProfile();},
 buddy:function(v){openBuddy(v);},
 known:function(v){var p=v.split("|");if(S.known[p[0]])delete S.known[p[0]];else S.known[p[0]]=true;save();openBuddy(p[1]);},
 breq:function(v){var p=v.split("|");openBreq(p[0],p[1]);},
@@ -736,7 +774,8 @@ invite:function(){shareText("Ich sammle Bankprämien mit Prämio und behalte dam
 legal:function(v){openLegal(v);},
 obnext:function(){var P=S.profile;
 if(OB===0){startIntro("first");return;}
-if(OB===1){var f=document.getElementById("obf").value.trim(),l=document.getElementById("obl").value.trim();if(!f||!l){document.getElementById("oberr").textContent="Bitte Vor- und Nachnamen eintragen.";return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=document.getElementById("obbd").value;}
+if(OB===1){var f=document.getElementById("obf").value.trim().slice(0,50),l=document.getElementById("obl").value.trim().slice(0,50),bd=document.getElementById("obbd").value,er=document.getElementById("oberr"),e0=profErr(f,l,bd);if(e0){er.innerHTML=e0;return;}
+var bt=document.querySelector('#ob [data-a="obnext"]');bt.disabled=true;nameFree(f,l).then(function(ok){bt.disabled=false;if(!ok){er.innerHTML=nameTakenMsg(f,l);return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=bd;save();OB++;renderOb();});return;}
 if(OB===3)P.tax=OBD.tax||"";
 if(OB===4){OBD.cap=document.getElementById("obcap").value;P.cap=num(OBD.cap);P.capVis=OBD.capVis||"me";P.liq=P.capVis==="friends"?P.cap:0;if(P.cap)P.zcap=P.cap;}
 if(OB===5){P.zins=OBD.zins==="1";buildNav();}
@@ -752,7 +791,8 @@ authm:function(v){var e=document.getElementById("aem");if(e)AUTHE=e.value;AUTHM=
 login:function(){sheet(authHtml("sheet"));},
 logout:function(){doLogout();},
 delacc:function(){doDelete();},
-zinstoggle:function(){S.profile.zins=!S.profile.zins;save();buildNav();renderAcc();toast(S.profile.zins?"Zinshopping-Tab ist jetzt in der Leiste.":"Zinshopping-Tab ausgeblendet.");},
+pushtoggle:async function(v,b){if(b.disabled)return;b.disabled=true;try{if(await pushSub()){await pushOff();toast("Benachrichtigungen sind aus.");}else await pushOn();}catch(e){console.warn(e);toast("Hat nicht geklappt: "+niceError(e));}finally{b.disabled=false;pushShow();}},
+zinstoggle:function(){S.profile.zins=!S.profile.zins;save();buildNav();renderAcc();if(setOpen())openSettings(true);toast(S.profile.zins?"Zinshopping-Tab ist jetzt in der Leiste.":"Zinshopping-Tab ausgeblendet.");},
 tgopen:function(v){openTg(v);},
 obpick:function(v){obKeep();var p=v.split("|");OBD[p[0]]=p[1];renderOb(true);},
 obhadd:function(){obKeep();var b=String(OBD.hb||"").trim(),cl=OBD.hst==="closed"?(OBD.hc||""):"",e=document.getElementById("obherr");
@@ -765,7 +805,8 @@ obhdel:function(v){S.profile.history.splice(Number(v),1);save();renderOb(true);}
 
 obchip:function(v){var el=document.getElementById("obcap");el.value=v;OBD.cap=v;obZinsPreview();},
 export:function(){S.exportedAt=Date.now();save();downloadJSON("praemio-backup-"+todayIso+".json",S);toast("Backup gespeichert.");},
-rmphoto:function(){S.profile.photo="";save();renderAcc();}
+rmphoto:function(){S.profile.photo="";save();closeSheet();toast("Profilbild entfernt.");},
+settings:function(){openSettings();},photomenu:function(){openPhoto();}
 };
 document.addEventListener("click",function(e){
 var t=e.target.closest("[data-a]");
@@ -778,10 +819,10 @@ document.addEventListener("input",function(e){if(e.target.hasAttribute&&e.target
 document.addEventListener("change",function(e){if(e.target.id==="zm"){S.profile.zmon=Number(e.target.value);save();zinsResults(true);}
 if(e.target.id==="bd"){S.profile.birth=e.target.value;save();renderAcc();}
 if(e.target.id==="import"&&e.target.files&&e.target.files[0]){var fr0=new FileReader();fr0.onload=function(){var st=null;try{st=JSON.parse(fr0.result);}catch(x){}
-if(!validState(st)){toast("Das ist keine gültige Prämio-Datei.");return;}keepBackup(KEY);S=upgrade(st);S.profile.onboarded=true;save();buildNav();render();toast("Backup eingespielt.");};fr0.readAsText(e.target.files[0]);e.target.value="";}
+if(!validState(st)){toast("Das ist keine gültige Prämio-Datei.");return;}keepBackup(KEY);S=upgrade(st);S.profile.onboarded=true;save();buildNav();closeSheet();toast("Backup eingespielt.");};fr0.readAsText(e.target.files[0]);e.target.value="";}
 if((e.target.id==="photo"||e.target.id==="obphoto")&&e.target.files&&e.target.files[0]){var obp=e.target.id==="obphoto";{var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){
 var c=document.createElement("canvas"),s=160,m=Math.min(img.width,img.height);c.width=c.height=s;
-c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();if(obp){var w=document.getElementById("obav");if(w)w.innerHTML=av(me(),72);var lb=document.querySelector(".obpb span");if(lb)lb.textContent="Anderes Profilbild";}else renderAcc();};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}}});
+c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();if(obp){var w=document.getElementById("obav");if(w)w.innerHTML=av(me(),72);var lb=document.querySelector(".obpb span");if(lb)lb.textContent="Anderes Profilbild";}else{closeSheet();toast("Profilbild gespeichert.");}};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}}});
 /* ---------- Konto und Abgleich ---------- */
 var AUTHM="up",AUTHE="";
 function authHtml(ctx){var u=currentUser(),up=AUTHM==="up",ob=ctx==="ob";
@@ -810,7 +851,10 @@ else{closeSheet();toast(r==="remote"?"Angemeldet. Deine Daten aus dem Konto sind
 function finishOb(){S.profile.onboarded=true;save();var el=document.getElementById("ob");if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}buildNav();render();pushProfile();}
 /* Öffentlichen Namen und (freiwillig) den Vorstreck-Betrag für Freunde in die Datenbank schreiben */
 function pushProfile(){if(!currentUser()||!S.profile.first)return;var P=S.profile;
-saveProfile(P.first,P.last).then(function(){return CM.setFriendInfo(P.capVis==="friends"?P.cap:0);}).catch(function(e){console.warn("Profil",e);});}
+saveProfile(P.first,P.last).then(function(){return CM.setFriendInfo(P.capVis==="friends"?P.cap:0);}).catch(function(e){console.warn("Profil",e);if(e&&e.nameTaken)toast("„"+P.name+"“ gibt es bei Prämio schon. Ergänze deinen Namen unter Konto → Profil und Einstellungen.");});}
+/* Name und Alter prüfen (Einrichtung und „Daten ändern“) */
+function profErr(f,l,bd){if(!f||!l)return"Bitte Vor- und Nachnamen eintragen.";if(!bd)return"Bitte dein Geburtsdatum eintragen.";var a=age(bd,todayIso);if(a===null||bd>todayIso)return"Bitte ein gültiges Geburtsdatum eintragen.";if(a<18)return"Prämio ist erst ab 18 Jahren. Banken zahlen Neukunden-Prämien fast nur an Volljährige.";return"";}
+function nameTakenMsg(f,l){return"„"+esc(f+" "+l)+"“ gibt es bei Prämio schon. Damit dich deine Freunde unterscheiden können, ergänze deinen zweiten Vornamen oder seinen Anfangsbuchstaben, z. B. „"+esc(f)+" J. "+esc(l)+"“.";}
 async function doForgot(){var em=document.getElementById("fem").value.trim(),err=document.getElementById("ferr"),b=document.getElementById("fbtn");
 if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent="Bitte gib eine gültige E-Mail-Adresse ein.";return;}
 b.disabled=true;b.textContent="Wird gesendet …";
@@ -852,10 +896,10 @@ finally{PUSH_BUSY=false;}}
 async function refreshFromCloud(){var u=currentUser();if(!u||!S._sync||S._sync.dirty||!navigator.onLine)return;
 try{var rem=await pull();if(rem&&rem.version!==S._sync.version){applyRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();}}catch(e){console.warn(e);}}
 function wipeLocal(){try{Object.keys(localStorage).forEach(function(k){if(k===KEY||k.indexOf(KEY+"-")===0)localStorage.removeItem(k);});}catch(e){}}
-async function doLogout(){try{if(S._sync&&S._sync.dirty)await pushNow();}catch(e){}
+async function doLogout(){try{await pushOff();}catch(e){}try{if(S._sync&&S._sync.dirty)await pushNow();}catch(e){}
 if(S._sync&&S._sync.dirty&&!confirm("Ein paar Änderungen konnten noch nicht hochgeladen werden und gehen beim Abmelden verloren. Trotzdem abmelden?"))return;
 await signOut().catch(function(){});CM.clearCache();wipeLocal();location.reload();}
-async function doDelete(){try{await deleteAccount();CM.clearCache();wipeLocal();location.reload();}catch(e){toast(niceError(e));}}
+async function doDelete(){try{await pushSub().then(function(x){if(x)return x.unsubscribe();}).catch(function(){});await deleteAccount();CM.clearCache();wipeLocal();location.reload();}catch(e){toast(niceError(e));}}
 /* Community-Daten (Pool, Zinsen, Freunde, Ranking) neu laden. Höchstens einmal pro halbe Minute. */
 var COMM_AT=0,COMM_BUSY=false;
 async function syncCommunity(force){if(COMM_BUSY||!navigator.onLine)return;if(!force&&Date.now()-COMM_AT<30000)return;COMM_BUSY=true;
@@ -890,7 +934,9 @@ else if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))r
 window.addEventListener("online",function(){pushNow();syncCommunity(true);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
 
-show("cal");if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
+/* Aus einer Benachrichtigung geöffnet: passenden Tab zeigen (?tab=com) */
+var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1];if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
+show(QT||"cal");if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
 function dock(){if(DOCKED)return;DOCKED=true;var sp=document.getElementById("splash"),src=document.getElementById("sq"),dst=document.querySelector("#p-cal .qt");
 if(!S.profile.onboarded){if(dst)dst.classList.remove("wait");if(sp)sp.remove();return;}if(!sp)return;if(!dst||tab!=="cal"||matchMedia("(prefers-reduced-motion: reduce)").matches){if(dst)dst.classList.remove("wait");sp.remove();return;}

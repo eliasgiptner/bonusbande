@@ -44,3 +44,33 @@ GitHub → Pull Request „Community echt …“ → **Merge pull request** → 
 
 - Impressum und Datenschutz sind ausgefüllt (`src/lib/legal.js`). Der Auftragsverarbeitungsvertrag mit Supabase gilt automatisch als Teil der Nutzungsbedingungen, dafür ist nichts zu unterschreiben.
 - Eigenen E-Mail-Versand (SMTP) einrichten, damit „Passwort vergessen“ bei allen ankommt (siehe Abschnitt 5).
+
+## 7. Update Dezember: Namen nur einmal und Push-Benachrichtigungen
+
+Alles im **SQL Editor** wie in Schritt 1 (Übersetzung aus, kopieren, **Run**). Jedes Skript kann gefahrlos mehrfach laufen.
+
+1. **Namen nur einmal:** `supabase/migrations/0004_namen_eindeutig.sql` ausführen. Ab dann lehnt die Datenbank einen Namen ab, den es schon gibt (Groß-/Kleinschreibung und Leerzeichen egal). Schon vorhandene doppelte Namen bleiben bestehen.
+2. **Push, Datenbank:** `supabase/migrations/0005_push.sql` ausführen.
+3. **Push, Erweiterungen:** Supabase → **Database → Extensions** → **pg_cron** und **pg_net** suchen und einschalten.
+4. **Push, Edge Function veröffentlichen.** Das geht über die Supabase-Kommandozeile auf einem Computer mit Node.js, im Ordner des Repos:
+
+   ```bash
+   npx supabase login
+   ```
+
+   ```bash
+   npx supabase functions deploy push --project-ref hykncuqwyactxyailrbi --no-verify-jwt
+   ```
+
+   `--no-verify-jwt` ist richtig so: Die Function wird nicht von Nutzern aufgerufen, sondern von der Datenbank mit einem eigenen, zufälligen Kennwort. Ohne dieses Kennwort tut sie nichts. Einen geheimen Schlüssel (service_role) braucht sie nicht, und du musst nirgends einen eintragen.
+5. **Push, Zeitplan:** `supabase/daten/push_zeitplan.sql` ausführen. Unten sollten zwei Zeilen erscheinen: `praemio-push-senden` und `praemio-push-fristen`.
+6. **Prüfen:** Nach ein bis zwei Minuten steht in **Table Editor → push_config** bei *public_key* ein langer Text. Die Function hat dann ihre Schlüssel selbst erzeugt.
+7. **Am Handy einschalten:** App → **Konto → Profil und Einstellungen → Benachrichtigungen**. Auf dem **iPhone** geht das nur, wenn Prämio zum Home-Bildschirm hinzugefügt ist (Safari → Teilen → „Zum Home-Bildschirm“) und von dort geöffnet wird (ab iOS 16.4).
+
+Was verschickt wird:
+
+- Freundschaftsanfrage bekommen, Anfrage angenommen
+- Neue Antwort in einem Hilfe-Chat, in dem du schon geschrieben hast (höchstens eine pro Chat und Stunde; im Freundeskreis nur von Freunden)
+- Fristen, jeden Morgen um 8 Uhr (Sommerzeit 9 Uhr): einen Tag vorher und am letzten Tag zum Eröffnen und für die Bedingungen, am Tag der erwarteten Prämie und am Tag, ab dem du kündigen kannst
+
+Die Fristen kommen aus den Aktionen in deinem Konto. Ohne Konto, also nur auf dem Gerät gespeichert, gibt es keine Benachrichtigungen.
