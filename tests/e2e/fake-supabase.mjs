@@ -10,6 +10,8 @@
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+/* Datumsspalten wie bei PostgREST als "JJJJ-MM-TT" liefern, nicht als JavaScript-Date */
+pg.types.setTypeParser(1082, (v) => v);
 
 const ID = /^[a-z_][a-z0-9_]*$/;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");

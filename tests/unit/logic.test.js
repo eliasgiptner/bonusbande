@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { iso, esc, color, imgSrc, addM, num, safe, dd, age } from "../../src/lib/util.js";
+import { iso, esc, color, imgSrc, addM, num, safe, dd, age, openBy } from "../../src/lib/util.js";
 import { checkEligibility, schufaLevel } from "../../src/lib/eligibility.js";
 import { zinsCalc } from "../../src/lib/zins.js";
 import { validState } from "../../src/lib/storage.js";
@@ -212,4 +212,11 @@ describe("Bankverzeichnis", () => {
     expect(r.ok).toBe(false);
     expect(r.r.join(" ")).toContain("Du hast noch ein Konto bei Postbank");
   });
+});
+
+describe("Frist zum Eröffnen", () => {
+  it("zwei Tage vor Ende der Aktion", () => { expect(openBy("2027-01-31", "2026-12-04")).toBe("2027-01-29"); });
+  it("über den Monatswechsel", () => { expect(openBy("2027-03-01", "2026-12-04")).toBe("2027-02-27"); });
+  it("nie vor heute", () => { expect(openBy("2026-12-05", "2026-12-04")).toBe("2026-12-04"); });
+  it("ohne Ende oder abgelaufen: leer", () => { expect(openBy("", "2026-12-04")).toBe(""); expect(openBy("2026-12-01", "2026-12-04")).toBe(""); });
 });
