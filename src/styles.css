@@ -289,3 +289,20 @@ a.it{color:inherit;text-decoration:none}
 .swr.arm.fwd .swb{background:var(--ok);color:var(--glass)}
 .swr.arm:not(.fwd) .swb{background:var(--ink);color:var(--bg)}
 .tact{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;padding:0 0 0 6px}
+/* Einführung: Lese-Hinweis und Wisch-Beispiel */
+.innote{flex:none;display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px 14px;border-radius:18px;background:var(--acs);color:var(--ink);font-size:15px;text-align:left}
+.innote svg{flex:none;color:var(--ac);margin-top:1px}
+.idm{flex:none;margin-top:14px}
+.idl{font-size:13px;font-weight:600;color:var(--mu);margin:0 0 6px 4px;text-align:left}
+.idr{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--gb)}
+.idb{position:absolute;inset:0;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-size:14px;font-weight:600;background:var(--ink);color:var(--bg)}
+.idm.fwd .idb{background:var(--ok);color:var(--glass)}
+.idb span{display:flex;align-items:center;gap:8px}
+.idc{cursor:default;background:var(--glass);flex-wrap:nowrap;animation:idl 3.2s ease-in-out infinite}
+.idm.fwd .idc{animation-name:idr}
+.idc:active{background:var(--glass)}
+.idv{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:14px;color:var(--mu)}
+.idv b{color:var(--ink)}
+@keyframes idr{0%,18%{transform:none}45%,70%{transform:translateX(42%)}92%,100%{transform:none}}
+@keyframes idl{0%,18%{transform:none}45%,70%{transform:translateX(-36%)}92%,100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.idc{animation:none!important}.idm.fwd .idc{transform:translateX(42%)}.idm:not(.fwd) .idc{transform:translateX(-36%)}}

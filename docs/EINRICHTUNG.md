@@ -63,6 +63,8 @@ Alles im **SQL Editor** wie in Schritt 1 (Übersetzung aus, kopieren, **Run**). 
    npx supabase functions deploy push --project-ref hykncuqwyactxyailrbi --no-verify-jwt
    ```
 
+   Unter Windows in PowerShell `npx.cmd` statt `npx` schreiben (sonst blockiert Windows den Aufruf). Mit `--use-api` am Ende braucht man kein Docker.
+
    `--no-verify-jwt` ist richtig so: Die Function wird nicht von Nutzern aufgerufen, sondern von der Datenbank mit einem eigenen, zufälligen Kennwort. Ohne dieses Kennwort tut sie nichts. Einen geheimen Schlüssel (service_role) braucht sie nicht, und du musst nirgends einen eintragen.
 5. **Push, Zeitplan:** `supabase/daten/push_zeitplan.sql` ausführen. Unten sollten zwei Zeilen erscheinen: `praemio-push-senden` und `praemio-push-fristen`.
 6. **Prüfen:** Nach ein bis zwei Minuten steht in **Table Editor → push_config** bei *public_key* ein langer Text. Die Function hat dann ihre Schlüssel selbst erzeugt.
