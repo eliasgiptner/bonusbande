@@ -20,7 +20,7 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 
 ## App
 
-- [ ] Einführung: zeigen, wie das Wischen in der Aktionsliste funktioniert (rechts = nächster Schritt, links = zurück)
+- [ ] Einführung: zeigen, wie das Wischen in der Aktionsliste funktioniert (rechts = nächster Schritt, links = zurück; bei „Konto eröffnen“ nach links = zurück in die Aktionsliste)
 
 ## Empfohlen, falls noch nicht erledigt (`docs/EINRICHTUNG.md`, Abschnitt 5 und 6)
 

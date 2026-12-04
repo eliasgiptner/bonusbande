@@ -224,6 +224,14 @@ try {
   ok((await sheetText(B.page)).includes("https://example.com/werben/anna"), "Ben bekommt Annas Werbelink angezeigt");
   ok((await waitRow("select 1 from public.ref_uses u join public.profiles p on p.id = u.user_id where p.first_name = 'Ben'")).length === 1, "Werbung in der Datenbank vermerkt");
   await B.page.click('#sheet [data-a="close"]');
+  await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  /* Zurück in die Aktionsliste gibt den Werbelink frei, Rückgängig nimmt ihn wieder */
+  await swipe(B.page, "Testbank", -1);
+  let freed = false;
+  for (let i = 0; i < 40 && !freed; i++) { freed = (await fake.sql("select 1 from public.ref_uses")).rows.length === 0; if (!freed) await new Promise((r) => setTimeout(r, 100)); }
+  ok(freed, "Zurück in die Aktionsliste: Werbelink-Platz wird frei");
+  await B.page.click("#toast .tact");
+  ok((await waitRow("select 1 from public.ref_uses u join public.profiles p on p.id = u.user_id where p.first_name = 'Ben'")).length === 1, "Rückgängig: Werbelink wieder vermerkt");
 
   console.log("Hilfe-Chat");
   await openTab(B.page, "com");
