@@ -98,7 +98,7 @@ try {
   console.log("Aktion melden und freigeben");
   await syncNow(B.page);
   await openTab(B.page, "todo");
-  await B.page.click('[data-a="menu"]');
+  await B.page.click('#p-todo [data-a="menu"]');
   await B.page.click('#sheet [data-a="submit"]');
   await B.page.fill('#sheet [data-f="bank"]', "Neue Bank");
   await B.page.fill('#sheet [data-f="amount"]', "120");
@@ -134,7 +134,7 @@ try {
   console.log("Admin bearbeitet eine Aktion");
   await syncNow(A.page);
   await openTab(A.page, "todo");
-  await A.page.click('[data-a="menu"]');
+  await A.page.click('#p-todo [data-a="menu"]');
   await A.page.click('#sheet [data-a="offers"]');
   await A.page.locator('#sheet [data-a="offer"]', { hasText: "Neue Bank" }).click();
   await A.page.click('#sheet [data-a="offeredit"]');
@@ -146,7 +146,7 @@ try {
 
   console.log("Schufa-Hinweis und Häufige Fragen");
   await openTab(A.page, "todo");
-  await A.page.click('[data-a="menu"]');
+  await A.page.click('#p-todo [data-a="menu"]');
   await A.page.click('#sheet [data-a="offers"]');
   const kb = A.page.locator('#sheet [data-a="offer"]', { hasText: "Kartenbank" });
   ok((await kb.locator(".tg.wa").textContent()).includes("Kredit"), "Kreditkarten-Aktion ist als Schufa · Kredit markiert");
@@ -163,7 +163,7 @@ try {
 
   console.log("Werbelink nach Prämie teilen");
   await openTab(A.page, "todo");
-  await A.page.click('[data-a="menu"]');
+  await A.page.click('#p-todo [data-a="menu"]');
   await A.page.click('#sheet [data-a="offers"]');
   await A.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
   await A.page.click('#sheet [data-a="choose"]');
@@ -187,7 +187,7 @@ try {
   console.log("Werbelink nutzen");
   await syncNow(B.page);
   await openTab(B.page, "todo");
-  await B.page.click('[data-a="menu"]');
+  await B.page.click('#p-todo [data-a="menu"]');
   await B.page.click('#sheet [data-a="offers"]');
   const bOffers = await B.page.locator('#sheet [data-a="offer"]').allTextContents();
   ok(bOffers.some((t) => t.includes("Neue Bank")), "Freigegebene Meldung steht im Pool");
@@ -205,8 +205,10 @@ try {
   console.log("Hilfe-Chat");
   await openTab(B.page, "com");
   await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
-  await B.page.click('#p-com [data-a="helplist"][data-v="f"]');
-  await B.page.locator('#sheet [data-a="com"]', { hasText: "Testbank" }).click();
+  await B.page.click('#p-com [data-a="helplist"]');
+  await B.page.locator('#sheet [data-a="ask"]', { hasText: "Testbank" }).click();
+  ok((await sheetText(B.page)).includes("Wen möchtest du fragen?"), "Erst Aktion, dann auswählen, wen man fragt");
+  await B.page.click('#sheet [data-a="askto"][data-v^="f|"]');
   await B.page.waitForSelector("#cmsg");
   ok((await sheetText(B.page)).includes("1 Freund hat die Aktion geschafft"), "Ben sieht, dass Anna die Aktion geschafft hat");
   await B.page.fill("#cmsg", "<img src=x onerror=alert(1)> Zählt Lohn vom Nebenjob?");
@@ -215,8 +217,9 @@ try {
   ok(await B.page.locator("#sheet .msg.me img").count() === 0, "Nachricht wird als Text angezeigt, nicht als HTML");
   await openTab(A.page, "com");
   await A.page.click('#p-com [data-a="cseg"][data-v="help"]');
-  await A.page.click('#p-com [data-a="helplist"][data-v="f"]');
-  await A.page.locator('#sheet [data-a="com"]', { hasText: "Testbank" }).click();
+  await A.page.click('#p-com [data-a="helplist"]');
+  await A.page.locator('#sheet [data-a="ask"]', { hasText: "Testbank" }).click();
+  await A.page.click('#sheet [data-a="askto"][data-v^="f|"]');
   await A.page.waitForSelector('#sheet [data-a="like"]');
   ok((await sheetText(A.page)).includes("Zählt Lohn vom Nebenjob?"), "Anna sieht Bens Frage im Freundeskreis");
   await A.page.click('#sheet [data-a="like"]');
@@ -240,10 +243,11 @@ try {
   console.log("Anderes Thema");
   await openTab(B.page, "com");
   await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
-  await B.page.click('#p-com [data-a="helplist"][data-v="f"]');
-  await B.page.waitForSelector('#sheet [data-a="com"][data-v="sonst"]');
+  await B.page.click('#p-com [data-a="helplist"]');
+  await B.page.waitForSelector('#sheet [data-a="ask"][data-v="sonst"]');
   ok((await B.page.locator('#sheet .grp').last().textContent()).includes("Zu einem anderen Thema fragen"), "Ganz unten: Zu einem anderen Thema fragen");
-  await B.page.click('#sheet [data-a="com"][data-v="sonst"]');
+  await B.page.click('#sheet [data-a="ask"][data-v="sonst"]');
+  await B.page.click('#sheet [data-a="askto"][data-v="f|sonst"]');
   await B.page.waitForSelector("#cmsg");
   await B.page.fill("#cmsg", "Wie lange dauert eine Kontoeröffnung meistens?");
   await B.page.click('#sheet [data-a="send"]');
@@ -251,15 +255,18 @@ try {
   ok((await waitRow("select 1 from public.messages where offer_id is null and body like 'Wie lange%'")).length === 1, "Frage ohne Aktion gespeichert");
   await openTab(A.page, "com");
   await A.page.click('#p-com [data-a="cseg"][data-v="help"]');
-  await A.page.click('#p-com [data-a="helplist"][data-v="f"]');
-  await A.page.click('#sheet [data-a="com"][data-v="sonst"]');
+  await A.page.click('#p-com [data-a="helplist"]');
+  await A.page.click('#sheet [data-a="ask"][data-v="sonst"]');
+  await A.page.click('#sheet [data-a="askto"][data-v="f|sonst"]');
   await A.page.waitForSelector("#sheet .msg");
   ok((await sheetText(A.page)).includes("Wie lange dauert"), "Anna sieht Bens allgemeine Frage");
   await closeSheet(A.page); await closeSheet(B.page);
 
   console.log("Nachricht ans Team");
   await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
-  await B.page.click('#p-com [data-a="contact"]');
+  await B.page.click('#p-com [data-a="helplist"]');
+  await B.page.click('#sheet [data-a="ask"][data-v="sonst"]');
+  await B.page.click('#sheet [data-a="askto"][data-v="t|sonst"]');
   await B.page.fill('#sheet [data-f="x"]', "Die App ist super, aber ein Dunkelmodus wäre toll.");
   await B.page.click('#sheet [data-a="docontact"]');
   await B.page.waitForFunction(() => document.getElementById("sheet").textContent.includes("Nachricht gesendet"));
@@ -275,7 +282,44 @@ try {
   console.log("Zinsen für alle");
   await syncNow(B.page);
   await openTab(B.page, "acc");
-  await B.page.click('#p-acc [data-a="zinstoggle"]');
+  await B.page.click('#p-acc [data-a="settings"]');
+  await B.page.waitForSelector('#sheet [data-a="zinstoggle"]');
+
+  console.log("Namen nur einmal");
+  await B.page.click('#sheet [data-a="profedit"]');
+  await B.page.fill('#sheet [data-f="first"]', "anna");
+  await B.page.fill('#sheet [data-f="last"]', "ADMIN");
+  await B.page.click('#sheet [data-a="profsave"]');
+  await B.page.waitForFunction(() => /gibt es bei Prämio schon/.test(document.getElementById("perr").textContent));
+  ok((await B.page.textContent("#perr")).includes("zweiten Vornamen"), "Vergebener Name wird abgelehnt, mit Tipp zum zweiten Vornamen");
+  ok((await waitRow("select 1 from public.profiles where first_name = 'Ben'")).length === 1, "Name bleibt unverändert");
+  await B.page.click('#sheet [data-a="settings"]');
+  await B.page.waitForSelector('#sheet [data-a="zinstoggle"]');
+
+  console.log("Benachrichtigungen");
+  /* Der Test-Browser verweigert Benachrichtigungen immer; hier tun wir so, als hätte Ben erlaubt */
+  await B.page.evaluate(() => { Object.defineProperty(Notification, "permission", { get: () => "granted" }); Notification.requestPermission = async () => "granted"; });
+  await B.page.click('#sheet [data-a="pushtoggle"]');
+  ok(await toastHas(B.page, "noch nicht ganz eingerichtet"), "Ohne Server-Schlüssel: verständlicher Hinweis statt Fehler");
+  await fake.sql("update public.push_config set public_key = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM' where id = 1");
+  /* Ohne echten Push-Dienst im Test: Anmelden beim Push-Dienst nachstellen */
+  await B.page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.ready; let sub = null;
+    Object.defineProperty(reg, "pushManager", { value: {
+      getSubscription: async () => sub,
+      subscribe: async () => (sub = { endpoint: "https://push.example/ben", toJSON: () => ({ endpoint: "https://push.example/ben", keys: { p256dh: "pk", auth: "au" } }), unsubscribe: async () => { sub = null; return true; } }),
+    } });
+  });
+  await B.page.click('#sheet [data-a="pushtoggle"]');
+  ok(await toastHas(B.page, "Benachrichtigungen sind an"), "Benachrichtigungen einschalten");
+  ok((await waitRow("select 1 from public.push_subscriptions s join public.profiles p on p.id = s.user_id where p.first_name = 'Ben' and s.endpoint = 'https://push.example/ben'")).length === 1, "Gerät ist im Konto gespeichert");
+  await B.page.waitForSelector("#pushsw.on");
+  await B.page.click('#sheet [data-a="pushtoggle"]');
+  ok(await toastHas(B.page, "Benachrichtigungen sind aus"), "Benachrichtigungen ausschalten");
+  for (let i = 0; i < 30 && (await fake.sql("select 1 from public.push_subscriptions")).rows.length; i++) await new Promise((r) => setTimeout(r, 100));
+  ok((await fake.sql("select 1 from public.push_subscriptions")).rows.length === 0, "Gerät ist wieder abgemeldet");
+  await B.page.click('#sheet [data-a="zinstoggle"]');
+  await closeSheet(B.page);
   await openTab(B.page, "zins");
   ok((await B.page.textContent("#p-zins")).includes("Zinsbank"), "Ben sieht die vom Admin eingetragenen Zinsen");
 
@@ -294,7 +338,8 @@ try {
 
   console.log("Konto löschen");
   await openTab(B.page, "acc");
-  const del = B.page.locator('[data-a="delacc"]');
+  await B.page.click('#p-acc [data-a="settings"]');
+  const del = B.page.locator('#sheet [data-a="delacc"]');
   await del.click(); await del.click();
   await skipIntro(B.page);
   await B.page.waitForSelector("#ob:not(.hide) #aem", { timeout: 10000 });
@@ -307,7 +352,8 @@ try {
 
   console.log("Passwort");
   await openTab(A.page, "acc");
-  await A.page.click('#p-acc [data-a="newpw"]');
+  await A.page.click('#p-acc [data-a="settings"]');
+  await A.page.click('#sheet [data-a="newpw"]');
   await A.page.fill("#npw", "kurz");
   await A.page.click('#sheet [data-a="donewpw"]');
   ok((await A.page.textContent("#nerr")).includes("8 Zeichen"), "Zu kurzes Passwort wird abgelehnt");

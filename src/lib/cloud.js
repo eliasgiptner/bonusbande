@@ -101,6 +101,18 @@ export async function deleteAccount() {
   user = null;
 }
 
+/** Fehler, wenn es den Namen bei Prämio schon gibt (Datenbank-Regel aus 0004). */
+export class NameTaken extends Error { constructor() { super("Diesen Namen gibt es bei Prämio schon."); this.nameTaken = true; } }
+const isTaken = (e) => e && /NAME_VERGEBEN/.test(e.message || "");
+
+/** Ist der Name noch frei? Ohne Anmeldung oder ohne Verbindung: true (die Datenbank prüft beim Speichern ohnehin). */
+export async function nameFree(first, last) {
+  if (!user) return true;
+  const { data, error } = await sb.rpc("name_free", { p_first: String(first || ""), p_last: String(last || "") });
+  if (error) { console.warn("name_free", error); return true; }
+  return data !== false;
+}
+
 /** Öffentliches Profil (nur Name) anlegen oder aktualisieren. */
 export async function saveProfile(first, last) {
   if (!user) return;
@@ -108,9 +120,11 @@ export async function saveProfile(first, last) {
   /* Erst ändern; gibt es noch kein Profil, anlegen. (Ein "upsert" würde auch die ID
      neu schreiben, und das verbieten die Zugriffsregeln absichtlich.) */
   const { data, error } = await sb.from("profiles").update(names).eq("id", user.id).select("id");
+  if (isTaken(error)) throw new NameTaken();
   if (error) throw error;
   if (data && data.length) return;
   const ins = await sb.from("profiles").insert({ id: user.id, ...names });
+  if (isTaken(ins.error)) throw new NameTaken();
   if (ins.error && ins.error.code !== "23505") throw ins.error;
 }
 
@@ -144,4 +158,22 @@ export async function push(data, version) {
   if (error) throw error;
   if (!rows || !rows.length) return { conflict: true };
   return { ok: true, version: rows[0].version };
+}
+
+/* ---------- Push-Benachrichtigungen (0005_push.sql) ---------- */
+/** Öffentlicher Schlüssel für Web-Push. null, solange der Server noch nicht eingerichtet ist. */
+export async function pushPublicKey() {
+  const { data, error } = await sb.rpc("push_public_key");
+  if (error) throw error;
+  return data || null;
+}
+/** Dieses Gerät für das angemeldete Konto anmelden. sub = PushSubscription.toJSON() */
+export async function pushSave(sub) {
+  const { error } = await sb.rpc("push_subscribe", { p_endpoint: sub.endpoint, p_p256dh: sub.keys.p256dh, p_auth: sub.keys.auth });
+  if (error) throw error;
+}
+/** Gerät abmelden (beim Ausschalten und beim Abmelden vom Konto). */
+export async function pushForget(endpoint) {
+  const { error } = await sb.from("push_subscriptions").delete().eq("endpoint", endpoint);
+  if (error) throw error;
 }

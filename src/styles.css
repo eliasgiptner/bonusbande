@@ -272,3 +272,7 @@ nav button .nd{position:absolute;top:5px;left:calc(50% + 8px);width:9px;height:9
 .s.wk{color:var(--no);font-weight:600;margin-bottom:2px}
 /* Einführung: Punkte und Button bleiben immer an derselben Stelle, nur der Inhalt scrollt notfalls */
 #ob .obin.intro,#intro .obin{height:100%;min-height:0}.inbody{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;margin:0 -20px;padding:0 20px;overscroll-behavior:contain}
+.pwb{background:none;border:0;padding:0;cursor:pointer;font:inherit;color:inherit;display:block}
+
+.wfold>summary{list-style:none;cursor:pointer}.wfold>summary::-webkit-details-marker{display:none}.wfold>summary>span:first-child{display:inline-flex;align-items:center;gap:4px}.wfold>summary .i{display:inline-block;margin-left:2px;transition:transform .25s}.wfold[open]>summary .i{transform:rotate(90deg)}
+.sec.sub{margin:14px 6px 8px 18px;font-weight:500}

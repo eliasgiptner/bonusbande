@@ -21,6 +21,18 @@ create function pg_temp.id(u text) returns uuid language sql as $$
 $$;
 grant execute on function pg_temp.id(text) to anon, authenticated;
 
+-- ---------- Namen nur einmal ----------
+set role authenticated;
+select pg_temp.als('d');
+select case when public.name_free('  ben ', 'b') = false then 'ok: Vergebener Name wird erkannt (Groß/klein, Leerzeichen egal)' else 'FEHLER: name_free' end;
+select case when public.name_free('Dora', 'D') then 'ok: Eigener Name zählt nicht als vergeben' else 'FEHLER: eigener Name' end;
+update public.profiles set first_name = 'BEN', last_name = ' b' where id = pg_temp.id('d');
+select case when (select first_name from public.profiles where id = pg_temp.id('d')) = 'Dora' then 'ok: Umbenennen auf vergebenen Namen abgelehnt' else 'FEHLER: doppelter Name möglich' end;
+update public.profiles set first_name = 'Dora', last_name = 'Dietrich' where id = pg_temp.id('d');
+select case when (select last_name from public.profiles where id = pg_temp.id('d')) = 'Dietrich' then 'ok: Freier Name lässt sich setzen' else 'FEHLER: freier Name' end;
+update public.profiles set first_name = 'Dora', last_name = 'D' where id = pg_temp.id('d');
+reset role;
+
 -- ---------- Freunde ----------
 set role authenticated;
 select pg_temp.als('b');

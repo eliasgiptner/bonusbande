@@ -57,6 +57,10 @@ try {
   ok((await page.textContent("#oberr")).length > 0, "Ohne Namen geht es nicht weiter");
   await page.fill("#obf", "Test");
   await page.fill("#obl", "Person");
+  const y = new Date().getFullYear();
+  await page.fill("#obbd", (y - 17) + "-01-01");
+  await page.click('[data-a="obnext"]');
+  ok((await page.textContent("#oberr")).includes("ab 18"), "Unter 18 geht es nicht weiter");
   await page.fill("#obbd", "2000-01-01");
   await page.click('[data-a="obnext"]');
   ok((await page.textContent(".obh")).includes("Deine Banken"), "Einrichtung fragt nach den Banken");
@@ -89,10 +93,16 @@ try {
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
   ok(!st.users && !st.pool && !st.refs && !st.chats && st.items.length === 0, "Keine erfundenen Personen, Aktionen oder Chats im Speicher");
 
+  await page.click('#p-cal .cta');
+  await page.waitForSelector('#sheet [data-a="offers"]');
+  ok(true, "Ohne Aktionen führt „Weitermachen“ zu „Aktion hinzufügen“");
+  await page.click("#ov", { position: { x: 10, y: 10 } });
+  await page.waitForSelector("#ov.hide", { state: "attached" });
+
   console.log("Aktion aus dem Pool starten");
   await page.click('nav [data-v="todo"]');
   const before = await page.locator("#p-todo .it").count();
-  await page.click('[data-a="menu"]');
+  await page.click('#p-todo [data-a="menu"]');
   await page.click('#sheet [data-a="offers"]');
   const offers = await page.locator('#sheet [data-a="offer"]').allTextContents();
   ok(offers.length === 2 && offers.some((t) => t.includes("Testbank")), "Pool zeigt nur freigegebene Aktionen aus der Datenbank");
@@ -108,8 +118,10 @@ try {
   const after = await page.locator("#p-todo .it").count();
   ok(after === before + 1, `Neue Aktion in der Liste (${before} → ${after})`);
 
+  ok(await page.locator("#p-todo .wfold summary").count() === 1 && (await page.textContent("#p-todo")).includes("Konto eröffnen"), "Aktionen-Tab: Überschriften und aufklappbares Warten");
+  ok(await page.locator("#p-todo .grp .muted").count() === 0, "Keine leeren Kacheln");
   console.log("Eigene Aktion ohne Pool");
-  await page.click('[data-a="menu"]');
+  await page.click('#p-todo [data-a="menu"]');
   await page.click('#sheet [data-a="custom"]');
   await page.fill('#sheet [data-f="bank"]', "Meine Bank");
   await page.fill('#sheet [data-f="amount"]', "50");
@@ -168,7 +180,15 @@ try {
   await page.click('#p-acc [data-a="legal"][data-v="datenschutz"]');
   ok((await page.textContent("#sheet")).includes("Deine Rechte"), "Datenschutz-Seite öffnet");
   await page.click("#ov", { position: { x: 10, y: 10 } });
-  await page.click('#p-acc [data-a="zinstoggle"]');
+  ok(await page.locator('#p-acc [data-a="profedit"], #p-acc [data-a="zinstoggle"], #p-acc [data-a="rmphoto"]').count() === 0, "Konto-Tab ist aufgeräumt: Daten und Einstellungen stecken im Profil-Knopf");
+  await page.click('#p-acc [data-a="settings"]');
+  await page.waitForSelector('#sheet [data-a="zinstoggle"]');
+  ok(await page.locator('#sheet [data-a="profedit"]').count() === 1 && await page.locator('#sheet [data-a="export"]').count() === 1, "Profil und Einstellungen: Angaben, Backup, Einstellungen");
+  await page.waitForFunction(() => /Konto/.test(document.getElementById("pushs").textContent));
+  ok(true, "Benachrichtigungen ohne Konto: Hinweis aufs Konto");
+  await page.click('#sheet [data-a="zinstoggle"]');
+  await page.click("#ov", { position: { x: 10, y: 10 } });
+  await page.waitForSelector("#ov.hide", { state: "attached" });
   await page.click('nav [data-v="zins"]');
   ok((await page.textContent("#p-zins")).includes("Zinsbank"), "Zinsen kommen aus der Datenbank");
 
@@ -196,7 +216,7 @@ try {
   await page.reload();
   ok(await page.locator("nav button").count() >= 4, "App öffnet ohne Internet");
   await page.click('nav [data-v="todo"]');
-  await page.click('[data-a="menu"]');
+  await page.click('#p-todo [data-a="menu"]');
   await page.click('#sheet [data-a="offers"]');
   ok(await page.locator('#sheet [data-a="offer"]').count() === 2, "Pool ist offline aus dem Zwischenspeicher da");
   await ctx.setOffline(false);

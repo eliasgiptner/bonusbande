@@ -52,6 +52,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         navigateFallback: "index.html",
+        /* Push-Benachrichtigungen (Empfangen und Antippen) */
+        importScripts: ["push-sw.js"],
       },
     }),
   ],
