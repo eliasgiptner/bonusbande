@@ -1,5 +1,34 @@
 # Hinweise für Claude
 
-- Offene Punkte (Supabase einrichten, Aufräumen usw.) stehen in `docs/OFFEN.md`. Fragt der Nutzer, was noch offen ist: dort nachsehen und Erledigtes abhaken.
-- **Einführung und Wischen:** Die Einführung zeigt auf der Seite „Wischen statt Knöpfe“, dass man Aktionen in der Liste **nach rechts wischt = nächster Schritt** und **nach links = einen Schritt zurück** (bei „Konto eröffnen“: zurück in die Aktionsliste). Ändert sich das Wischen, diese Seite (`INTRO`/`swipeDemo` in `src/app.js`) mit anpassen.
-- Arbeitsweise: eigener Branch und Pull Request, der Nutzer merged selbst. Den service_role-Schlüssel nie anfragen.
+Prämio ist eine PWA für Bankprämien: Vite, Vanilla JS, Supabase (Postgres mit Row Level Security). Live unter https://komm-zur-bonusbande.vercel.app. Aufbau, Befehle und Sicherheitskonzept stehen in `README.md`: vor der ersten Änderung lesen.
+
+An dem Projekt arbeiten mehrere Personen, jeweils mit eigenem Claude. Diese Regeln gelten für alle.
+
+## Arbeitsweise
+
+- Nie direkt auf `main` pushen. Für jede Aufgabe ein eigener Branch vom aktuellen `main` (`git pull` vorher), dann ein Pull Request. Gemergt wird nur von Menschen, nie von Claude.
+- Kleine, abgegrenzte Pull Requests. `src/app.js` ist eine große Datei, an der alle arbeiten: nichts umformatieren, umsortieren oder „aufräumen“, was nicht zur Aufgabe gehört. Sonst entstehen Merge-Konflikte.
+- Vor jedem Push die Tests laufen lassen (siehe README): `npm test`, `npm run test:db` und `npm run test:e2e` (die letzten beiden brauchen ein lokales Postgres). Neue Funktionen bekommen Tests in `tests/`. Tests nie abschalten, um grün zu werden.
+- Die CI (`.github/workflows/ci.yml`) muss grün sein. Vercel baut für jeden Pull Request eine Vorschau.
+- Offene Punkte stehen in `docs/OFFEN.md`. Fragt jemand, was noch offen ist: dort nachsehen, Erledigtes streichen.
+
+## Sicherheit
+
+- Den `service_role`- bzw. Secret-Key von Supabase nie anfragen, nie ins Repo, nie in Code. Im Code steht nur der öffentliche Publishable Key (`src/lib/config.js`).
+- Zugriffsrechte entscheidet die Datenbank, nicht die App. Jede neue Tabelle bekommt Row Level Security und passende Regeln, und `supabase/test/` bekommt Fälle dafür.
+- Alles, was angezeigt wird, durch `esc()` (bzw. `safe()`, `color()`, `imgSrc()` aus `src/lib/util.js`).
+- `tests/e2e/cloud.mjs` läuft gegen die echte Datenbank und legt dort ein Konto an. Nur nach Rücksprache mit dem Projektinhaber starten. Alle anderen Tests laufen lokal.
+- Keine persönlichen Daten von Nutzern in externe Anfragen.
+
+## Datenbank
+
+- Änderungen am Schema nur als neue, fortlaufend nummerierte Datei in `supabase/migrations/` (nächste freie Nummer). Bereits vorhandene Migrationen nicht ändern: Sie sind in der echten Datenbank schon gelaufen.
+- Jede Migration muss gefahrlos mehrfach laufen können (`if not exists`, `create or replace`, `drop … if exists`).
+- Migrationen führt der Projektinhaber von Hand im Supabase SQL Editor aus. Deshalb jede neue SQL-Datei als Schritt in `docs/OFFEN.md` (und bei Bedarf `docs/EINRICHTUNG.md`) eintragen. Die App muss auch funktionieren, solange die Migration noch nicht gelaufen ist (siehe z. B. `HAS_FRISTEN` in `src/lib/community.js`).
+
+## Inhalte und Design
+
+- Texte in der App auf Deutsch, in Du-Form, kurz und klar.
+- Angaben zu Banken, Prämien, Fristen, Steuern oder Schufa nur, wenn sie sicher belegt sind (offizielle Bedingungen der Bank). Lieber „geschätzt“ kennzeichnen oder weglassen als raten.
+- Design: ruhig und flach, keine Verläufe, keine Schatten. Farben nur über die Variablen in `src/styles.css` (hell und dunkel).
+- Die Einführung zeigt auf der Seite „Wischen statt Knöpfe“, dass man Aktionen in der Liste **nach rechts wischt = nächster Schritt** und **nach links = einen Schritt zurück** (bei „Konto eröffnen“: zurück in die Aktionsliste). Ändert sich das Wischen, diese Seite (`INTRO`/`swipeDemo` in `src/app.js`) mit anpassen.
