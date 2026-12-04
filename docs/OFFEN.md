@@ -6,6 +6,8 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 
 - [ ] SQL `supabase/migrations/0004_namen_eindeutig.sql` ausführen (Namen nur einmal)
 - [ ] SQL `supabase/migrations/0005_push.sql` ausführen (Push, Datenbank)
+- [ ] SQL `supabase/migrations/0006_fristen.sql` ausführen (Fristen der Aktionen)
+- [ ] Danach SQL `supabase/daten/aktionen_fristen.sql` ausführen (Fristen der aktuellen Aktionen eintragen)
 - [ ] Database → Extensions: **pg_cron** und **pg_net** einschalten
 - [ ] Edge Function `push` veröffentlichen (Computer mit Node.js, im Repo-Ordner):
   `npx supabase login`, dann `npx supabase functions deploy push --project-ref hykncuqwyactxyailrbi --no-verify-jwt`

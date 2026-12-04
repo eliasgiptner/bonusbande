@@ -94,3 +94,33 @@ export function openBy(until, today, buffer = 2) {
   const x = iso(d);
   return x < today ? today : x;
 }
+
+/* ---------- Fristen nach jedem Schritt ----------
+   o = Fristen der Aktion aus der Aktionsliste ({condM, condUntil, payM, payDate, keepM}; leer = unbekannt),
+   opened = Tag der Kontoeröffnung, today = heute. Jede Funktion liefert {d: "JJJJ-MM-TT", est: true/false};
+   est heißt geschätzt, weil die Bedingungen dazu nichts Genaues sagen. */
+const known = (v) => v !== null && v !== undefined && v !== "";
+const day = (s) => String(s || "").slice(0, 10);
+function minusDays(s, n) { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() - n); return iso(d); }
+const notBefore = (s, today) => (s < today ? today : s);
+
+/** Bis wann die Bedingungen erfüllt sein müssen, mit 2 Tagen Puffer (Geldeingänge brauchen manchmal einen Tag länger). */
+export function condDue(o, opened, today) {
+  o = o || {};
+  if (known(o.condUntil)) return { d: notBefore(minusDays(day(o.condUntil), 2), today), est: false };
+  if (known(o.condM) && Number(o.condM) > 0) return { d: notBefore(minusDays(iso(addM(opened, Number(o.condM))), 2), today), est: false };
+  return { d: notBefore(minusDays(iso(addM(opened, 3)), 2), today), est: true };
+}
+/** Wann die Prämie ungefähr kommt. */
+export function payoutDue(o, opened, today) {
+  o = o || {};
+  if (known(o.payDate)) return { d: notBefore(day(o.payDate), today), est: false };
+  if (known(o.payM) && Number(o.payM) > 0) return { d: notBefore(iso(addM(opened, Number(o.payM))), today), est: false };
+  return { d: iso(addM(today, 2)), est: true };
+}
+/** Ab wann man kündigen kann, ohne die Prämie zu gefährden (nach erhaltener Prämie). */
+export function cancelFrom(o, opened, today) {
+  o = o || {};
+  if (known(o.keepM)) return { d: notBefore(iso(addM(opened, Number(o.keepM))), today), est: false };
+  return { d: notBefore(iso(addM(opened, 6)), today), est: true };
+}

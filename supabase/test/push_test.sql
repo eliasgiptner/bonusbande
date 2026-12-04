@@ -129,3 +129,13 @@ set role authenticated;
 select pg_temp.als('c');
 select case when public.push_public_key() = 'PUB' then 'ok: App bekommt nur den öffentlichen Schlüssel' else 'FEHLER: öffentlicher Schlüssel' end;
 reset role;
+
+-- ---------- Fristen je Aktion (0006) ----------
+set role authenticated;
+select pg_temp.als('c');
+insert into public.offers (bank, amount, cond, cond_months, payout_date, keep_months) values ('Fristbank', 50, 'x', 4, '2027-05-31', 0);
+insert into public.offers (bank, amount, cond, cond_months) values ('Unsinn', 50, 'x', 999);
+reset role;
+select case when (select keep_months from public.offers where bank = 'Fristbank') = 0 and (select status from public.offers where bank = 'Fristbank') = 'review'
+  and not exists (select 1 from public.offers where bank = 'Unsinn')
+  then 'ok: Fristen lassen sich mit melden, unsinnige Werte werden abgelehnt' else 'FEHLER: Fristen-Spalten' end;
