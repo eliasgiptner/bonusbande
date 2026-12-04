@@ -16,7 +16,11 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 ## Aufräumen
 
 - [ ] Übrig gebliebenes Test-Konto löschen: Supabase → Authentication → Users → nach `praemio-test.de` suchen
-- [ ] Deutsche-Bank-Aktion im eigenen Konto: in der App mit „Einen Schritt zurück“ zurücksetzen oder löschen (beides nimmt auch das „geschafft“ in der Community zurück)
+- [ ] Deutsche-Bank-Aktion im eigenen Konto: in der Aktionsliste nach links wischen (einen Schritt zurück) oder die Aktion löschen (beides nimmt auch das „geschafft“ in der Community zurück)
+
+## App
+
+- [ ] Einführung: zeigen, wie das Wischen in der Aktionsliste funktioniert (rechts = nächster Schritt, links = zurück)
 
 ## Empfohlen, falls noch nicht erledigt (`docs/EINRICHTUNG.md`, Abschnitt 5 und 6)
 

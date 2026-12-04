@@ -27,6 +27,16 @@ const errors = [];
 let failed = false;
 function ok(cond, msg) { console.log((cond ? "  ✓ " : "  ✗ ") + msg); if (!cond) failed = true; }
 
+/* In der Aktionsliste wischen: dir 1 = nach rechts (weiter), -1 = nach links (zurück) */
+async function swipe(page, text, dir) {
+  const b = await page.locator("#p-todo .swr", { hasText: text }).boundingBox();
+  const x0 = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x0, y); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + dir * i * 18, y);
+  await page.mouse.up(); await page.waitForTimeout(500);
+}
+async function stageOf(page, bank) { return page.evaluate((b) => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === b).stage, bank); }
+
 const browser = await chromium.launch();
 try {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
@@ -135,17 +145,25 @@ try {
   await page.click('nav [data-v="todo"]');
   ok(await page.locator("#p-todo .it", { hasText: "Meine Bank" }).count() === 1, "Eigene Aktion eingetragen");
   await page.locator("#p-todo .it", { hasText: "Meine Bank" }).click();
-  await page.waitForSelector('#sheet [data-a="adv"]');
-  ok(await page.locator('#sheet [data-a="undo"]').count() === 0, "Im ersten Schritt gibt es kein Zurück");
-  await page.click('#sheet [data-a="adv"]');
-  await page.waitForSelector('#sheet [data-a="undo"]');
-  await page.click('#sheet [data-a="undo"]');
-  ok((await page.textContent('#sheet [data-a="undo"]')).includes("Sicher"), "Schritt zurück fragt nach");
-  await page.click('#sheet [data-a="undo"]');
-  await page.waitForFunction(() => !document.querySelector('#sheet [data-a="undo"]'));
-  ok(JSON.parse(await page.evaluate(() => localStorage.getItem("praemien-planer-v2"))).items.find((a) => a.bank === "Meine Bank").stage === 0, "Einen Schritt zurück: wieder bei „Konto eröffnen“");
+  await page.waitForSelector("#sheet .note");
+  ok(await page.locator('#sheet [data-a="adv"], #sheet [data-a="undo"]').count() === 0 && (await page.textContent("#sheet")).includes("nach rechts wischen"), "Im Fenster keine Weiter-/Zurück-Knöpfe, sondern Hinweis aufs Wischen");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
+  await swipe(page, "Meine Bank", -1);
+  ok(await stageOf(page, "Meine Bank") === 0, "Im ersten Schritt geht nach links nichts zurück");
+  ok(await page.locator("#ov.hide").count() === 1, "Wischen öffnet kein Fenster");
+  await swipe(page, "Meine Bank", 1);
+  ok(await stageOf(page, "Meine Bank") === 1, "Nach rechts wischen: nächster Schritt");
+  ok((await page.textContent("#toast")).includes("Konto eröffnet"), "Meldung mit Rückgängig");
+  await page.click("#toast .tact");
+  ok(await stageOf(page, "Meine Bank") === 0, "Rückgängig nimmt den Schritt zurück");
+  await swipe(page, "Meine Bank", 1);
+  await swipe(page, "Meine Bank", -1);
+  ok(await stageOf(page, "Meine Bank") === 0, "Nach links wischen: einen Schritt zurück");
+  const b0 = await page.locator("#p-todo .swr", { hasText: "Meine Bank" }).boundingBox();
+  await page.mouse.move(b0.x + b0.width / 2, b0.y + b0.height / 2); await page.mouse.down();
+  await page.mouse.move(b0.x + b0.width / 2 + 30, b0.y + b0.height / 2, { steps: 3 }); await page.mouse.up(); await page.waitForTimeout(400);
+  ok(await stageOf(page, "Meine Bank") === 0 && await page.locator("#ov.hide").count() === 1, "Kurzes Ziehen ändert nichts");
 
   console.log("Speichern und Neuladen");
   await page.reload();
