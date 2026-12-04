@@ -154,7 +154,10 @@ function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?d
 if(a.stage===4){var f=freeAt(a);sub=f?'Wieder Neukunde ab '+fmt(f):'Kündigungsdatum fehlt';}
 var h='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s">'+sub+'</div></div><div class="rt"><span class="amt">'+eur(a.amount)+'</span>'+(dt&&a.stage<2?'<span class="due '+dueCls(d0)+'" style="font-size:12px">'+dueTxt(d0)+'</span>':'')+'</div>';
 if(a.stage===1&&a.sn)h+='<div class="pg"><div class="pgb"><i style="width:'+Math.min(100,sd/a.sn*100)+'%'+(sd>=a.sn?';background:var(--ok)':'')+'"></i></div><span>'+sd+'/'+a.sn+' '+esc(a.su||'')+'</span></div>';
-return h+'</button>';}
+h+='</button>';
+/* Wischen: nach rechts = nächster Schritt, nach links = einen Schritt zurück */
+var nx=a.stage<4?STAGES[a.stage].b:"",bk=a.stage>0?STAGES[a.stage-1].b:"";
+return'<div class="swr" data-id="'+a.id+'"><div class="swb"><span class="swl">'+(nx?ic("check",18,2.2)+esc(nx):'')+'</span><span class="swrt">'+(bk?'Zurück: „'+esc(bk)+'“ aufheben'+ic("reset",18,2):'')+'</span></div>'+h+'</div>';}
 /* Leere Abschnitte zeigen nur die Überschrift */
 function group(list){return list.length?'<div class="grp">'+list.map(itemRow).join("")+'</div>':'';}
 function renderTodo(){var by=function(n){return S.items.filter(function(a){return a.stage===n;});};
@@ -628,8 +631,8 @@ var olk=a.stage===0&&!r&&a.poolId&&offer(a.poolId)?safe(offer(a.poolId).link):""
 if(olk)h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">Offizielle Seite der Bank</div><div class="s" style="margin:2px 0 12px">Führt zu <b>'+esc(host(olk))+'</b>.</div><a class="btn" style="display:block;background:var(--glass)" href="'+esc(olk)+'" target="_blank" rel="noopener noreferrer">Zur Bank</a></div>';
 if(a.stage===0&&r){var lk=safe(r.code);h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">'+(lk?'Werbelink':'Werbecode')+' von '+esc(r.name)+'</div><div class="cv"'+(lk?' style="font-size:14px;font-weight:500"':'')+'>'+esc(r.code)+'</div><div class="row" style="gap:8px">'+(lk?'<a class="btn" style="display:block;background:var(--glass)" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Öffnen</a>':'')+'<button class="btn" style="background:var(--glass)" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';}
 if(a.stage===1&&a.sn)h+='<div class="pg" style="margin:14px 0 0"><div class="pgb"><i style="width:'+Math.min(100,sd/a.sn*100)+'%'+(sd>=a.sn?';background:var(--ok)':'')+'"></i></div><span>'+sd+'/'+a.sn+' '+esc(a.su||'')+'</span>'+(sd<a.sn?'<button class="stp" data-a="step" data-v="'+a.id+'" aria-label="Einen Schritt abhaken">'+ic("plus",14,2.4)+'</button>':'')+'</div>';
-if(a.stage<4)h+='<div class="btns" style="margin-top:16px"><button class="btn pri" data-a="adv" data-v="'+a.id+'">'+ic("check",18,2.2).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:6px"')+st.b+'</button></div>';
-if(a.stage>0)h+='<div style="text-align:center;margin-top:12px"><button class="inl" style="color:var(--mu);font-weight:500;font-size:14px" data-a="undo" data-v="'+a.id+'" data-confirm="1">'+ic("reset",15).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:5px"')+'<span data-lbl>Einen Schritt zurück: „'+STAGES[a.stage-1].b+'“ aufheben</span></button></div>';
+if(a.stage<4&&FROMDECK)h+='<div class="btns" style="margin-top:16px"><button class="btn pri" data-a="adv" data-v="'+a.id+'">'+ic("check",18,2.2).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:6px"')+st.b+'</button></div>';
+if(!FROMDECK&&(a.stage<4||a.stage>0))h+='<p class="note" style="text-align:center;margin:14px 0 0">'+(a.stage<4?'In der Liste nach rechts wischen: „'+st.b+'“.':'')+(a.stage>0?' Nach links: einen Schritt zurück.':'')+'</p>';
 var links=[];
 if(a.stage===0&&a.poolId&&offer(a.poolId)&&currentUser())links.push(['pickfor',r?'Werbende Person ändern':'Werbende Person wählen']);
 if(a.stage===1&&(needsMoney(a)||a.buddy))links.push(['bpanel',a.buddy?'Geld-Partner: '+esc(a.buddy.name||"?")+' · '+BST[a.buddy.st]:'Geld-Partner finden']);
@@ -694,6 +697,14 @@ var tot=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){ret
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+esc(a.bank)+' hat dir '+eur(a.amount)+' gebracht. Insgesamt hast du mit Prämio schon '+eur(tot)+' gesammelt.'+(a.poolId&&currentUser()?' Das bringt dir 3 Punkte im Ranking.':'')+'</p></div>';
 if(a.poolId&&offer(a.poolId)&&currentUser()&&!C.myRefs[a.poolId])h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
 h+='<div class="btns"><button class="btn" data-a="close">Fertig</button></div>';sheet(h);}
+/* Einen Schritt zurück. Nimmt „Prämie erhalten“ zurück, zählt die Aktion nicht mehr als geschafft. */
+function stepBack(id){var a=itemById(id);if(!a||a.stage<1)return false;var was=a.stage;a.stage--;if(was===3){delete a.recv;unDone(a);}save();render();return true;}
+/* Gewischt: Schritt ausführen und mit „Rückgängig“ bestätigen */
+function swipeDo(id,fwd){var a=itemById(id);if(!a)return;var was=a.stage;
+if(fwd){if(was>=4)return;A.adv(id);if(was===2||was===3)return;/* Prämie: eigenes Fenster; Erledigt: eigene Meldung */
+toastAct(a.bank+": „"+STAGES[was].b+"“",function(){stepBack(id);});}
+else{if(!stepBack(id))return;toastAct(a.bank+": zurück auf „"+STAGES[a.stage].t+"“",function(){A.adv(id);});}}
+function toastAct(m,fn){var d=document.getElementById("toast");d.textContent=m+" ";var b=document.createElement("button");b.textContent="Rückgängig";b.className="tact";b.onclick=function(){d.classList.add("hide");fn();};d.appendChild(b);d.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){d.classList.add("hide");},4500);}
 /* Prämie doch nicht erhalten (Schritt zurück oder Aktion gelöscht): „geschafft“ in der Community zurücknehmen,
    außer eine andere eigene Aktion derselben Bank ist noch geschafft */
 function unDone(a){a.doneSent=false;if(!a.poolId||!currentUser())return;
@@ -712,8 +723,7 @@ adv:function(v){var got=null,fin=null;S.items.forEach(function(a){if(a.id===v&&a
 if(got){markDone(got);return;}if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 step:function(v){S.items.forEach(function(a){if(a.id===v&&a.sn){a.sd=Math.min(a.sn,(a.sd||0)+1);if(a.sd>=a.sn)toast("Alle Bedingungen erfüllt. Tippe auf „Bedingungen erfüllt“.");}});save();render();if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 del:function(v){var a=S.items.filter(function(x){return x.id===v;})[0];S.items=S.items.filter(function(x){return x.id!==v;});if(a&&a.stage>=3)unDone(a);save();closeSheet();},
-undo:function(v){var a=S.items.filter(function(x){return x.id===v;})[0];if(!a||a.stage<1)return;var was=a.stage;a.stage--;
-if(was===3){delete a.recv;unDone(a);}save();render();KEEP=true;openForm(v);toast("Zurückgesetzt auf „"+STAGES[a.stage].t+"“.");},
+
 cm:function(v){calM.setMonth(calM.getMonth()+Number(v));renderCal();},
 day:function(v){selDay=v;renderCal();},
 approve:function(v){adminDo(function(){return CM.setOfferStatus(v,"ok");},"Freigegeben. Die Aktion steht jetzt im Pool.");},
@@ -816,6 +826,18 @@ export:function(){S.exportedAt=Date.now();save();downloadJSON("praemio-backup-"+
 rmphoto:function(){S.profile.photo="";save();closeSheet();toast("Profilbild entfernt.");},
 settings:function(){openSettings();},photomenu:function(){openPhoto();}
 };
+/* Wischen in der Aktionsliste (Finger und Maus) */
+var SW=null,SWCLICK=false;
+document.addEventListener("pointerdown",function(e){var r=e.target.closest&&e.target.closest(".swr");if(!r||e.button>0||e.target.closest(".swb"))return;SW={r:r,it:r.querySelector(".it"),x:e.clientX,y:e.clientY,dx:0,on:false,id:r.dataset.id,p:e.pointerId};});
+document.addEventListener("pointermove",function(e){if(!SW||e.pointerId!==SW.p)return;var dx=e.clientX-SW.x,dy=e.clientY-SW.y;
+if(!SW.on){if(Math.abs(dy)>10&&Math.abs(dy)>=Math.abs(dx)){SW=null;return;}if(Math.abs(dx)<10)return;SW.on=true;SW.r.classList.add("drag");try{SW.r.setPointerCapture(e.pointerId);}catch(x){}}
+var a=itemById(SW.id),can=a&&(dx>0?a.stage<4:a.stage>0);if(!can)dx*=.25;
+SW.dx=dx;SW.it.style.transform="translateX("+dx+"px)";SW.r.classList.toggle("fwd",dx>0);SW.r.classList.toggle("arm",!!can&&Math.abs(dx)>Math.min(120,SW.r.offsetWidth*.3));});
+function swEnd(){var s=SW;SW=null;if(!s||!s.on)return;SWCLICK=true;setTimeout(function(){SWCLICK=false;},350);s.r.classList.remove("drag");
+if(s.r.classList.contains("arm")){s.it.style.transform="translateX("+(s.dx>0?"100%":"-100%")+")";setTimeout(function(){swipeDo(s.id,s.dx>0);},180);}
+else s.it.style.transform="";}
+document.addEventListener("pointerup",swEnd);document.addEventListener("pointercancel",function(){if(SW&&SW.on){SW.dx=0;SW.r.classList.remove("arm");}swEnd();});
+document.addEventListener("click",function(e){if(SWCLICK){SWCLICK=false;e.stopPropagation();e.preventDefault();}},true);
 document.addEventListener("click",function(e){
 var t=e.target.closest("[data-a]");
 if(!t){if(e.target.id==="ov")closeSheet();return;}

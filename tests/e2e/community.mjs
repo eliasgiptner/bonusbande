@@ -69,6 +69,16 @@ async function closeSheet(p) { await p.evaluate(() => { const o = document.getEl
 async function openTab(p, t) { await closeSheet(p); await p.click(`nav [data-v="${t}"]`); }
 async function syncNow(p) { await p.reload(); await p.waitForSelector("nav button"); await p.waitForTimeout(800); }
 
+/* In der Aktionsliste wischen: dir 1 = nach rechts (weiter), -1 = nach links (zurück) */
+async function swipe(page, text, dir) {
+  const b = await page.locator("#p-todo .swr", { hasText: text }).boundingBox();
+  const x0 = b.x + b.width / 2, y = b.y + b.height / 2;
+  await page.mouse.move(x0, y); await page.mouse.down();
+  for (let i = 1; i <= 10; i++) await page.mouse.move(x0 + dir * i * 18, y);
+  await page.mouse.up(); await page.waitForTimeout(500);
+}
+async function stageOf(page, bank) { return page.evaluate((b) => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === b).stage, bank); }
+
 try {
   console.log("Zwei Konten");
   const A = await person("Anna", "Admin", "anna@test.de");
@@ -174,9 +184,11 @@ try {
   await A.page.click('#sheet [data-a="editdata"]');
   ok(await A.page.locator("#sheet #lockd").count() === 1 && await A.page.locator('#sheet [data-f="bank"], #sheet [data-f="amount"], #sheet [data-f="cond"]').count() === 0, "Pool-Aktion: Bank, Prämie und Bedingung sind nicht änderbar");
   ok(await A.page.locator('#sheet [data-f="sd"]').count() === 1, "Eigener Fortschritt bleibt änderbar");
-  await A.page.click('#sheet .back[data-a="edit"]');
-  await A.page.waitForSelector('#sheet [data-a="adv"]');
-  for (let i = 0; i < 3; i++) { await A.page.click('#sheet [data-a="adv"]'); await A.page.waitForTimeout(250); }
+  await closeSheet(A.page);
+  await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await swipe(A.page, "Testbank", 1); await swipe(A.page, "Testbank", 1);
+  await A.page.click("#p-todo .wfold summary"); // „Auf Prämie warten“ steht unter „Warten“
+  await swipe(A.page, "Testbank", 1);
   await A.page.waitForSelector("#sheet #myref");
   ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
   await A.page.fill("#myref", "https://example.com/werben/anna");
@@ -185,15 +197,15 @@ try {
   ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
   /* Doch nicht bekommen: Schritt zurück nimmt „geschafft“ zurück, erneut abhaken trägt es wieder ein */
   await closeSheet(A.page);
-  await A.page.click("#p-todo .wfold summary"); // erledigte Aktion steht unter „Warten“
-  await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
-  await A.page.click('#sheet [data-a="undo"]'); await A.page.click('#sheet [data-a="undo"]');
+  await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await swipe(A.page, "Testbank", -1);
   ok(await toastHas(A.page, "Warten auf Prämie"), "Schritt zurück auf „Warten auf Prämie“");
   let gone = false;
   for (let i = 0; i < 40 && !gone; i++) { gone = (await fake.sql("select 1 from public.completions")).rows.length === 0; if (!gone) await new Promise((r) => setTimeout(r, 100)); }
   ok(gone, "Abschluss ist aus der Datenbank wieder raus");
-  await A.page.click('#sheet [data-a="adv"]');
-  ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Erneut abgehakt: Abschluss wieder da");
+  await A.page.waitForTimeout(100);
+  await swipe(A.page, "Testbank", 1);
+  ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Wieder nach rechts gewischt: Abschluss wieder da");
 
   console.log("Werbelink nutzen");
   await syncNow(B.page);
