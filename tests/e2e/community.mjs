@@ -183,6 +183,17 @@ try {
   await A.page.click('#sheet [data-a="addref"]');
   ok(await toastHas(A.page, "Werbelink ist jetzt"), "Anna teilt ihren Werbelink");
   ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
+  /* Doch nicht bekommen: Schritt zurück nimmt „geschafft“ zurück, erneut abhaken trägt es wieder ein */
+  await closeSheet(A.page);
+  await A.page.click("#p-todo .wfold summary"); // erledigte Aktion steht unter „Warten“
+  await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
+  await A.page.click('#sheet [data-a="undo"]'); await A.page.click('#sheet [data-a="undo"]');
+  ok(await toastHas(A.page, "Warten auf Prämie"), "Schritt zurück auf „Warten auf Prämie“");
+  let gone = false;
+  for (let i = 0; i < 40 && !gone; i++) { gone = (await fake.sql("select 1 from public.completions")).rows.length === 0; if (!gone) await new Promise((r) => setTimeout(r, 100)); }
+  ok(gone, "Abschluss ist aus der Datenbank wieder raus");
+  await A.page.click('#sheet [data-a="adv"]');
+  ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Erneut abgehakt: Abschluss wieder da");
 
   console.log("Werbelink nutzen");
   await syncNow(B.page);

@@ -176,6 +176,14 @@ export async function markCompleted(offerId) {
   /* Wer mich geworben hat, bekommt den Erfolg angerechnet */
   await sb.from("ref_uses").update({ status: "done" }).eq("user_id", currentUser().id).eq("offer_id", offerId);
 }
+/** „Geschafft“ zurücknehmen (Schritt zurück oder Aktion gelöscht). Ein Werbelink zählt dann auch nicht mehr als Erfolg. */
+export async function unmarkCompleted(offerId) {
+  if (!currentUser()) return;
+  const uid = currentUser().id;
+  check(await sb.from("completions").delete().eq("user_id", uid).eq("offer_id", offerId));
+  await sb.from("ref_uses").update({ status: "started" }).eq("user_id", uid).eq("offer_id", offerId);
+  delete C.done[offerId]; writeCache();
+}
 /** Wer von meinen Freunden (oder ich) hat diese Aktion geschafft? */
 export async function helpers(offerId) {
   const rows = check(await sb.from("completions").select("user_id").eq("offer_id", offerId).limit(200));

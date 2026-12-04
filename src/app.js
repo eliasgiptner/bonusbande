@@ -7,7 +7,7 @@ import { readJSON, writeJSON, keepBackup, validState, downloadJSON } from "./lib
 import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
-import { IMPRESSUM, DATENSCHUTZ } from "./lib/legal.js";
+import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
 var C=CM.C;
 
 /* Spruch beim Start */
@@ -629,6 +629,7 @@ if(olk)h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;pa
 if(a.stage===0&&r){var lk=safe(r.code);h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">'+(lk?'Werbelink':'Werbecode')+' von '+esc(r.name)+'</div><div class="cv"'+(lk?' style="font-size:14px;font-weight:500"':'')+'>'+esc(r.code)+'</div><div class="row" style="gap:8px">'+(lk?'<a class="btn" style="display:block;background:var(--glass)" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Öffnen</a>':'')+'<button class="btn" style="background:var(--glass)" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';}
 if(a.stage===1&&a.sn)h+='<div class="pg" style="margin:14px 0 0"><div class="pgb"><i style="width:'+Math.min(100,sd/a.sn*100)+'%'+(sd>=a.sn?';background:var(--ok)':'')+'"></i></div><span>'+sd+'/'+a.sn+' '+esc(a.su||'')+'</span>'+(sd<a.sn?'<button class="stp" data-a="step" data-v="'+a.id+'" aria-label="Einen Schritt abhaken">'+ic("plus",14,2.4)+'</button>':'')+'</div>';
 if(a.stage<4)h+='<div class="btns" style="margin-top:16px"><button class="btn pri" data-a="adv" data-v="'+a.id+'">'+ic("check",18,2.2).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:6px"')+st.b+'</button></div>';
+if(a.stage>0)h+='<div style="text-align:center;margin-top:12px"><button class="inl" style="color:var(--mu);font-weight:500;font-size:14px" data-a="undo" data-v="'+a.id+'" data-confirm="1">'+ic("reset",15).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:5px"')+'<span data-lbl>Einen Schritt zurück: „'+STAGES[a.stage-1].b+'“ aufheben</span></button></div>';
 var links=[];
 if(a.stage===0&&a.poolId&&offer(a.poolId)&&currentUser())links.push(['pickfor',r?'Werbende Person ändern':'Werbende Person wählen']);
 if(a.stage===1&&(needsMoney(a)||a.buddy))links.push(['bpanel',a.buddy?'Geld-Partner: '+esc(a.buddy.name||"?")+' · '+BST[a.buddy.st]:'Geld-Partner finden']);
@@ -693,6 +694,11 @@ var tot=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){ret
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+esc(a.bank)+' hat dir '+eur(a.amount)+' gebracht. Insgesamt hast du mit Prämio schon '+eur(tot)+' gesammelt.'+(a.poolId&&currentUser()?' Das bringt dir 3 Punkte im Ranking.':'')+'</p></div>';
 if(a.poolId&&offer(a.poolId)&&currentUser()&&!C.myRefs[a.poolId])h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
 h+='<div class="btns"><button class="btn" data-a="close">Fertig</button></div>';sheet(h);}
+/* Prämie doch nicht erhalten (Schritt zurück oder Aktion gelöscht): „geschafft“ in der Community zurücknehmen,
+   außer eine andere eigene Aktion derselben Bank ist noch geschafft */
+function unDone(a){a.doneSent=false;if(!a.poolId||!currentUser())return;
+if(S.items.some(function(x){return x!==a&&x.poolId===a.poolId&&x.stage>=3;}))return;
+CM.unmarkCompleted(a.poolId).catch(function(e){console.warn(e);});}
 /* Was offline oder vor dem Login geschafft wurde, nachmelden */
 function catchUpDone(){if(!currentUser())return;S.items.forEach(function(a){if(a.stage>=3&&a.poolId&&offer(a.poolId)&&!C.done[a.poolId])CM.markCompleted(a.poolId).catch(function(e){console.warn(e);});});}
 
@@ -705,7 +711,9 @@ choose:function(v){openPick(v,null);},
 adv:function(v){var got=null,fin=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}a.stage++;if(a.stage===4)fin=a;}});save();render();
 if(got){markDone(got);return;}if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 step:function(v){S.items.forEach(function(a){if(a.id===v&&a.sn){a.sd=Math.min(a.sn,(a.sd||0)+1);if(a.sd>=a.sn)toast("Alle Bedingungen erfüllt. Tippe auf „Bedingungen erfüllt“.");}});save();render();if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
-del:function(v){S.items=S.items.filter(function(a){return a.id!==v;});save();closeSheet();},
+del:function(v){var a=S.items.filter(function(x){return x.id===v;})[0];S.items=S.items.filter(function(x){return x.id!==v;});if(a&&a.stage>=3)unDone(a);save();closeSheet();},
+undo:function(v){var a=S.items.filter(function(x){return x.id===v;})[0];if(!a||a.stage<1)return;var was=a.stage;a.stage--;
+if(was===3){delete a.recv;unDone(a);}save();render();KEEP=true;openForm(v);toast("Zurückgesetzt auf „"+STAGES[a.stage].t+"“.");},
 cm:function(v){calM.setMonth(calM.getMonth()+Number(v));renderCal();},
 day:function(v){selDay=v;renderCal();},
 approve:function(v){adminDo(function(){return CM.setOfferStatus(v,"ok");},"Freigegeben. Die Aktion steht jetzt im Pool.");},
@@ -758,7 +766,7 @@ dmove:function(v){var dk=document.getElementById("deck");if(!dk)return;var i=Mat
 bpanel:function(v){openPanel(v,"b");},
 mypanel:function(v){openPanel(v,"m");},
 editdata:function(v){openEdit(v);},
-forgot:function(){openForgot();},
+forgot:function(){openForgot();},authhelp:function(){openAuthHelp();},
 dofgt:function(){doForgot();},
 newpw:function(){openNewPw(false);},
 donewpw:function(){doNewPw();},
@@ -831,10 +839,18 @@ if(u)return top+'<p class="'+(ob?'obp':'note')+'">Angemeldet als <b style="color
 var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Später finden dich darüber auch deine Freunde.</p>';
 h+='<div class="seg"><button data-a="authm" data-v="up" class="'+(up?'on':'')+'">Neu hier</button><button data-a="authm" data-v="in" class="'+(up?'':'on')+'">Ich habe ein Konto</button></div>';
 h+='<label for="aem">E-Mail</label><input id="aem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(AUTHE)+'"><label for="apw">Passwort</label><input id="apw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"'+(up?' placeholder="mindestens 8 Zeichen"':'')+'>';
+h+='<div style="text-align:right;margin-top:8px"><button class="inl" style="font-weight:500;font-size:14px" data-a="forgot">Passwort vergessen?</button></div>';
 h+='<p class="note" id="aerr" style="color:var(--no)" role="alert"></p>'+(ob?'<div class="obsp"></div>':'')+'<div class="btns"><button class="btn pri" id="abtn" data-a="auth" data-v="'+ctx+'">'+(up?'Konto erstellen':'Anmelden')+'</button></div>';
-if(!up)h+='<div style="text-align:center;margin-top:14px"><button class="inl" style="font-weight:500" data-a="forgot">Passwort vergessen?</button></div>';
 if(ob)h+='<div style="text-align:center;margin-top:14px"><button class="inl" style="color:var(--mu);font-weight:500" data-a="obnext">Erst mal ohne Konto ausprobieren</button></div>';
+h+='<div style="text-align:center;margin-top:'+(ob?'10':'18')+'px"><button class="inl" style="color:var(--mu);font-weight:500;font-size:14px" data-a="authhelp">'+ic("help",15).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:5px"')+'Probleme beim Anmelden? Schreib uns</button></div>';
 return h;}
+/* Hilfe vor dem Anmelden: ohne Konto geht der Chat mit dem Team nicht, deshalb per E-Mail */
+function openAuthHelp(){var em=(document.getElementById("aem")||{}).value||AUTHE;
+var mail="mailto:"+OWNER.email+"?subject="+encodeURIComponent("Prämio: Hilfe bei der Anmeldung")+"&body="+encodeURIComponent("Hallo Prämio-Team,\n\nmein Problem:\n\n"+(em?"(Meine E-Mail bei Prämio: "+em+")\n":""));
+sheet(H("Hilfe bei der Anmeldung")+'<p class="note" style="margin-top:-8px">Kein Zugang, keine E-Mail bekommen oder etwas klappt nicht? Schreib uns, wir helfen dir.</p>'+
+'<div class="grp"><button class="it" data-a="forgot"><span class="ico">'+ic("lock")+'</span><div class="m"><div class="t">Passwort vergessen</div><div class="s">Link zum Zurücksetzen per E-Mail</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
+'<a class="it" href="'+esc(mail)+'"><span class="ico ac">'+ic("mail")+'</span><div class="m"><div class="t">E-Mail ans Prämio-Team</div><div class="s">'+esc(OWNER.email)+'</div></div><span class="chev">'+ic("chev",18)+'</span></a></div>'+
+'<p class="note">Schreib nie dein Passwort in eine Nachricht. Wir fragen nie danach.</p>');}
 function openForgot(){var em=(document.getElementById("aem")||{}).value||AUTHE;
 sheet(H("Passwort vergessen")+'<p class="note" style="margin-top:-8px">Wir schicken dir eine E-Mail mit einem Link. Darüber legst du ein neues Passwort fest.</p><label for="fem">E-Mail</label><input id="fem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(em)+'"><p class="note" id="ferr" style="color:var(--no)" role="alert"></p><div class="btns"><button class="btn" data-a="login">Zurück</button><button class="btn pri" id="fbtn" data-a="dofgt">Link schicken</button></div>');}
 function openNewPw(recovery){sheet(H(recovery?"Neues Passwort festlegen":"Passwort ändern")+(recovery?'<p class="note" style="margin-top:-8px">Du bist über den Link aus der E-Mail angemeldet. Leg jetzt ein neues Passwort fest.</p>':'')+'<label for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><p class="note" id="nerr" style="color:var(--no)" role="alert"></p><div class="btns">'+(recovery?'':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" id="nbtn" data-a="donewpw">Speichern</button></div>');}
