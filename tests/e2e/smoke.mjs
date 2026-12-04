@@ -59,11 +59,20 @@ try {
   await page.click('[data-a="obnext"]');
   await page.waitForSelector("#ob:not(.hide) .obh");
   ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Ohne Konto weiter: Einführung beginnt mit Willkommen");
+  ok((await page.textContent(".innote")).includes("Bitte lies jede Seite"), "Erste Seite: Hinweis, alles zu lesen");
   await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 3, "Zweite Seite erklärt die drei Schritte");
   await page.click('[data-a="introback"]');
   ok((await page.textContent(".obh")).includes("Willkommen"), "Zurück blättert zur ersten Seite");
-  for (let i = 0; i < 5; i++) await page.click('[data-a="intronext"]');
+  await page.click('[data-a="intronext"]');
+  await page.click('[data-a="intronext"]');
+  {
+    const t = await page.textContent("#ob .inbody");
+    ok(t.includes("Wischen statt Knöpfe") && await page.locator("#ob .idm").count() === 2
+      && t.includes("Nach rechts wischen = nächster Schritt") && t.includes("Nach links wischen = einen Schritt zurück")
+      && t.includes("zurück in die Aktionsliste") && t.includes("Rückgängig"), "Dritte Seite zeigt das Wischen: rechts weiter, links zurück, ganz oben zurück in die Aktionsliste");
+  }
+  for (let i = 0; i < 4; i++) await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("Bevor du startest") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
   ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
   await page.click('[data-a="intronext"]');
@@ -200,7 +209,7 @@ try {
   await page.click('#p-acc [data-a="intro"]');
   await page.waitForSelector("#intro .obh");
   ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
-  for (let i = 0; i < 5; i++) await page.click('#intro [data-a="intronext"]');
+  for (let i = 0; i < 6; i++) await page.click('#intro [data-a="intronext"]');
   await page.click('#intro [data-a="faq"]');
   await page.waitForSelector("#sheet details.fq");
   ok(true, "Letzte Einführungsseite verlinkt die Häufigen Fragen");

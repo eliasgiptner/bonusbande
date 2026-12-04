@@ -610,8 +610,9 @@ var y=el.scrollTop;el.innerHTML=h+'</div>';el.scrollTop=same0?y:0;if(OB===5&&!sa
    später jederzeit unter Konto → Mehr → „So funktioniert Prämio“. */
 var IN=0,INMODE="";
 var INTRO=[
-{i:"trophy",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft 100 bis 250 € dafür, dass sie ein Konto eröffnen. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen."},
+{i:"trophy",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft 100 bis 250 € dafür, dass sie ein Konto eröffnen. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen.",note:"<b>Bitte lies jede Seite in Ruhe durch.</b> Hier steht, wie die App funktioniert und wie du keine Prämie verlierst. Es dauert nur zwei Minuten."},
 {i:"todo",h:"So läuft eine Aktion",p:"Jede Aktion hat drei Schritte. Die App zeigt dir immer, was als Nächstes dran ist.",l:["Konto eröffnen","Bedingungen erfüllen, z. B. Gehaltseingang oder ein paar Kartenzahlungen","Abwarten: Erst kommt die Prämie, dann darfst du das Konto wieder kündigen"]},
+{i:"todo",h:"Wischen statt Knöpfe",p:"In der Liste unter <b>Aktionen</b> schiebst du eine Aktion mit dem Finger zur Seite.",x:"swipe"},
 {i:"cal",h:"Keine Frist mehr verpassen",p:"Im Kalender siehst du alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
 {i:"com",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Wer eine Prämie geschafft hat, teilt seinen Werbelink, und oft bekommt ihr beide etwas extra. Im Hilfe-Chat fragt ihr euch gegenseitig, im Ranking seht ihr, wer diesen Monat vorne liegt."},
 {i:"shield",h:"Steuern und Schufa",l:["Prämien unter 256 € im Jahr sind <u>immer steuerfrei</u>. Darüber zahlst du nur Steuern, wenn dein Einkommen über dem Grundfreibetrag liegt. Prämio behält die Grenze im Blick.","Für ein neues Konto fragt die Bank meist bei der Schufa an. Das ist <u>kein negativer Eintrag</u>. Der Score sinkt etwas, nach 12 Monaten sind die Punkte wieder da."]},
@@ -621,11 +622,19 @@ function renderIntro(){var el=introEl(),S0=INTRO[IN],last=IN===INTRO.length-1;
 var h='<div class="obin intro"><div class="intop">'+(IN>0?'<button class="lnk" data-a="introback">'+ic("back",18)+' Zurück</button>':'<span></span>')+(last?'<span></span>':'<button class="lnk" data-a="introskip">Überspringen</button>')+'</div>';
 h+='<div class="inbody"><div class="obsp"></div><div class="inico">'+ic(S0.i,44,1.6)+'</div><div class="obh" style="text-align:center">'+S0.h+'</div>';
 if(S0.p)h+='<p class="obp" style="text-align:center">'+S0.p+'</p>';
+if(S0.note)h+='<div class="innote">'+ic("alert",20,2)+'<span>'+S0.note+'</span></div>';
+if(S0.x==="swipe")h+=swipeDemo(true)+swipeDemo(false)+'<p class="obp" style="text-align:center;margin-top:14px">Ganz oben bei <b>„Konto eröffnen“</b> nach links: Die Aktion geht <b>zurück in die Aktionsliste</b>. Aus Versehen gewischt? Unten auf <b>„Rückgängig“</b> tippen.</p>';
 if(S0.l)h+='<ol class="inl'+(S0.p?'':' bul')+'">'+S0.l.map(function(t){return'<li><span>'+t+'</span></li>';}).join("")+'</ol>';
 if(S0.more)h+='<button class="lnk2 inmore" data-a="faq">Mehr erfahren: Häufige Fragen '+ic("chev",14)+'</button>';
 h+='<div class="obsp"></div></div><div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k===IN?' class="on"':'')+'></i>';}).join("")+'</div>';
 h+='<div class="btns"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
 el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b)b.scrollTop=0;}
+/* Beispiel für die Einführung: eine Aktion, die nach rechts (weiter) oder links (zurück) geschoben wird */
+function swipeDemo(fwd){var a=fwd?"Konto eröffnen":"Bedingungen erfüllen",b=fwd?"Bedingungen erfüllen":"Konto eröffnen";
+return'<div class="idm'+(fwd?' fwd':'')+'" aria-hidden="true"><div class="idl">'+(fwd?'Nach rechts wischen = nächster Schritt':'Nach links wischen = einen Schritt zurück')+'</div>'+
+'<div class="idr"><div class="idb">'+(fwd?'<span>'+ic("check",18,2.2)+'Konto eröffnet</span>':'<span></span><span>Zurück'+ic("reset",18,2)+'</span>')+'</div>'+
+'<div class="it idc">'+mono("Beispielbank","#1d64d8",38)+'<div class="m"><div class="t">Beispielbank</div><div class="s">'+a+'</div></div><div class="rt"><span class="amt">'+eur(100)+'</span></div></div></div>'+
+'<div class="idv"><span>'+a+'</span>'+ic("chev",16,2.2)+'<span><b>'+b+'</b></span></div></div>';}
 function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
 function endIntro(){if(INMODE==="first"){INMODE="";OB=1;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
 function introGo(d){var n=IN+d;if(n<0)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
