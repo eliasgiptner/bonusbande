@@ -150,8 +150,24 @@ try {
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
   await swipe(page, "Meine Bank", -1);
-  ok(await stageOf(page, "Meine Bank") === 0, "Im ersten Schritt geht nach links nichts zurück");
+  ok(await page.locator("#p-todo .swr", { hasText: "Meine Bank" }).count() === 0 && (await page.textContent("#toast")).includes("entfernt"), "Bei „Konto eröffnen“ nach links: eigene Aktion wird entfernt");
   ok(await page.locator("#ov.hide").count() === 1, "Wischen öffnet kein Fenster");
+  await page.click("#toast .tact");
+  ok(await stageOf(page, "Meine Bank") === 0, "Rückgängig holt sie zurück");
+  await swipe(page, "Testbank", -1);
+  ok(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count() === 0 && (await page.textContent("#toast")).includes("wieder in der Aktionsliste"), "Pool-Aktion bei „Konto eröffnen“ nach links: zurück in die Aktionsliste");
+  await page.click('#p-todo [data-a="menu"]');
+  await page.click('#sheet [data-a="offers"]');
+  ok(await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).count() === 1, "Dort kann man sie neu auswählen");
+  await page.click("#ov", { position: { x: 10, y: 10 } });
+  await page.waitForSelector("#ov.hide", { state: "attached" });
+  await page.click("#toast .tact").catch(() => {});
+  if (!(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count())) {
+    await page.click('#p-todo [data-a="menu"]'); await page.click('#sheet [data-a="offers"]');
+    await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click(); await page.click('#sheet [data-a="choose"]');
+    await page.waitForSelector('#sheet [data-a="close"]'); await page.click('#sheet [data-a="close"]'); await page.waitForTimeout(300);
+  }
+  ok(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count() === 1, "Testbank wieder gestartet");
   await swipe(page, "Meine Bank", 1);
   ok(await stageOf(page, "Meine Bank") === 1, "Nach rechts wischen: nächster Schritt");
   ok((await page.textContent("#toast")).includes("Konto eröffnet"), "Meldung mit Rückgängig");
