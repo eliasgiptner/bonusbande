@@ -39,6 +39,12 @@ try {
   await page.waitForSelector("#ob:not(.hide) #aem");
   ok(await page.locator("#splash").count() === 0, "Beim ersten Start kein Spruch");
   ok(await page.locator("#aem").count() === 1, "Zuerst kommt die Anmeldung mit E-Mail-Feld");
+  ok(await page.locator('#ob [data-a="forgot"]').isVisible(), "„Passwort vergessen?“ steht direkt unter den Feldern, auch bei „Neu hier“");
+  await page.click('#ob [data-a="authhelp"]');
+  await page.waitForSelector('#sheet a[href^="mailto:"]');
+  ok((await page.getAttribute('#sheet a[href^="mailto:"]', "href")).includes("subject="), "Hilfe beim Anmelden: E-Mail ans Team ohne Konto");
+  await page.click("#ov", { position: { x: 10, y: 10 } });
+  await page.waitForSelector("#ov.hide", { state: "attached" });
   console.log("Einführung");
   await page.click('[data-a="obnext"]');
   await page.waitForSelector("#ob:not(.hide) .obh");
@@ -128,6 +134,18 @@ try {
   await page.click('#sheet [data-a="save"]');
   await page.click('nav [data-v="todo"]');
   ok(await page.locator("#p-todo .it", { hasText: "Meine Bank" }).count() === 1, "Eigene Aktion eingetragen");
+  await page.locator("#p-todo .it", { hasText: "Meine Bank" }).click();
+  await page.waitForSelector('#sheet [data-a="adv"]');
+  ok(await page.locator('#sheet [data-a="undo"]').count() === 0, "Im ersten Schritt gibt es kein Zurück");
+  await page.click('#sheet [data-a="adv"]');
+  await page.waitForSelector('#sheet [data-a="undo"]');
+  await page.click('#sheet [data-a="undo"]');
+  ok((await page.textContent('#sheet [data-a="undo"]')).includes("Sicher"), "Schritt zurück fragt nach");
+  await page.click('#sheet [data-a="undo"]');
+  await page.waitForFunction(() => !document.querySelector('#sheet [data-a="undo"]'));
+  ok(JSON.parse(await page.evaluate(() => localStorage.getItem("praemien-planer-v2"))).items.find((a) => a.bank === "Meine Bank").stage === 0, "Einen Schritt zurück: wieder bei „Konto eröffnen“");
+  await page.click("#ov", { position: { x: 10, y: 10 } });
+  await page.waitForSelector("#ov.hide", { state: "attached" });
 
   console.log("Speichern und Neuladen");
   await page.reload();
