@@ -25,8 +25,10 @@ export function checkEligibility(o, ctx) {
     if (i.stage < 4) { ok = false; r.push("Bei " + o.bank + " läuft schon eine Aktion von dir."); }
     else if (i.cancel) {
       const f = iso(addM(i.cancel, lock));
-      if (f > today) { ok = false; r.push("Sperrfrist: Neukunde erst wieder ab " + fmt(f) + "."); }
+      if (f > today) { ok = false; r.push("Du warst hier schon Kunde. Sperrfrist: Neukunde erst wieder ab " + fmt(f) + "."); }
+      else r.push("Früher Kunde, aber die Sperrfrist ist vorbei.");
     }
+    else { ok = false; r.push("Du warst hier schon Kunde (Aktion erledigt). Ohne Kündigungsdatum lässt sich die Sperrfrist nicht prüfen."); }
   });
   (P.history || []).forEach((h) => {
     if (!same(h.bank, o.bank)) return;

@@ -129,7 +129,7 @@ try {
   await A.page.fill('#sheet [data-f="rn"]', "6");
   await A.page.click('#sheet [data-a="rateadd"]');
   ok(await toastHas(A.page, "Zins eingetragen"), "Zins eingetragen");
-  await A.page.click('#sheet [data-a="close"]');
+  await closeSheet(A.page);
 
   console.log("Admin bearbeitet eine Aktion");
   await syncNow(A.page);
@@ -236,6 +236,26 @@ try {
   ok(rk.includes("Anna Admin") && rk.includes("Du"), "Ranking zeigt Ben und Anna");
   ok(/Absahner des Monats/.test(rk), "Absahner des Monats wird angezeigt");
   ok((await B.page.textContent("#p-com .hero")).includes("Du"), "Ben führt (Meldung freigegeben 3 + Danke 2 + Beitrag 1 = 6 vor Anna mit 3 + 1 = 4)");
+
+  console.log("Anderes Thema");
+  await openTab(B.page, "com");
+  await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
+  await B.page.click('#p-com [data-a="helplist"][data-v="f"]');
+  await B.page.waitForSelector('#sheet [data-a="com"][data-v="sonst"]');
+  ok((await B.page.locator('#sheet .grp').last().textContent()).includes("Zu einem anderen Thema fragen"), "Ganz unten: Zu einem anderen Thema fragen");
+  await B.page.click('#sheet [data-a="com"][data-v="sonst"]');
+  await B.page.waitForSelector("#cmsg");
+  await B.page.fill("#cmsg", "Wie lange dauert eine Kontoeröffnung meistens?");
+  await B.page.click('#sheet [data-a="send"]');
+  await B.page.waitForSelector("#sheet .msg.me");
+  ok((await waitRow("select 1 from public.messages where offer_id is null and body like 'Wie lange%'")).length === 1, "Frage ohne Aktion gespeichert");
+  await openTab(A.page, "com");
+  await A.page.click('#p-com [data-a="cseg"][data-v="help"]');
+  await A.page.click('#p-com [data-a="helplist"][data-v="f"]');
+  await A.page.click('#sheet [data-a="com"][data-v="sonst"]');
+  await A.page.waitForSelector("#sheet .msg");
+  ok((await sheetText(A.page)).includes("Wie lange dauert"), "Anna sieht Bens allgemeine Frage");
+  await closeSheet(A.page); await closeSheet(B.page);
 
   console.log("Nachricht ans Team");
   await B.page.click('#p-com [data-a="cseg"][data-v="help"]');

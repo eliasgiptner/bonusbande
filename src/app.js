@@ -228,8 +228,7 @@ var h='<div style="display:flex;align-items:center;gap:14px;margin:10px 4px 16px
 h+='<div class="grp"><div class="kv"><span>Neukundenzins</span><span>'+pct(t.r)+(t.n?' für '+t.n+' Monate':' ohne Befristung')+'</span></div><div class="kv"><span>Danach</span><span>'+pct(t.r2)+'</span></div><div class="kv"><span>Höchstbetrag</span><span>'+(t.max?eur(t.max):'kein Limit')+'</span></div></div>';
 h+=sec("Was du mit "+eur(cap)+" bekommst")+'<div class="grp">'+[3,6,9,12].map(function(m){return'<div class="kv"><span>'+m+' Monate</span><span>'+eur2(zinsCalc(t,cap,m))+'</span></div>';}).join("")+'</div>';
 if(x&&x.run)h+='<p class="note">Du hast bei '+esc(t.bank)+' schon eine laufende Prämienaktion. Das Tagesgeld kannst du oft direkt im selben Konto eröffnen.</p>';
-var btns='<button class="btn" data-a="close">Schließen</button>';if(x&&x.prem)btns+='<button class="btn pri" data-a="offer" data-v="'+x.o.id+'">Prämie ansehen</button>';
-h+='<div class="btns">'+btns+'</div>';sheet(h);}
+if(x&&x.prem)h+='<div class="btns"><button class="btn pri" data-a="offer" data-v="'+x.o.id+'">Prämie ansehen</button></div>';sheet(h);}
 /* ---------- Seite: Community (Ranking + Hilfe) ---------- */
 var comSeg="rank";
 function needLogin(what){return'<div class="box" style="text-align:center;padding:26px 18px"><span class="ico ac" style="width:56px;height:56px;margin:0 auto">'+ic("com",26)+'</span><div class="t" style="margin-top:12px;font-size:18px">Mit Konto geht mehr</div><p class="s" style="margin:6px 0 16px">'+what+'</p><button class="btn pri" data-a="login">Anmelden oder Konto erstellen</button></div>';}
@@ -249,20 +248,19 @@ if(currentUser())h+='<button class="it" data-a="helplist" data-v="f"><span class
 '<button class="it" data-a="helplist" data-v="p"><span class="ico">'+ic("chat")+'</span><div class="m"><div class="t">Öffentlich fragen</div><div class="s">Alle Nutzer sehen die Frage, von ihnen nur den Namen</div></div><span class="chev">'+ic("chev",18)+'</span></button>';
 h+='<button class="it" data-a="faq"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Häufige Fragen</div><div class="s">Schufa, Steuern, ist das legal? Ehrlich erklärt</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+'<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="contact" data-v=""><span class="ico">'+ic("mail")+'</span><div class="m"><div class="t">Prämio-Team schreiben</div><div class="s">Fehler melden, Fragen zur App, Feedback</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+='<div class="box" style="margin-top:14px"><div class="t">Unsere Regeln</div><ul class="rules" style="margin-top:6px">'+["Respektvoll bleiben: keine Beleidigungen, kein Druck.","Keine Werbung außerhalb der Werbelink-Liste.","Keine sensiblen Daten im Chat, etwa Kontonummern, IBAN oder Passwörter.","Fragen sind immer willkommen, auch die einfachen.","Verstöße meldest du über „Prämio-Team schreiben“."].map(function(r){return'<li>'+ic("check",18,2.2)+'<span>'+r+'</span></li>';}).join("")+'</ul></div>';
 if(!currentUser())h+=needLogin("Für den Hilfe-Chat brauchst du ein Konto, damit klar ist, wer schreibt.");
 return h;}
 var SCOPE="f";
 async function openHelpList(v){if(v)SCOPE=v;if(!currentUser()){sheet(authHtml("sheet"));return;}
 var title=SCOPE==="p"?"Öffentlich fragen":"Freundeskreis fragen";sheet(H(title)+'<div class="muted">Lädt …</div>');
 var n={};try{n=await CM.messageCounts(SCOPE==="p"?"public":"friends");}catch(e){}
-var h=H(title)+'<p class="note" style="margin-top:-8px">Wähl die Aktion, zu der du eine Frage hast.</p><div class="grp">';
+var h=H(title)+'<p class="note" style="margin-top:-8px">Wähl die Aktion, zu der du eine Frage hast. Alles andere findest du ganz unten.</p><div class="grp">';
 var list=pool();if(!list.length)h+='<div class="muted">Noch keine Aktionen im Pool</div>';
 list.forEach(function(o){var ms=n[o.id]||0;
 h+='<button class="it" data-a="com" data-v="'+o.id+'">'+mono(o.bank,poolColor(o))+'<div class="m"><div class="t">'+esc(o.bank)+'</div><div class="s">'+eur(o.amount)+' Prämie · '+ms+(ms===1?' Beitrag':' Beiträge')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button>';});
-h+='</div><div class="btns"><button class="btn" data-a="close">Schließen</button></div>';if(!document.getElementById("ov").classList.contains("hide"))sheet(h);}
+var ot=n[CM.OTHER]||0;h+='</div><div class="grp" style="margin-top:14px"><button class="it" data-a="com" data-v="'+CM.OTHER+'"><span class="ico">'+ic("chat")+'</span><div class="m"><div class="t">Zu einem anderen Thema fragen</div><div class="s">Alles, was zu keiner Aktion passt · '+ot+(ot===1?' Beitrag':' Beiträge')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';if(!document.getElementById("ov").classList.contains("hide"))sheet(h);}
 function openWho(id){var u=rankOf(id)||person(id),isMe=id==="me"||id===myId();
-sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1><div class="s">'+(rankPos(id)?'Platz '+rankPos(id)+' · '+(u.score||0)+' Punkte im '+monthName():'')+'</div></div>'+(u.score!=null?'<div class="box">'+breakdown(u,true)+'</div>':'')+'<div class="btns"><button class="btn" data-a="close">Schließen</button></div>');}
+sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1><div class="s">'+(rankPos(id)?'Platz '+rankPos(id)+' · '+(u.score||0)+' Punkte im '+monthName():'')+'</div></div>'+(u.score!=null?'<div class="box">'+breakdown(u,true)+'</div>':'')+'');}
 
 /* ---------- Seite: Konto ---------- */
 function renderAcc(){var P=S.profile,a=age(P.birth),got=0,open=0;
@@ -310,10 +308,28 @@ document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("
 function render(){({todo:renderTodo,cal:renderCal,zins:renderZins,com:renderCom,acc:renderAcc})[tab]();}
 
 /* ---------- Overlays ---------- */
-function sheet(h,keep){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.innerHTML=h;ov.classList.remove("hide");
+function sheet(h,keep){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.innerHTML='<div class="grab" aria-hidden="true"><i></i></div>'+h;ov.classList.remove("hide");el.style.transform="";
 el.classList.toggle("in",!was);el.scrollTop=keep?y:0;}
 var cur=null;
 function closeSheet(){document.getElementById("ov").classList.add("hide");cur=null;FROMDECK=false;render();}
+/* Sheet nach unten ziehen zum Schließen: am Griff immer, im Inhalt nur, wenn er ganz oben ist.
+   Solange ein Sheet offen ist, bleibt die Seite dahinter stehen. */
+(function(){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y0=null,x0=0,dy=0,t0=0,grab=false,on=false;
+function start(x,y,t){on=false;dy=0;grab=!!(t.closest&&t.closest(".grab"));
+if(!grab&&(el.scrollTop>0||(t.closest&&t.closest("input,textarea,select,.bls")))){y0=null;return;}y0=y;x0=x;t0=Date.now();}
+function move(x,y,e){if(y0==null)return;var d=y-y0;
+if(!on){if(Math.abs(x-x0)>10&&Math.abs(x-x0)>Math.abs(d)){y0=null;return;}if(d<-4&&!grab){y0=null;return;}if(d<10)return;if(!grab&&el.scrollTop>0){y0=null;return;}on=true;y0=y;d=0;el.style.transition="none";}
+dy=Math.max(0,d);if(e.cancelable)e.preventDefault();el.style.transform="translateY("+dy+"px)";}
+function end(){if(y0==null)return;y0=null;if(!on)return;on=false;var v=dy/Math.max(1,Date.now()-t0);el.style.transition="transform .22s ease";
+if(dy>110||(dy>40&&v>.5)){el.style.transform="translateY(105%)";setTimeout(function(){closeSheet();el.style.transition="";el.style.transform="";},210);}
+else{el.style.transform="";setTimeout(function(){el.style.transition="";},240);}dy=0;}
+el.addEventListener("touchstart",function(e){if(e.touches.length===1)start(e.touches[0].clientX,e.touches[0].clientY,e.target);else y0=null;},{passive:true});
+el.addEventListener("touchmove",function(e){move(e.touches[0].clientX,e.touches[0].clientY,e);},{passive:false});
+el.addEventListener("touchend",end);el.addEventListener("touchcancel",end);
+el.addEventListener("mousedown",function(e){if(e.button===0&&e.target.closest(".grab")){start(e.clientX,e.clientY,e.target);e.preventDefault();}});
+window.addEventListener("mousemove",function(e){if(y0!=null&&grab)move(e.clientX,e.clientY,e);});window.addEventListener("mouseup",end);
+ov.addEventListener("touchmove",function(e){if(e.target===ov&&e.cancelable)e.preventDefault();},{passive:false});
+new MutationObserver(function(){document.documentElement.classList.toggle("lock",!ov.classList.contains("hide"));}).observe(ov,{attributes:true,attributeFilter:["class"]});})();
 function toast(m){var d=document.getElementById("toast");d.textContent=m;d.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){d.classList.add("hide");},2800);}
 function fld(l,k,t,ph,v){return'<label>'+l+'</label><input data-f="'+k+'" type="'+t+'" value="'+esc(v==null?"":v)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(t==="number"?' inputmode="decimal"':'')+'>';}
 function bankInp(at,v,ph){return'<div class="bwrap"><input '+at+' type="text" data-bank autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'+esc(ph)+'" value="'+esc(v==null?"":v)+'"><div class="bsug" aria-live="polite"></div></div>';}
@@ -331,16 +347,16 @@ function openMenu(){sheet(H("Neu")+'<div class="grp">'+
 '<button class="it" data-a="offers"><span class="ico ac">'+ic("arrow")+'</span><div class="m"><div class="t">Neue Aktion starten</div><div class="s">Passende Prämien finden. Deine Berechtigung wird sofort geprüft.</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="submit"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Prämienaktion melden</div><div class="s">Neuen Bank-Deal für alle vorschlagen. Das Prämio-Team prüft ihn.</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="custom"><span class="ico">'+ic("plus")+'</span><div class="m"><div class="t">Eigene Aktion eintragen</div><div class="s">Nur für dich, ohne Pool. Fristen und Schritte trägst du selbst ein.</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>'+
-'<div class="btns"><button class="btn" data-a="close">Abbrechen</button></div>');}
+'');}
 
-function openOffers(){var mine=S.items.map(function(i){return i.poolId;});
+function openOffers(){var mine=S.items.filter(function(i){return i.stage<4;}).map(function(i){return i.poolId;}),was={};S.items.forEach(function(i){if(i.stage>=4&&i.poolId)was[i.poolId]=1;});
 var list=pool().filter(function(o){return mine.indexOf(o.id)<0;}).map(function(o){return{o:o,c:check(o)};});
 list.sort(function(a,b){return rank(a.c)-rank(b.c)||b.o.amount-a.o.amount;});
 var h=backBtn("menu","Zurück")+H("Aktion starten")+'<div class="grp">';
 if(!C.pool.length&&!navigator.onLine)h+='<div class="muted">Offline. Die Aktionen werden geladen, sobald du wieder online bist.</div>';
 else if(!pool().length)h+='<div class="muted">Noch keine Aktionen im Pool. Kennst du eine? Melde sie, das Prämio-Team prüft sie.</div>';
-else if(!list.length)h+='<div class="muted">Du hast schon alle Aktionen gestartet</div>';
-list.forEach(function(x){h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t">'+esc(x.o.bank)+'</div><div class="s">'+esc(x.o.cond)+'</div><div style="margin-top:7px">'+badge(x.c)+schufaTag(x.o)+'</div></div><span class="amt">'+eur(x.o.amount)+'</span></button>';});
+else if(!list.length)h+='<div class="muted">Alle Aktionen laufen schon bei dir</div>';
+list.forEach(function(x){h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
 h+='</div><p class="note">Angaben aus der Community, vom Prämio-Team geprüft. Die Bedingungen der Bank gelten, prüf sie vor dem Start auf deren Website.</p><div class="btns"><button class="btn" data-a="submit">Bank fehlt? Aktion melden</button></div>';sheet(h);}
 
 function schufaTag(o){var l=schufaLevel(o);return l===2?'<span class="tg wa">Schufa · Kredit</span>':l===1?'<span class="tg">Schufa-Anfrage</span>':'';}
@@ -354,23 +370,23 @@ var inG=false;FAQ.forEach(function(f){if(f.g){if(inG)h+='</div>';h+=sec(f.g)+'<d
 h+='<details class="fq" id="fq-'+f.id+'"'+(f.id===open?' open':'')+'><summary><span>'+f.q+'</span>'+ic("chev",18)+'</summary><div class="fa">'+f.a+'</div></details>';});
 if(inG)h+='</div>';
 h+=sec("Quellen")+'<div class="box"><ul class="fsrc">'+FAQ_QUELLEN.map(function(q){return'<li><a href="'+esc(q[1])+'" target="_blank" rel="noopener noreferrer">'+esc(q[0])+' '+ic("ext",13)+'</a></li>';}).join("")+'</ul></div>';
-h+='<div class="btns"><button class="btn" data-a="close">Schließen</button></div>';
+
 sheet(h);if(open){var el=document.getElementById("fq-"+open);if(el)setTimeout(function(){el.scrollIntoView({block:"start"});},30);}}
 function openOffer(id){var o=offer(id);if(!o){toast("Diese Aktion gibt es nicht mehr.");return;}var c=check(o),cl=c.ok?(c.warn?"wa":"ok"):"no",lk=safe(o.link);
 var h=backBtn("offers","Alle Aktionen")+'<div style="display:flex;align-items:center;gap:14px;margin:10px 4px 18px">'+mono(o.bank,poolColor(o),52)+'<div><div style="font-size:22px;font-weight:700;letter-spacing:-.02em">'+esc(o.bank)+'</div><div class="s">Prämie '+eur(o.amount)+'</div></div></div>';
 h+='<div class="res gl '+cl+'"><span class="ico">'+ic(c.ok?(c.warn?"alert":"check"):"x",20,2.2)+'</span><div><div class="t">'+(c.ok?(c.warn?'Fast geschafft':'Du bist berechtigt'):'Nicht berechtigt')+'</div><ul>'+c.r.map(function(x){return'<li>'+esc(x)+'</li>';}).join("")+'</ul></div></div>';
 h+=schufaHint(o);
-h+='<div class="grp"><div class="kv"><span>Bedingung</span><span>'+esc(o.cond)+'</span></div>'+(o.sn?'<div class="kv"><span>Schritte</span><span>'+o.sn+' '+esc(o.su||'')+'</span></div>':'')+'<div class="kv"><span>Alter</span><span>'+ageTxt(o)+'</span></div><div class="kv"><span>Neukunden-Sperre</span><span>'+(o.lock?o.lock+' Monate':'keine')+'</span></div>'+(o.refLimit?'<div class="kv"><span>Werbelimit</span><span>max. '+o.refLimit+' pro Werber</span></div>':'')+(o.until?'<div class="kv"><span>Läuft bis</span><span>'+fmt(o.until)+'</span></div>':'')+(lk?'<div class="kv"><span>Website</span><span><a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:4px;align-items:center">Zur Bank '+ic("ext",14)+'</a></span></div>':'')+'</div>';
+h+='<div class="grp"><div class="kv col"><span>Bedingungen</span><span>'+esc(o.cond)+'</span></div>'+(o.sn?'<div class="kv"><span>Schritte</span><span>'+o.sn+' '+esc(o.su||'')+'</span></div>':'')+'<div class="kv"><span>Alter</span><span>'+ageTxt(o)+'</span></div><div class="kv"><span>Neukunden-Sperre</span><span>'+(o.lock?o.lock+' Monate':'keine')+'</span></div>'+(o.refLimit?'<div class="kv"><span>Werbelimit</span><span>max. '+o.refLimit+' pro Werber</span></div>':'')+(o.until?'<div class="kv"><span>Läuft bis</span><span>'+fmt(o.until)+'</span></div>':'')+(lk?'<div class="kv"><span>Website</span><span><a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:4px;align-items:center">Zur Bank '+ic("ext",14)+'</a></span></div>':'')+'</div>';
 h+='<div class="btns"><button class="btn pri" data-a="choose" data-v="'+o.id+'"'+(c.ok?'':' disabled')+'>Aktion starten</button></div>';
 h+='<div style="text-align:center;margin-top:10px">'+(C.admin?'<button class="inl" style="font-weight:500;margin-right:14px" data-a="offeredit" data-v="'+o.id+'">Bearbeiten (Admin)</button>':'')+'<button class="inl" style="color:var(--mu);font-weight:500" data-a="contact" data-v="'+o.id+'">Stimmt etwas nicht? Melden</button></div>';sheet(h);}
 
 /* Werber wählen: Links von Freunden und vom Prämio-Team, sortiert nach Ranking */
 var pickCtx=null;
 async function openPick(oid,iid){pickCtx={oid:oid,iid:iid||null};var o=offer(oid);if(!o)return iid?null:startOffer(oid,null);
-if(!currentUser()||!navigator.onLine){if(iid){toast(currentUser()?"Offline. Werber kannst du wählen, sobald du online bist.":"Melde dich an, um Werbelinks deiner Freunde zu sehen.");return;}return startOffer(oid,null);}
+if(!currentUser()||!navigator.onLine){if(iid){toast(currentUser()?"Offline. Werber kannst du wählen, sobald du online bist.":"Melde dich an, um Werbelinks deiner Freunde zu sehen.");return;}return startOffer(oid,null,currentUser()?"":"login");}
 var list=[];try{list=await CM.refChoices(oid);}catch(e){console.warn(e);if(iid){toast(niceError(e));return;}return startOffer(oid,null);}
 var free=list.filter(function(r){return !o.refLimit||r.used<o.refLimit||(curRefId(iid)===r.id);}),full=list.length-free.length;
-if(!free.length){if(iid){toast("Für diese Aktion gibt es gerade keinen freien Werbelink.");return;}return startOffer(oid,null);}
+if(!free.length){if(iid){toast("Für diese Aktion gibt es gerade keinen freien Werbelink.");return;}return startOffer(oid,null,"none");}
 var dev=free.filter(function(r){return r.dev;}).sort(function(a,b){return rankPos(a.user)-rankPos(b.user);})[0]||null,
 rest=free.filter(function(r){return r!==dev;}).sort(function(a,b){return (rankPos(a.user)||999)-(rankPos(b.user)||999)||b.count-a.count;});
 PICKS={};free.forEach(function(r){PICKS[r.id]=r;});
@@ -389,16 +405,21 @@ function curRefId(iid){var a=iid&&itemById(iid);return a&&a.ref?a.ref:"";}
 function setRef(item,r){item.ref=r?r.id:"";item.refName=r?r.name:"";item.refCode=r?r.code:"";item.refUser=r?r.user:"";
 if(item.poolId&&currentUser())CM.useRef(item.poolId,r?r.id:null).catch(function(e){console.warn(e);toast("Werber konnte nicht gespeichert werden: "+niceError(e));});}
 function refOf(a){return a&&a.ref&&a.refCode?{id:a.ref,user:a.refUser,name:a.refName||"Unbekannt",code:a.refCode,bank:a.bank}:null;}
-function startOffer(id,r){var o=offer(id),it={ref:"",sn:Number(o.sn)||0,sd:0,su:o.su||"",id:"x"+Date.now(),poolId:id,bank:o.bank,amount:o.amount,cond:o.cond,stage:0,open:"",frist:"",payout:"",cancel:"",lock:Number(o.lock)||0,color:poolColor(o)};
+function startOffer(id,r,why){var o=offer(id),it={ref:"",sn:Number(o.sn)||0,sd:0,su:o.su||"",id:"x"+Date.now(),poolId:id,bank:o.bank,amount:o.amount,cond:o.cond,stage:0,open:"",frist:"",payout:"",cancel:"",lock:Number(o.lock)||0,color:poolColor(o)};
 S.items.push(it);if(r)setRef(it,r);save();
-if(!r){closeSheet();show("todo");toast(o.bank+" steht jetzt unter „Konto eröffnen“.");return;}
+if(!r){var olk=safe(o.link);if(!olk){closeSheet();show("todo");toast(o.bank+" steht jetzt unter „Konto eröffnen“.");return;}show("todo");officialSheet(o,olk,why);return;}
 show("todo");codeSheet(refOf(it),true);}
+/* Kein Werbelink (niemand, dem du folgst, hat einen, oder du willst ohne): offizielle Seite der Bank zeigen */
+function officialSheet(o,lk,why){
+var h='<div style="text-align:center;padding:8px 8px 0"><span class="ico ac" style="width:64px;height:64px;margin:0 auto">'+ic("arrow",28,2)+'</span><h1 style="margin:14px 0 4px">Fast geschafft</h1><p style="color:var(--mu);margin:0 0 14px">Eröffne dein Konto bei <b style="color:var(--ink)">'+esc(o.bank)+'</b> direkt auf der Website der Bank.'+(why==="none"?' Gerade hat niemand, dem du folgst, einen Werbelink für diese Aktion.':why==="login"?' Mit einem Konto bei Prämio siehst du auch Werbelinks deiner Freunde.':'')+'</p></div>';
+h+='<div class="codebox gl"><div class="lab">Offizielle Seite</div><div class="s" style="margin:0 0 12px">Führt zu <b>'+esc(host(lk))+'</b>.</div><a class="btn pri" style="display:block" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Zur Bank</a></div>';
+h+='<div class="btns" style="margin-top:8px"><button class="btn dark" data-a="close">Zu meinen Aktionen</button></div>';sheet(h);}
 /* Domain eines Links anzeigen, damit man sieht, wohin er führt (Schutz vor Phishing-Links) */
 function host(u){try{return new URL(u).hostname.replace(/^www\./,"");}catch(e){return"";}}
 function codeSheet(r,fresh){var lk=safe(r.code);
 var h='<div style="text-align:center;padding:8px 8px 0">'+av({id:r.user,name:r.name},64)+'<h1 style="margin:14px 0 4px">'+(fresh?'Fast geschafft':'Dein Werber')+'</h1><p style="color:var(--mu);margin:0 0 14px">Eröffne dein Konto bei <b style="color:var(--ink)">'+esc(r.bank)+'</b> über '+(lk?'den Link':'den Code')+' von <b style="color:var(--ink)">'+esc(r.name)+'</b>. Gezählt wird, sobald deine Prämie da ist.</p></div>';
 h+='<div class="codebox gl"><div class="lab">'+(lk?'Werbelink':'Werbecode')+'</div><div class="cv"'+(lk?' style="font-size:15px;font-weight:500;word-break:break-all"':'')+'>'+esc(r.code)+'</div>'+(lk?'<div class="s" style="margin:-4px 0 12px">Führt zu <b>'+esc(host(lk))+'</b>. Öffne ihn nur, wenn das die Seite der Bank ist.</div>':'')+'<div class="row" style="gap:8px">'+(lk?'<a class="btn pri" style="display:block" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Link öffnen</a>':'')+'<button class="btn" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';
-h+='<div class="btns" style="margin-top:8px"><button class="btn dark" data-a="close">'+(fresh?'Zu meinen Aktionen':'Schließen')+'</button></div>';sheet(h);}
+if(fresh)h+='<div class="btns" style="margin-top:8px"><button class="btn dark" data-a="close">Zu meinen Aktionen</button></div>';sheet(h);}
 
 function openSubmit(editId){var E=editId?offer(editId):null;if(!currentUser()){sheet(H("Prämienaktion melden")+needLogin("Um eine Aktion zu melden, brauchst du ein Konto. So kann das Prämio-Team bei Fragen nachhaken, und du bekommst die Ranking-Punkte."));return;}
 var o=E||{},z=function(v){return v?v:"";};
@@ -425,7 +446,7 @@ sheet('<div style="text-align:center;padding:20px 8px"><span class="ico ac" styl
    Die eigentliche Prüfung macht die Datenbank (Zugriffsregeln), nicht dieser Code. */
 var ADM={q:[],m:[]};
 async function openAdmin(){if(!C.admin)return;sheet(H("Admin-Bereich")+'<div class="muted">Lädt …</div>');
-try{var r=await Promise.all([CM.adminQueue(),CM.openReports()]);ADM.q=r[0];ADM.m=r[1];}catch(e){sheet(H("Admin-Bereich")+'<p class="note">'+esc(niceError(e))+'</p><div class="btns"><button class="btn" data-a="close">Schließen</button></div>');return;}
+try{var r=await Promise.all([CM.adminQueue(),CM.openReports()]);ADM.q=r[0];ADM.m=r[1];}catch(e){sheet(H("Admin-Bereich")+'<p class="note">'+esc(niceError(e))+'</p>');return;}
 renderAdmin();}
 function renderAdmin(){var rv=ADM.q,h=H("Admin-Bereich")+sec("In Prüfung",rv.length);
 if(!rv.length)h+='<div class="grp"><div class="muted">Nichts zu prüfen</div></div>';
@@ -435,18 +456,19 @@ msgs.forEach(function(x){var o=x.oid?offer(x.oid):null;h+='<div class="box"><div
 h+=sec("Tagesgeld-Zinsen",C.rates.length)+'<div class="grp">';
 C.rates.forEach(function(t){h+='<div class="it flat">'+mono(t.bank,"#64748b",36)+'<div class="m"><div class="t">'+esc(t.bank)+'</div><div class="s">'+pct(t.r)+(t.n?' für '+t.n+' Mon., danach '+pct(t.r2):' ohne Befristung')+(t.max?' · bis '+eur(t.max):'')+'</div></div><button class="nb" style="width:32px;height:32px" data-a="ratedel" data-v="'+t.id+'" data-confirm="1" aria-label="'+esc(t.bank)+' entfernen">'+ic("x",14)+'</button></div>';});
 h+='</div><div class="box"><div class="t">Zins eintragen</div>'+fld("Bank","rbank","text","z. B. Consorsbank")+'<div class="row" style="gap:8px"><div>'+fld("Zins in %","rr","text","3,0")+'</div><div>'+fld("für Monate","rn","number","6")+'</div></div><div class="row" style="gap:8px"><div>'+fld("danach %","rr2","text","1,0")+'</div><div>'+fld("Höchstbetrag €","rmax","number","kein Limit")+'</div></div><p class="note" id="rerr" style="color:var(--no)"></p><div class="btns"><button class="btn dark" data-a="rateadd">Eintragen</button></div></div>';
-h+='<div class="btns"><button class="btn" data-a="close">Schließen</button></div>';sheet(h,true);}
+sheet(h,true);}
 
 /* Hilfe-Chat je Aktion. Lesen und schreiben regelt die Datenbank. */
 var CHAT=[];
-async function openCom(id,keep){cur=id;var o=offer(id);if(!o)return;var pub=SCOPE==="p";
+async function openCom(id,keep){cur=id;var oth=id===CM.OTHER,o=oth?{bank:"Anderes Thema"}:offer(id);if(!o)return;var pub=SCOPE==="p";
 if(!keep)sheet(backBtn("helplist","Alle Aktionen")+H(esc(o.bank))+'<div class="muted">Lädt …</div>');
-var hp=[],cnt=0;try{var r=await Promise.all([CM.messages(id,pub?"public":"friends"),pub?CM.doneCount(id):CM.helpers(id)]);CHAT=r[0];if(pub)cnt=r[1];else hp=r[1];}
+var hp=[],cnt=0;try{var r=await Promise.all([CM.messages(id,pub?"public":"friends"),oth?(pub?0:[]):pub?CM.doneCount(id):CM.helpers(id)]);CHAT=r[0];if(pub)cnt=r[1];else hp=r[1];}
 catch(e){sheet(backBtn("helplist","Alle Aktionen")+H(esc(o.bank))+'<p class="note">'+esc(niceError(e))+'</p>');return;}
 if(cur!==id||document.getElementById("ov").classList.contains("hide"))return;
 var n=pub?cnt:hp.length,h=backBtn("helplist","Alle Aktionen")+H(esc(o.bank));
 h+='<div class="seg"><button data-a="cscope" data-v="f" class="'+(pub?'':'on')+'">'+ic("com",17)+'Freundeskreis</button><button data-a="cscope" data-v="p" class="'+(pub?'on':'')+'">'+ic("chat",17)+'Öffentlich</button></div>';
-h+='<div class="box"><div class="t">'+(n?n+(pub?(n===1?' Person hat':' Personen haben'):(n===1?' Freund hat':' Freunde haben'))+' die Aktion geschafft':'Noch hat '+(pub?'niemand':'keiner deiner Freunde')+' die Aktion geschafft')+'</div><div class="s">'+(pub?'Öffentlich: Alle Nutzer sehen deine Frage und deinen Namen.':'Nur Leute, denen du folgst, sehen diese Fragen.')+'</div>'+(pub||!hp.length?'':'<div class="avs">'+hp.map(function(u){return'<span class="avi">'+av(u,40)+esc(u.name.split(" ")[0])+'</span>';}).join("")+'</div>')+'</div>';
+if(oth)h+='<div class="box"><div class="t">Fragen, die zu keiner Aktion passen</div><div class="s">'+(pub?'Öffentlich: Alle Nutzer sehen deine Frage und deinen Namen.':'Nur Leute, denen du folgst, sehen diese Fragen.')+'</div></div>';
+else h+='<div class="box"><div class="t">'+(n?n+(pub?(n===1?' Person hat':' Personen haben'):(n===1?' Freund hat':' Freunde haben'))+' die Aktion geschafft':'Noch hat '+(pub?'niemand':'keiner deiner Freunde')+' die Aktion geschafft')+'</div><div class="s">'+(pub?'Öffentlich: Alle Nutzer sehen deine Frage und deinen Namen.':'Nur Leute, denen du folgst, sehen diese Fragen.')+'</div>'+(pub||!hp.length?'':'<div class="avs">'+hp.map(function(u){return'<span class="avi">'+av(u,40)+esc(u.name.split(" ")[0])+'</span>';}).join("")+'</div>')+'</div>';
 if(!CHAT.length)h+='<p class="note" style="text-align:center;margin:20px 0">Noch keine Fragen. Stell die erste.</p>';
 var hpIds={};hp.forEach(function(u){hpIds[u.id]=1;});
 CHAT.forEach(function(m,i){var fr=m.mine||C.people.some(function(p){return p.id===m.u&&p.rel==="friend";}),u={id:m.u,name:m.name};
@@ -517,7 +539,7 @@ function renderOb(same0){var el=document.getElementById("ob"),P=S.profile;
 if(OBD.tax==null)OBD={tax:P.tax||"",capVis:P.capVis||"me",cap:P.cap||"",zins:P.zins?"1":""};
 var h='<div class="obin'+(same0?' still':'')+'"><div class="obbar"><i style="width:'+((OB+1)/OBN*100)+'%"></i></div><div class="obstep">Schritt '+(OB+1)+' von '+OBN+'</div>';
 if(OB===0)h+=authHtml("ob");
-if(OB===1)h+='<div class="obh">Dein Profil</div><p class="obp">Richte kurz dein Profil ein. Bitte mit deinem echten Namen, damit deine Freunde dich finden. Andere sehen nur deinen Namen.</p><div class="row" style="gap:8px"><div><label for="obf">Vorname</label><input id="obf" value="'+esc(P.first)+'" autocomplete="given-name"></div><div><label for="obl">Nachname</label><input id="obl" value="'+esc(P.last)+'" autocomplete="family-name"></div></div><label for="obbd">Geburtsdatum</label><input id="obbd" type="date" value="'+esc(P.birth)+'"><p class="note">Nur für dich sichtbar. Damit prüft die App, für welche Aktionen du alt genug bist.</p><p class="note" id="oberr" style="color:var(--no)"></p><div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>';
+if(OB===1)h+='<div class="obh">Dein Profil</div><p class="obp">Richte kurz dein Profil ein. Bitte mit deinem echten Namen, damit deine Freunde dich finden. Andere sehen nur deinen Namen.</p><div class="obpic"><div class="pw" id="obav">'+av(me(),72)+'</div><div><label class="btn obpb">'+ic("cam",16,2)+'<span>'+(P.photo?'Anderes Profilbild':'Profilbild hochladen')+'</span><input type="file" id="obphoto" accept="image/*" hidden></label><div class="s">Freiwillig. Deine Freunde erkennen dich so leichter.</div></div></div><div class="row" style="gap:8px"><div><label for="obf">Vorname</label><input id="obf" value="'+esc(P.first)+'" autocomplete="given-name"></div><div><label for="obl">Nachname</label><input id="obl" value="'+esc(P.last)+'" autocomplete="family-name"></div></div><label for="obbd">Geburtsdatum</label><input id="obbd" type="date" value="'+esc(P.birth)+'"><p class="note">Nur für dich sichtbar. Damit prüft die App, für welche Aktionen du alt genug bist.</p><p class="note" id="oberr" style="color:var(--no)"></p><div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>';
 if(OB===2){var hs=OBD.hst||"open";h+='<div class="obh">Deine Banken</div><p class="obp">Bei welchen Banken hast du ein Konto, oder hattest eins in den <b>letzten '+NEU_MAX+' Monaten</b>? Prämien gibt es meist nur für Neukunden, und je nach Bank musst du 6 bis '+NEU_MAX+' Monate weg gewesen sein. So zeigt dir Prämio nur Aktionen, bei denen du mitmachen kannst.</p>';
 if(P.history.length)h+='<div class="grp" id="obhl">'+P.history.map(function(x,i){return'<div class="it flat">'+mono(x.bank,"#6b7280",34)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(x.closed?'Gekündigt am '+fmt(x.closed):'Konto noch offen')+'</div></div><button class="nb" style="width:32px;height:32px" data-a="obhdel" data-v="'+i+'" aria-label="'+esc(x.bank)+' entfernen">'+ic("x",14)+'</button></div>';}).join("")+'</div>';
 h+='<div class="box obadd"><label for="obhb">Bank</label>'+bankInp('id="obhb"',OBD.hb||"","z. B. DKB")+'<div class="chs" style="margin-top:10px">'+choice("hst","open","Konto ist noch offen","")+choice("hst","closed","Schon gekündigt","")+'</div>'+(hs==="closed"?'<label for="obhc">Gekündigt am</label><input id="obhc" type="date" max="'+iso(new Date())+'" value="'+esc(OBD.hc||"")+'"><p class="note">Ungefähr reicht. Ältere Konten als '+NEU_MAX+' Monate musst du nicht eintragen.</p>':'')+'<p class="note" id="obherr" style="color:var(--no)"></p><button class="btn" style="width:100%;margin-top:6px" data-a="obhadd">'+ic("plus",16,2.2)+' Bank hinzufügen</button></div>';
@@ -532,20 +554,21 @@ var y=el.scrollTop;el.innerHTML=h+'</div>';el.scrollTop=same0?y:0;if(OB===5&&!sa
 var IN=0,INMODE="";
 var INTRO=[
 {i:"trophy",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft 100 bis 250 € dafür, dass sie ein Konto eröffnen. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen."},
-{i:"todo",h:"So läuft eine Aktion",p:"Jede Aktion hat vier Schritte. Die App zeigt dir immer, was als Nächstes dran ist.",l:["Konto eröffnen","Bedingungen erfüllen, z. B. Gehaltseingang oder ein paar Kartenzahlungen","Prämie kassieren","Konto wieder kündigen, sobald es erlaubt ist"]},
+{i:"todo",h:"So läuft eine Aktion",p:"Jede Aktion hat drei Schritte. Die App zeigt dir immer, was als Nächstes dran ist.",l:["Konto eröffnen","Bedingungen erfüllen, z. B. Gehaltseingang oder ein paar Kartenzahlungen","Abwarten: Erst kommt die Prämie, dann darfst du das Konto wieder kündigen"]},
 {i:"cal",h:"Keine Frist mehr verpassen",p:"Im Kalender siehst du alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
 {i:"com",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Wer eine Prämie geschafft hat, teilt seinen Werbelink, und oft bekommt ihr beide etwas extra. Im Hilfe-Chat fragt ihr euch gegenseitig, im Ranking seht ihr, wer diesen Monat vorne liegt."},
-{i:"shield",h:"Gut zu wissen",l:["Prämien unter 256 € im Jahr sind <u>immer steuerfrei</u>. Darüber zahlst du nur Steuern, wenn dein Einkommen über dem Grundfreibetrag liegt. Prämio behält die Grenze für dich im Blick.","Für ein neues Konto fragt die Bank meist bei der Schufa an. Das ist <u>kein negativer Eintrag</u>. Der Score sinkt etwas, nach 12 Monaten sind die Punkte wieder da. Bei Kreditkarte oder Dispo steht es extra dabei.","Wer das Konto zu früh kündigt, <u>muss die Prämie oft zurückzahlen</u>. Prämio zeigt dir, ab wann du kündigen kannst.","Prämio ist keine Bank und berät nicht. <u>Es gelten immer die Bedingungen der Bank.</u> Mach bei der Eröffnung nur wahre Angaben."],more:1}];
+{i:"shield",h:"Steuern und Schufa",l:["Prämien unter 256 € im Jahr sind <u>immer steuerfrei</u>. Darüber zahlst du nur Steuern, wenn dein Einkommen über dem Grundfreibetrag liegt. Prämio behält die Grenze im Blick.","Für ein neues Konto fragt die Bank meist bei der Schufa an. Das ist <u>kein negativer Eintrag</u>. Der Score sinkt etwas, nach 12 Monaten sind die Punkte wieder da."]},
+{i:"alert",h:"Bevor du startest",l:["Wer das Konto zu früh kündigt, <u>muss die Prämie oft zurückzahlen</u>. Prämio zeigt dir, ab wann du kündigen kannst.","Prämio ist keine Bank und berät nicht. <u>Es gelten immer die Bedingungen der Bank.</u> Mach bei der Eröffnung nur wahre Angaben."],more:1}];
 function introEl(){var el=document.getElementById(INMODE==="first"?"ob":"intro");if(!el&&INMODE!=="first"){el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","So funktioniert Prämio");document.body.appendChild(el);bindSwipe(el);}return el;}
 function renderIntro(){var el=introEl(),S0=INTRO[IN],last=IN===INTRO.length-1;
 var h='<div class="obin intro"><div class="intop">'+(IN>0?'<button class="lnk" data-a="introback">'+ic("back",18)+' Zurück</button>':'<span></span>')+(last?'<span></span>':'<button class="lnk" data-a="introskip">Überspringen</button>')+'</div>';
-h+='<div class="obsp"></div><div class="inico">'+ic(S0.i,44,1.6)+'</div><div class="obh" style="text-align:center">'+S0.h+'</div>';
+h+='<div class="inbody"><div class="obsp"></div><div class="inico">'+ic(S0.i,44,1.6)+'</div><div class="obh" style="text-align:center">'+S0.h+'</div>';
 if(S0.p)h+='<p class="obp" style="text-align:center">'+S0.p+'</p>';
-if(S0.l)h+='<ol class="inl'+(S0.i==="shield"?' bul':'')+'">'+S0.l.map(function(t){return'<li><span>'+t+'</span></li>';}).join("")+'</ol>';
+if(S0.l)h+='<ol class="inl'+(S0.p?'':' bul')+'">'+S0.l.map(function(t){return'<li><span>'+t+'</span></li>';}).join("")+'</ol>';
 if(S0.more)h+='<button class="lnk2 inmore" data-a="faq">Mehr erfahren: Häufige Fragen '+ic("chev",14)+'</button>';
-h+='<div class="obsp"></div><div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k===IN?' class="on"':'')+'></i>';}).join("")+'</div>';
+h+='<div class="obsp"></div></div><div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k===IN?' class="on"':'')+'></i>';}).join("")+'</div>';
 h+='<div class="btns"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
-el.innerHTML=h;el.scrollTop=0;}
+el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b)b.scrollTop=0;}
 function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
 function endIntro(){if(INMODE==="first"){INMODE="";OB=1;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
 function introGo(d){var n=IN+d;if(n<0)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
@@ -558,13 +581,15 @@ function openForm(id){
 var a=itemById(id);if(!a)return;var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,r=refOf(a);
 var h=(FROMDECK?backBtn("deck","Weitermachen"):'')+'<div style="display:flex;align-items:center;gap:14px;margin:10px 4px 14px">'+mono(a.bank,a.color,52)+'<div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em">'+esc(a.bank)+'</div><div class="s">Prämie '+eur(a.amount)+'</div></div></div>';
 var T=["Konto eröffnen","Bedingungen erfüllen","Auf Prämie warten","Bis zur Kündigungsmöglichkeit warten","Erledigt"][a.stage],txt="";
-if(a.stage===0)txt=r?'Eröffne dein Konto über den Werbelink von <b style="color:var(--ink)">'+esc(r.name)+'</b>.':'Eröffne dein Konto bei '+esc(a.bank)+'. Wenn du über jemanden geworben werden willst, wähl ihn vorher aus.';
+if(a.stage===0)txt=r?'Eröffne dein Konto über den Werbelink von <b style="color:var(--ink)">'+esc(r.name)+'</b>.':'Eröffne dein Konto bei '+esc(a.bank)+(a.poolId&&offer(a.poolId)&&safe(offer(a.poolId).link)?' direkt auf der Website der Bank':'')+'. Wenn du über jemanden geworben werden willst, wähl ihn vorher aus.';
 else if(a.stage===1)txt=esc(a.cond);
 else if(a.stage===2)txt=a.payout?'Die Prämie kommt voraussichtlich am '+fmt(a.payout)+'.':'Die Prämie ist unterwegs.';
 else if(a.stage===3)txt=a.cancel?(a.cancel<=todayIso?'Du kannst das Konto jetzt kündigen.':'Kündigen ist ab '+fmt(a.cancel)+' möglich.'):'Warte, bis du kündigen kannst.';
 else txt='Diese Aktion ist abgeschlossen.';
 h+='<div class="box" style="padding:20px"><div class="lab">'+(a.stage<4?'Schritt '+(a.stage+1)+' von 4':'Fertig')+'</div><div style="font-size:24px;font-weight:700;letter-spacing:-.02em;margin:4px 0 6px">'+T+'</div><div style="font-size:15px;color:var(--mu)">'+txt+'</div>';
 if(dt&&a.stage<4){var d0=dd(dt);h+='<div style="margin-top:8px"><span class="due '+dueCls(d0)+'">'+st.h+' '+fmt(dt)+'</span>'+(a.stage<2?'<span class="s"> · '+dueTxt(d0)+'</span>':'')+'</div>';}
+var olk=a.stage===0&&!r&&a.poolId&&offer(a.poolId)?safe(offer(a.poolId).link):"";
+if(olk)h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">Offizielle Seite der Bank</div><div class="s" style="margin:2px 0 12px">Führt zu <b>'+esc(host(olk))+'</b>.</div><a class="btn" style="display:block;background:var(--glass)" href="'+esc(olk)+'" target="_blank" rel="noopener noreferrer">Zur Bank</a></div>';
 if(a.stage===0&&r){var lk=safe(r.code);h+='<div class="codebox" style="background:var(--fill);margin:16px 0 0;padding:16px"><div class="lab">'+(lk?'Werbelink':'Werbecode')+' von '+esc(r.name)+'</div><div class="cv"'+(lk?' style="font-size:14px;font-weight:500"':'')+'>'+esc(r.code)+'</div><div class="row" style="gap:8px">'+(lk?'<a class="btn" style="display:block;background:var(--glass)" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Öffnen</a>':'')+'<button class="btn" style="background:var(--glass)" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div></div>';}
 if(a.stage===1&&a.sn)h+='<div class="pg" style="margin:14px 0 0"><div class="pgb"><i style="width:'+Math.min(100,sd/a.sn*100)+'%'+(sd>=a.sn?';background:var(--ok)':'')+'"></i></div><span>'+sd+'/'+a.sn+' '+esc(a.su||'')+'</span>'+(sd<a.sn?'<button class="stp" data-a="step" data-v="'+a.id+'" aria-label="Einen Schritt abhaken">'+ic("plus",14,2.4)+'</button>':'')+'</div>';
 if(a.stage<4)h+='<div class="btns" style="margin-top:16px"><button class="btn pri" data-a="adv" data-v="'+a.id+'">'+ic("check",18,2.2).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:6px"')+st.b+'</button></div>';
@@ -659,7 +684,7 @@ if(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}/i.test(x.replace(/\s+/g," "))&&!confi
 b.disabled=true;try{await CM.sendMessage(cur,SCOPE==="p"?"public":"friends",x);t.value="";await openCom(cur,true);var el=document.getElementById("sheet");el.scrollTop=el.scrollHeight;CM.loadMine().catch(function(){});}catch(e){toast(niceError(e));b.disabled=false;}},
 like:async function(v){var m=CHAT[Number(v)];if(!m||m.liked)return;try{await CM.thank(m.id);m.liked=true;await openCom(cur,true);toast("Danke ist angekommen. Das zählt fürs Ranking.");}catch(e){toast(niceError(e));}},
 msgdel:async function(v){var m=CHAT[Number(v)];if(!m)return;try{await CM.deleteMessage(m.id);await openCom(cur,true);toast("Gelöscht.");}catch(e){toast(niceError(e));}},
-msgreport:function(v){var m=CHAT[Number(v)];if(!m)return;openContact(cur,"Unangemessener Beitrag im Chat","Beitrag von "+m.name+" vom "+when(m.t)+":\n„"+m.x.slice(0,300)+"“\n\nWas ist daran nicht in Ordnung?\n");},
+msgreport:function(v){var m=CHAT[Number(v)];if(!m)return;openContact(cur===CM.OTHER?"":cur,"Unangemessener Beitrag im Chat","Beitrag von "+m.name+" vom "+when(m.t)+":\n„"+m.x.slice(0,300)+"“\n\nWas ist daran nicht in Ordnung?\n");},
 pick:function(v){var c=pickCtx;if(!c)return;var r=v?PICKS[v]:null;
 if(c.iid){var a=itemById(c.iid);if(a){setRef(a,r);save();}openForm(c.iid);toast(r?"Werber gespeichert.":"Kein Werber gewählt.");}
 else startOffer(c.oid,r);},
@@ -754,14 +779,14 @@ document.addEventListener("change",function(e){if(e.target.id==="zm"){S.profile.
 if(e.target.id==="bd"){S.profile.birth=e.target.value;save();renderAcc();}
 if(e.target.id==="import"&&e.target.files&&e.target.files[0]){var fr0=new FileReader();fr0.onload=function(){var st=null;try{st=JSON.parse(fr0.result);}catch(x){}
 if(!validState(st)){toast("Das ist keine gültige Prämio-Datei.");return;}keepBackup(KEY);S=upgrade(st);S.profile.onboarded=true;save();buildNav();render();toast("Backup eingespielt.");};fr0.readAsText(e.target.files[0]);e.target.value="";}
-if(e.target.id==="photo"&&e.target.files&&e.target.files[0]){var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){
+if((e.target.id==="photo"||e.target.id==="obphoto")&&e.target.files&&e.target.files[0]){var obp=e.target.id==="obphoto";{var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){
 var c=document.createElement("canvas"),s=160,m=Math.min(img.width,img.height);c.width=c.height=s;
-c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();renderAcc();};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}});
+c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();if(obp){var w=document.getElementById("obav");if(w)w.innerHTML=av(me(),72);var lb=document.querySelector(".obpb span");if(lb)lb.textContent="Anderes Profilbild";}else renderAcc();};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}}});
 /* ---------- Konto und Abgleich ---------- */
 var AUTHM="up",AUTHE="";
 function authHtml(ctx){var u=currentUser(),up=AUTHM==="up",ob=ctx==="ob";
 var top=ob?'<div class="obh">Willkommen bei Prämio</div>':H(u?"Konto":(up?"Konto erstellen":"Anmelden"));
-if(u)return top+'<p class="'+(ob?'obp':'note')+'">Angemeldet als <b style="color:var(--ink)">'+esc(u.email)+'</b>.</p>'+(ob?'<div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>':'<div class="btns"><button class="btn" data-a="close">Schließen</button></div>');
+if(u)return top+'<p class="'+(ob?'obp':'note')+'">Angemeldet als <b style="color:var(--ink)">'+esc(u.email)+'</b>.</p>'+(ob?'<div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>':'');
 var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Später finden dich darüber auch deine Freunde.</p>';
 h+='<div class="seg"><button data-a="authm" data-v="up" class="'+(up?'on':'')+'">Neu hier</button><button data-a="authm" data-v="in" class="'+(up?'':'on')+'">Ich habe ein Konto</button></div>';
 h+='<label for="aem">E-Mail</label><input id="aem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(AUTHE)+'"><label for="apw">Passwort</label><input id="apw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"'+(up?' placeholder="mindestens 8 Zeichen"':'')+'>';
@@ -840,7 +865,7 @@ function adminDo(fn,msg){fn().then(function(){toast(msg);return CM.loadPublic();
 /* Text teilen (Handy: Teilen-Menü), sonst in die Zwischenablage */
 function shareText(t,okMsg){if(navigator.share){navigator.share({text:t}).catch(function(){});return;}
 try{navigator.clipboard.writeText(t).then(function(){toast(okMsg);},function(){toast("Kopieren nicht möglich.");});}catch(e){toast("Kopieren nicht möglich.");}}
-function openLegal(v){sheet(H(v==="impressum"?"Impressum":"Datenschutz")+'<div class="box legal" style="font-size:14px;line-height:1.55">'+(v==="impressum"?IMPRESSUM:DATENSCHUTZ)+'</div><div class="btns"><button class="btn" data-a="close">Schließen</button></div>');}
+function openLegal(v){sheet(H(v==="impressum"?"Impressum":"Datenschutz")+'<div class="box legal" style="font-size:14px;line-height:1.55">'+(v==="impressum"?IMPRESSUM:DATENSCHUTZ)+'</div>');}
 
 /* ---------- Stabilität ---------- */
 /* Unerwartete Fehler: nicht still kaputtgehen, sondern Bescheid geben */

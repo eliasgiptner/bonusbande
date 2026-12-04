@@ -86,6 +86,11 @@ describe("Berechtigung", () => {
     expect(checkEligibility(offer, { profile: P, items, today: TODAY }).ok).toBe(false);
     expect(checkEligibility(offer, { profile: P, items, today: "2027-06-01" }).ok).toBe(true);
   });
+  it("erledigte Aktion ohne Kündigungsdatum: warst Kunde, nicht berechtigt", () => {
+    const c = checkEligibility(offer, { profile: P, items: [{ bank: "DKB", stage: 4, cancel: "" }], today: TODAY });
+    expect(c.ok).toBe(false);
+    expect(c.r.join(" ")).toContain("schon Kunde");
+  });
 });
 
 describe("Zinsen", () => {

@@ -44,11 +44,11 @@ try {
   await page.waitForSelector("#ob:not(.hide) .obh");
   ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Ohne Konto weiter: Einführung beginnt mit Willkommen");
   await page.click('[data-a="intronext"]');
-  ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 4, "Zweite Seite erklärt die vier Schritte");
+  ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 3, "Zweite Seite erklärt die drei Schritte");
   await page.click('[data-a="introback"]');
   ok((await page.textContent(".obh")).includes("Willkommen"), "Zurück blättert zur ersten Seite");
-  for (let i = 0; i < 4; i++) await page.click('[data-a="intronext"]');
-  ok((await page.textContent(".obh")).includes("Gut zu wissen") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
+  for (let i = 0; i < 5; i++) await page.click('[data-a="intronext"]');
+  ok((await page.textContent(".obh")).includes("Bevor du startest") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
   ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
   await page.click('[data-a="intronext"]');
   await page.waitForSelector("#obf");
@@ -100,6 +100,9 @@ try {
   const start = page.locator('#sheet [data-a="choose"]');
   ok(await start.isEnabled(), "Aktion ist startbar");
   await start.click();
+  await page.waitForSelector('#sheet a.btn[href^="https://"]');
+  ok((await page.textContent("#sheet")).includes("direkt auf der Website der Bank"), "Ohne Werbelink: offizielle Seite der Bank wird angeboten");
+  await page.click('#sheet [data-a="close"]');
   await page.waitForTimeout(300);
   await page.click('nav [data-v="todo"]');
   const after = await page.locator("#p-todo .it").count();
@@ -123,11 +126,11 @@ try {
   await page.click('#p-acc [data-a="intro"]');
   await page.waitForSelector("#intro .obh");
   ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
-  for (let i = 0; i < 4; i++) await page.click('#intro [data-a="intronext"]');
+  for (let i = 0; i < 5; i++) await page.click('#intro [data-a="intronext"]');
   await page.click('#intro [data-a="faq"]');
   await page.waitForSelector("#sheet details.fq");
   ok(true, "Letzte Einführungsseite verlinkt die Häufigen Fragen");
-  await page.click('#sheet [data-a="close"]');
+  await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.click('#intro [data-a="intronext"]');
   await page.waitForSelector("#intro", { state: "detached" });
   ok(true, "Einführung schließt wieder");
@@ -142,8 +145,16 @@ try {
   await page.click("#fq-steuern summary");
   ok((await page.textContent("#fq-steuern")).includes("Grundfreibetrag"), "Frage klappt auf");
   ok(await page.locator("#sheet .fsrc a").count() >= 5, "Quellen sind verlinkt");
-  await page.click('#sheet [data-a="close"]');
+  ok(await page.locator('#sheet [data-a="close"]').count() === 0, "Kein Schließen-Knopf mehr");
+  ok(await page.evaluate(() => document.documentElement.classList.contains("lock")), "Seite dahinter ist gesperrt, solange das Sheet offen ist");
+  await page.evaluate(() => { document.getElementById("sheet").scrollTop = 600; });
+  const g = await page.locator("#sheet .grab").boundingBox();
+  ok(g && g.y >= 0 && g.y < 200, "Griff bleibt beim Scrollen oben sichtbar");
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2); await page.mouse.down();
+  for (let i = 1; i <= 8; i++) await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2 + i * 30);
+  await page.mouse.up();
   await page.waitForSelector("#ov.hide", { state: "attached" });
+  ok(!(await page.evaluate(() => document.documentElement.classList.contains("lock"))), "Am Griff runterziehen schließt das Sheet, Seite wieder frei");
 
   console.log("Alle Tabs");
   for (const t of ["cal", "com", "acc", "todo"]) {
@@ -156,7 +167,7 @@ try {
   ok(await page.locator('#p-acc [data-a="admin"]').count() === 0, "Kein Admin-Bereich für normale Nutzer");
   await page.click('#p-acc [data-a="legal"][data-v="datenschutz"]');
   ok((await page.textContent("#sheet")).includes("Deine Rechte"), "Datenschutz-Seite öffnet");
-  await page.click('#sheet [data-a="close"]');
+  await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.click('#p-acc [data-a="zinstoggle"]');
   await page.click('nav [data-v="zins"]');
   ok((await page.textContent("#p-zins")).includes("Zinsbank"), "Zinsen kommen aus der Datenbank");
