@@ -302,26 +302,36 @@ e.innerHTML=h;}
 /* Werben je Bank: Art, Link(s), Limit. Was die Bank vorgibt (Prämio-Team), ist fest. */
 var KIND_T={link:"Ein Link für alle",einzeln:"Eigener Link je Person",nachtraeglich:"Nachträglich melden",angabe:"Angabe bei der Eröffnung"},
 KIND_S={link:"Ein Link oder Code, den alle nutzen können.",einzeln:"Die Bank gibt dir für jede Person einen eigenen Link oder Code. Leg sie hier ab, die App teilt jedem Freund beim Auswählen einen zu.",nachtraeglich:"Es gibt keinen Link. Wählt dich ein Freund, sagt dir die App Bescheid, sobald er eröffnet hat. Dann meldest du ihn selbst bei der Bank.",angabe:"Es gibt keinen Link. Die Person gibt bei der Eröffnung deine Angaben an, zum Beispiel deinen Namen oder deine Kundennummer."},
-PER_T={monat:"pro Monat",quartal:"pro Quartal",jahr:"pro Jahr",gesamt:"insgesamt"},BREF=null;
+PER_T={monat:"pro Monat",quartal:"pro Quartal",jahr:"pro Jahr",gesamt:"insgesamt"},BREF=null,
+/* Auswahl beim Werben: Link und Code sind für die Datenbank dieselbe Art, unterscheiden sich nur darin, was man einträgt */
+REFOPTS=[["link","link","Link für alle","Ein Link, über den beliebig viele eröffnen können."],["code","link","Code für alle","Ein Code, den deine Freunde beim Antrag eingeben. Beliebig viele können ihn nutzen."],
+["einzeln","einzeln","Eigener Link je Person","Die Bank gibt dir für jede Person einen eigenen Link. Leg sie hier ab, die App teilt jedem Freund beim Auswählen einen zu."],["einzelnc","einzeln","Eigener Code je Person","Die Bank gibt dir für jede Person einen eigenen Code. Leg sie hier ab, die App teilt jedem Freund beim Auswählen einen zu."],
+["nachtraeglich","nachtraeglich","Nachträglich melden","Es gibt keinen Link und keinen Code. Nach der Eröffnung deines Freundes stellst du den Antrag bei der Bank (Formular, App oder Filiale). Die App sagt dir Bescheid, sobald er eröffnet hat."],
+["angabe","angabe","Angabe beim Antrag","Es gibt keinen Link. Dein Freund gibt beim Antrag deine Angaben an, zum Beispiel deinen Namen oder deine Kundennummer."]];
+function refOpt(kind,r){if(kind==="link")return r&&r.code&&!safe(r.code)?"code":"link";if(kind==="einzeln"){var cs=r&&r.codes||[];return cs.length&&cs.every(function(c){return !safe(c.code);})?"einzelnc":"einzeln";}return kind;}
+function optKind(o){for(var i=0;i<REFOPTS.length;i++)if(REFOPTS[i][0]===o)return REFOPTS[i][1];return "link";}
 function freeTxt(f){return f===null||f===undefined?'':f>0?'noch '+f+' frei':'gerade voll';}
-function openBankRef(bank,keep){var r=C.bankRefs[bankKey(bank)],ru=CM.bankRule(bank);
+function openBankRef(bank,keep,ask){var r=C.bankRefs[bankKey(bank)],ru=CM.bankRule(bank);
 if(!CM.HAS_KINDS){sheet(H("Werbelink für "+esc(bank))+'<p class="note" style="margin-top:-8px">Deine Freunde sehen ihn in deinem Profil. Bei jeder Aktion von '+esc(bank)+' steht er automatisch in ihrer Werber-Auswahl. Gibt es für eine bestimmte Aktion einen eigenen Link, trägst du den dort ein, sobald dein Konto eröffnet ist. Der geht dann vor.</p>'+
 fld("Werbelink oder Code","bcode","text","https://… oder Code",r?r.code:"")+'<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(r?'<button class="btn" data-a="brefdel" data-v="'+esc(bank)+'" data-confirm="1"><span data-lbl>Entfernen</span></button>':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" data-a="brefsave" data-v="'+esc(bank)+'">Speichern</button></div>');return;}
-if(!keep||!BREF||BREF.bank!==bank)BREF={bank:bank,kind:ru.kind,code:r?r.code:"",max:r&&r.own_max!=null?r.own_max:"",period:r&&r.own_period||"jahr",ext:r?r.ext_used||0:0,add:""};
-var d=BREF,k=ru.kindFixed?ru.kind:d.kind,h=H("Werben bei "+esc(bank));
-h+='<p class="note" style="margin-top:-8px">Deine Freunde sehen das in deinem Profil und bei jeder Aktion von '+esc(bank)+' in ihrer Werber-Auswahl. Ein eigener Link für eine bestimmte Aktion geht vor.</p>';
+if(!keep||!BREF||BREF.bank!==bank)BREF={bank:bank,kind:ru.kind,opt:refOpt(ru.kind,r),code:r?r.code:"",max:r&&r.own_max!=null?r.own_max:"",period:r&&r.own_period||"jahr",ext:r?r.ext_used||0:0,add:"",ask:!!ask};
+var d=BREF,k=ru.kindFixed?ru.kind:d.kind,o=optKind(d.opt)===k?d.opt:refOpt(k,r),cod=o==="code"||o==="einzelnc",h;
+d.opt=o;
+if(d.ask)h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("check",32,2)+'</span><h1 style="margin:16px 0 6px">Konto eröffnet</h1><p style="color:var(--mu);margin:0 0 16px">Ab jetzt kannst du selbst Freunde für '+esc(bank)+' werben. Deine Freunde sehen das in deinem Profil und in ihrer Werber-Auswahl.</p></div>'+sec("Jetzt selbst werben");
+else h=H("Werben bei "+esc(bank))+'<p class="note" style="margin-top:-8px">Deine Freunde sehen das in deinem Profil und bei jeder Aktion von '+esc(bank)+' in ihrer Werber-Auswahl. Ein eigener Link für eine bestimmte Aktion geht vor.</p>';
 if(ru.kindFixed)h+='<div class="box"><div class="lab">So wirbt man bei '+esc(bank)+'</div><div class="t" style="margin:2px 0 4px">'+KIND_T[k]+'</div><div class="s">'+esc(ru.note||KIND_S[k])+'</div>'+(safe(ru.source)?'<div class="s" style="margin-top:6px">Quelle: <a href="'+esc(safe(ru.source))+'" target="_blank" rel="noopener noreferrer">'+esc(host(safe(ru.source)))+'</a></div>':'')+'</div>';
-else h+='<label>Wie wirbt man bei '+esc(bank)+'?</label><div class="chs">'+CM.KINDS.map(function(x){return'<button class="ch'+(k===x?' on':'')+'" data-a="brefkind" data-v="'+x+'"><span class="chr"><i></i></span><span><span class="t">'+KIND_T[x]+'</span><span class="s" style="display:block">'+KIND_S[x]+'</span></span></button>';}).join("")+'</div>';
-if(k==="link")h+=fld("Werbelink oder Code","bcode","text","https://… oder Code",d.code);
+var ops=REFOPTS.filter(function(x){return !ru.kindFixed||x[1]===k;});
+if(ops.length>1)h+=(ru.kindFixed?'<label>Hast du einen Link oder einen Code?</label>':'<label>Wie wirbt man bei '+esc(bank)+'?</label>')+'<div class="chs">'+ops.map(function(x){return'<button class="ch'+(o===x[0]?' on':'')+'" data-a="brefkind" data-v="'+x[0]+'"><span class="chr"><i></i></span><span><span class="t">'+x[2]+'</span><span class="s" style="display:block">'+x[3]+'</span></span></button>';}).join("")+'</div>';
+if(k==="link")h+=cod?fld("Dein Werbecode","bcode","text","z. B. MAX123",d.code):fld("Dein Werbelink","bcode","text","https://…",d.code);
 if(k==="angabe")h+=fld("Was soll die Person bei der Eröffnung angeben?","bcode","text","z. B. dein Name und deine Kundennummer",d.code)+'<p class="note" style="margin-top:-4px">Sehen nur deine Freunde.</p>';
-if(k==="einzeln"){var cs=r?r.codes||[]:[];h+=sec("Deine Links",cs.length?cs.filter(function(c){return !c.to;}).length+' frei':'')+'<div class="grp">'+(cs.length?cs.map(function(c){var lk=safe(c.code);return'<div class="it flat">'+'<div class="m"><div class="t" style="word-break:break-all">'+esc(lk?host(lk):c.code)+'</div><div class="s">'+(c.to?'Vergeben an '+esc(c.to)+(c.at?' am '+fmt(c.at):''):'Frei')+'</div></div>'+(c.to?'':'<button class="nb" style="width:32px;height:32px" data-a="bcdel" data-v="'+c.id+'" aria-label="Link löschen">'+ic("x",14)+'</button>')+'</div>';}).join(""):'<div class="muted">Noch keine Links.</div>')+'</div>';
-h+='<label>Neue Links, einer pro Zeile</label><textarea data-f="badd" rows="3" placeholder="https://…">'+esc(d.add)+'</textarea><div class="btns" style="margin-top:8px"><button class="btn" data-a="bcadd" data-v="'+esc(bank)+'">Links hinzufügen</button></div>';}
+if(k==="einzeln"){var cs=r?r.codes||[]:[];h+=sec(cod?"Deine Codes":"Deine Links",cs.length?cs.filter(function(c){return !c.to;}).length+' frei':'')+'<div class="grp">'+(cs.length?cs.map(function(c){var lk=safe(c.code);return'<div class="it flat">'+'<div class="m"><div class="t" style="word-break:break-all">'+esc(lk?host(lk):c.code)+'</div><div class="s">'+(c.to?'Vergeben an '+esc(c.to)+(c.at?' am '+fmt(c.at):''):'Frei')+'</div></div>'+(c.to?'':'<button class="nb" style="width:32px;height:32px" data-a="bcdel" data-v="'+c.id+'" aria-label="Link löschen">'+ic("x",14)+'</button>')+'</div>';}).join(""):'<div class="muted">'+(cod?'Noch keine Codes.':'Noch keine Links.')+'</div>')+'</div>';
+h+='<label>'+(cod?'Neue Codes':'Neue Links')+', einer pro Zeile</label><textarea data-f="badd" rows="3" placeholder="'+(cod?'z. B. MAX123':'https://…')+'">'+esc(d.add)+'</textarea><div class="btns" style="margin-top:8px"><button class="btn" data-a="bcadd" data-v="'+esc(bank)+'">'+(cod?'Codes hinzufügen':'Links hinzufügen')+'</button></div>';}
 h+=sec("Wie viele darfst du werben?");
 if(ru.maxFixed)h+='<div class="box"><div class="s">Laut Bank: '+(ru.max>0?'<b>höchstens '+ru.max+' '+PER_T[ru.period]+'</b>':'<b>unbegrenzt</b>')+'.</div></div>';
 else h+='<div class="row" style="gap:8px"><div>'+fld("Höchstens","bmax","number","unbegrenzt",d.max)+'</div><div><label>Zeitraum</label><select data-f="bper">'+CM.PERIODS.map(function(x){return'<option value="'+x+'"'+(d.period===x?' selected':'')+'>'+PER_T[x]+'</option>';}).join("")+'</select></div></div><p class="note" style="margin-top:-4px">Leer lassen, wenn es kein Limit gibt.</p>';
 h+=fld("Davon schon außerhalb der App geworben","bext","number","0",d.ext||"")+'<p class="note" style="margin-top:-4px">Zählt zum Limit im laufenden Zeitraum'+(k==="einzeln"?'. Benutzte Links trägst du einfach nicht ein':'')+'.</p>';
 if(r&&r.free!==null&&r.free!==undefined)h+='<p class="note"><b>'+(r.free>0?'Noch '+r.free+' frei.':'Gerade voll: Du stehst bei niemandem in der Auswahl.')+'</b></p>';
-h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(r?'<button class="btn" data-a="brefdel" data-v="'+esc(bank)+'" data-confirm="1"><span data-lbl>Entfernen</span></button>':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" data-a="brefsave" data-v="'+esc(bank)+'">Speichern</button></div>';
+h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(r&&!d.ask?'<button class="btn" data-a="brefdel" data-v="'+esc(bank)+'" data-confirm="1"><span data-lbl>Entfernen</span></button>':'<button class="btn" data-a="close">'+(d.ask?'Später':'Abbrechen')+'</button>')+'<button class="btn pri" data-a="brefsave" data-v="'+esc(bank)+'">Speichern</button></div>';
 sheet(h,keep);}
 function brefKeep(){var v=vals();if(!BREF)return;if("bcode" in v)BREF.code=v.bcode;if("bmax" in v)BREF.max=v.bmax;if("bper" in v)BREF.period=v.bper;if("bext" in v)BREF.ext=v.bext;if("badd" in v)BREF.add=v.badd;}
 
@@ -914,7 +924,9 @@ h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;hei
 var v=verdient();if(v.sum)h+='<div class="grp" style="margin-top:12px"><div class="kv"><span>Eigene Prämien</span><span>'+eur(v.own)+'</span></div><div class="kv"><span>Werber-Prämien</span><span>'+eur(v.wp)+'</span></div><div class="kv"><span><b>Mit Prämio verdient</b></span><span><b>'+eur(v.sum)+'</b></span></div></div>';
 return h+'<p class="note">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>';}
 /* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
-function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;a.refAsked=true;save();
+function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;
+if(CM.HAS_KINDS&&C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();
+if(CM.HAS_KINDS){BREF=null;openBankRef(a.bank,false,true);return true;}
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("check",32,2)+'</span><h1 style="margin:16px 0 6px">Konto eröffnet</h1><p style="color:var(--mu);margin:0">Ab jetzt kannst du selbst Freunde für '+esc(a.bank)+' werben.</p></div>';
 h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
 h+='<div class="btns"><button class="btn" data-a="close">Später</button></div>';sheet(h);return true;}
@@ -1011,15 +1023,18 @@ msgdone:function(v){adminDo(function(){return CM.reportDone(v);},"Erledigt.");},
 tax:function(v){S.profile.tax=v||"";save();var y=window.scrollY;renderAcc();window.scrollTo(0,y);},
 hnew:function(){openBankAdd();},
 bref:function(v){openBankRef(v);},
-brefkind:function(v){brefKeep();BREF.kind=v;openBankRef(BREF.bank,true);},
+brefkind:function(v){brefKeep();BREF.opt=v;BREF.kind=optKind(v);openBankRef(BREF.bank,true);},
 brefsave:async function(v,b){brefKeep();var ru=CM.HAS_KINDS?CM.bankRule(v):{kind:"link"},k=ru.kindFixed?ru.kind:(BREF&&CM.HAS_KINDS?BREF.kind:"link"),x=String(CM.HAS_KINDS?(BREF.code||""):(vals().bcode||"")).trim(),er=document.getElementById("err");
-if(k==="link"&&!x){er.textContent="Bitte einen Link oder Code eingeben.";return;}
-if(k==="link"&&/^[a-z]+:/i.test(x)&&!safe(x)){er.textContent="Links müssen mit https:// beginnen.";return;}
+var cod=CM.HAS_KINDS&&BREF.opt==="code";
+if(k==="link"&&!x){er.textContent=cod?"Bitte deinen Werbecode eingeben.":CM.HAS_KINDS?"Bitte deinen Werbelink eingeben.":"Bitte einen Link oder Code eingeben.";return;}
+if(k==="link"&&cod&&/^[a-z]+:|^www\./i.test(x)){er.textContent="Das ist ein Link. Wähl oben „Link für alle“.";return;}
+if(k==="link"&&!cod&&(CM.HAS_KINDS||/^[a-z]+:/i.test(x))&&!safe(x)){er.textContent="Links müssen mit https:// beginnen.";return;}
 var f={code:k==="link"||k==="angabe"?x:""};if(CM.HAS_KINDS){f.own_kind=ru.kindFixed?null:k;if(!ru.maxFixed){f.own_max=BREF.max;f.own_period=BREF.period;}f.ext_used=BREF.ext;}
-b.disabled=true;try{await CM.saveBankRef(v,f);closeSheet();toast(k==="link"?"Werbelink für "+v+" gespeichert.":"Gespeichert: "+v+".");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
+b.disabled=true;try{await CM.saveBankRef(v,f);closeSheet();toast(k==="link"?(cod?"Werbecode":"Werbelink")+" für "+v+" gespeichert.":"Gespeichert: "+v+".");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
 bcadd:async function(v,b){brefKeep();var l=String(BREF.add||"").split(/\n+/).map(function(x){return x.trim();}).filter(Boolean),er=document.getElementById("err");
 if(!l.length){er.textContent="Bitte mindestens einen Link eintragen.";return;}
-if(l.some(function(x){return /^[a-z]+:/i.test(x)&&!safe(x);})){er.textContent="Links müssen mit https:// beginnen.";return;}
+if(BREF.opt==="einzelnc"){if(l.some(function(x){return /^[a-z]+:|^www\./i.test(x);})){er.textContent="Das sind Links. Wähl oben „Eigener Link je Person“.";return;}}
+else if(l.some(function(x){return !safe(x);})){er.textContent="Links müssen mit https:// beginnen.";return;}
 b.disabled=true;try{if(!C.bankRefs[bankKey(v)])await CM.saveBankRef(v,{code:"",own_kind:CM.bankRule(v).kindFixed?null:"einzeln",own_max:BREF.max,own_period:BREF.period,ext_used:BREF.ext});await CM.addRefCodes(v,l);BREF.add="";openBankRef(v,true);toast(l.length===1?"Link hinzugefügt.":l.length+" Links hinzugefügt.");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
 bcdel:async function(v){brefKeep();try{await CM.deleteRefCode(v);openBankRef(BREF.bank,true);}catch(e){toast(niceError(e));}},
 refrep:async function(v,b){var p=v.split("|");b.disabled=true;try{await CM.markReported(p[0],p[1],p[2]==="1");renderAcc();toast(p[2]==="1"?"Als gemeldet abgehakt.":"Zurückgenommen.");}catch(e){b.disabled=false;toast(niceError(e));}},
