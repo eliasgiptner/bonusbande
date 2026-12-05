@@ -27,6 +27,8 @@ So gehst du vor, Stufe für Stufe:
 
 Nie aus dem Gedächtnis eintragen. Das Abrufdatum steht immer dabei.
 
+Technik (für Claude): Die erlaubten Seiten stehen in den Netzwerk-Einstellungen der Cloud-Umgebung „bonusbande“. Kommt WebFetch nicht durch, die Seite mit `curl` laden und den Text herausziehen (PDFs mit `pdftotext`). Blockt eine Bank automatische Abrufe (403), das nicht umgehen, sondern Stufe 2 nehmen.
+
 ## 1. Die Aktion (Tabelle `offers`)
 
 Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
