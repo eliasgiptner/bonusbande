@@ -24,7 +24,7 @@ An dem Projekt arbeiten mehrere Personen, jeweils mit eigenem Claude. Diese Rege
 
 - Änderungen am Schema nur als neue, fortlaufend nummerierte Datei in `supabase/migrations/` (nächste freie Nummer). Bereits vorhandene Migrationen nicht ändern: Sie sind in der echten Datenbank schon gelaufen.
 - Jede Migration muss gefahrlos mehrfach laufen können (`if not exists`, `create or replace`, `drop … if exists`).
-- Migrationen führt der Projektinhaber von Hand im Supabase SQL Editor aus. Deshalb jede neue SQL-Datei als Schritt in `docs/OFFEN.md` (und bei Bedarf `docs/EINRICHTUNG.md`) eintragen. Die App muss auch funktionieren, solange die Migration noch nicht gelaufen ist (siehe z. B. `HAS_FRISTEN` in `src/lib/community.js`).
+- Migrationen führt der Projektinhaber von Hand im Supabase SQL Editor aus, immer als **eine** Datei: Jede neue SQL-Datei (Migration oder Daten) in `supabase/ausfuehren.txt` anhängen und `npm run sql` laufen lassen. Das baut `supabase/ausfuehren.sql`; nur diese Datei dem Projektinhaber nennen. Meldet er, dass sie gelaufen ist: die Liste leeren und neu bauen. `npm run test:db` prüft, dass die Datei aktuell ist und zweimal hintereinander läuft. Die App muss auch funktionieren, solange die Migration noch nicht gelaufen ist (siehe z. B. `HAS_FRISTEN` in `src/lib/community.js`).
 
 ## Inhalte und Design
 
