@@ -3,6 +3,7 @@
    Jedes Feld bekommt den erwarteten Typ und ein erlaubtes Format. So kann eine
    manipulierte Datei weder HTML einschleusen noch die App zum Absturz bringen. */
 import { imgSrc } from "./util.js";
+import { normParts } from "./parts.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,6 +53,12 @@ function item(a) {
     if (["link", "einzeln", "nachtraeglich", "angabe"].includes(a.refKind)) o.refKind = a.refKind;
     if (a.refNote) o.refNote = str(a.refNote, 400);
     if (a.refClaim !== "" && a.refClaim != null) o.refClaim = int(a.refClaim, 0, 24);
+  }
+  /* Bedingungs-Bausteine und Fortschritt je Baustein */
+  const parts = normParts(a.parts);
+  if (parts.length) {
+    o.parts = parts;
+    o.pd = parts.map((p, i) => int(Array.isArray(a.pd) ? a.pd[i] : 0, 0, p.n));
   }
   if (a.doneSent) o.doneSent = true;
   if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {
