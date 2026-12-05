@@ -228,12 +228,22 @@ try {
   let it = await item();
   ok(it.opened === T0 && it.frist === minus2(iso(addM(T0, 4))) && !(it.est || {}).frist, `Konto eröffnet: Frist für die Bedingungen = 4 Monate minus 2 Tage (${it.frist})`);
   /* Gleich nach der Eröffnung: eigenen Werbelink teilen */
-  await A.page.waitForSelector("#sheet #myref");
-  ok((await sheetText(A.page)).includes("Konto eröffnet") && (await sheetText(A.page)).includes("Jetzt selbst werben"), "Nach „Konto eröffnet“ kommt die Werbelink-Eingabe");
+  await A.page.waitForSelector('#sheet [data-a="brefsave"]');
+  const pop = await sheetText(A.page);
+  ok(pop.includes("Konto eröffnet") && pop.includes("Jetzt selbst werben"), "Nach „Konto eröffnet“ kommt die Werbelink-Eingabe");
+  ok(["Link für alle", "Code für alle", "Eigener Link je Person", "Eigener Code je Person", "Nachträglich melden", "Angabe beim Antrag"].every((t) => pop.includes(t)) && pop.includes("Später"),
+    "Dieselben Werbe-Arten wie unter Konto → Deine Banken, Link und Code getrennt");
+  await A.page.click('#sheet [data-a="brefkind"][data-v="code"]');
+  ok(await A.page.locator('#sheet [data-f="bcode"][placeholder*="MAX123"]').count() === 1, "Code für alle: Feld für den Werbecode");
+  await A.page.fill('#sheet [data-f="bcode"]', "https://example.com/werben/anna");
+  await A.page.click('#sheet [data-a="brefsave"]');
+  ok((await A.page.textContent("#sheet #err")).includes("Das ist ein Link"), "Link im Code-Feld: Hinweis auf „Link für alle“");
+  await A.page.click('#sheet [data-a="brefkind"][data-v="link"]');
+  ok((await A.page.inputValue('#sheet [data-f="bcode"]')) === "https://example.com/werben/anna", "Beim Wechsel der Art bleibt die Eingabe stehen");
+  await A.page.click('#sheet [data-a="brefsave"]');
+  ok(await toastHas(A.page, "Werbelink für Testbank gespeichert"), "Anna teilt ihren Werbelink schon nach der Eröffnung");
+  ok((await waitRow("select 1 from public.bank_refs where bank = 'Testbank' and code = 'https://example.com/werben/anna'")).length === 1, "Gespeichert für die Bank, wie unter Konto → Deine Banken");
   ok((await waitRow("select 1 from public.openings e join public.profiles p on p.id = e.user_id where p.first_name = 'Anna'")).length === 1, "Eröffnung in der Datenbank");
-  await A.page.fill("#myref", "https://example.com/werben/anna");
-  await A.page.click('#sheet [data-a="addref"]');
-  ok(await toastHas(A.page, "Werbelink ist jetzt"), "Anna teilt ihren Werbelink schon nach der Eröffnung");
   ok((await fake.sql("select 1 from public.completions")).rows.length === 0, "Teilen zählt noch nicht als geschafft");
   await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
   const stepOnce = async () => { await A.page.click('#sheet [data-a="step"]'); await A.page.waitForTimeout(200); };
@@ -322,6 +332,9 @@ try {
   await A.page.fill('#sheet [data-f="bcode"]', "javascript:alert(1)");
   await A.page.click('#sheet [data-a="brefsave"]');
   ok((await A.page.textContent("#sheet #err")).includes("https://"), "Gefährlicher Bank-Link wird abgelehnt");
+  await A.page.fill('#sheet [data-f="bcode"]', "ANNA2026");
+  await A.page.click('#sheet [data-a="brefsave"]');
+  ok((await A.page.textContent("#sheet #err")).includes("https://"), "„Link für alle“ verlangt einen Link, Codes gehören zu „Code für alle“");
   await A.page.fill('#sheet [data-f="bcode"]', "https://example.com/neu/anna");
   await A.page.click('#sheet [data-a="brefsave"]');
   ok(await toastHas(A.page, "Werbelink für Neue Bank gespeichert"), "Anna hinterlegt ihren Werbelink für die Bank");
@@ -372,6 +385,11 @@ try {
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("noch 8 frei"), "Limit zählt Werbungen außerhalb der App mit");
   await A.page.click('#p-acc [data-a="bref"][data-v="Einzelbank"]');
+  await A.page.click('#sheet [data-a="brefkind"][data-v="einzelnc"]');
+  ok((await sheetText(A.page)).includes("Neue Codes"), "Eigener Code je Person: Codes statt Links");
+  await A.page.fill('#sheet [data-f="badd"]', "https://example.com/einzel/1");
+  await A.page.click('#sheet [data-a="bcadd"]');
+  ok((await A.page.textContent("#sheet #err")).includes("Das sind Links"), "Links im Code-Register: Hinweis");
   await A.page.click('#sheet [data-a="brefkind"][data-v="einzeln"]');
   await A.page.fill('#sheet [data-f="badd"]', "https://example.com/einzel/1\nhttps://example.com/einzel/2");
   await A.page.click('#sheet [data-a="bcadd"]');
@@ -429,7 +447,7 @@ try {
   console.log("Bedingungs-Bausteine");
   await openTab(B.page, "todo");
   await swipe(B.page, "Neue Bank", 1);
-  await B.page.waitForSelector("#sheet #myref");
+  await B.page.waitForSelector('#sheet [data-a="brefsave"]');
   await B.page.click('#sheet [data-a="close"]');
   await B.page.waitForSelector("#ov.hide", { state: "attached" });
   ok(true, "Werbelink-Eingabe nach der Eröffnung lässt sich mit „Später“ schließen");
