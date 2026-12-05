@@ -227,6 +227,15 @@ try {
   const T0 = iso(new Date()), item = () => A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank"));
   let it = await item();
   ok(it.opened === T0 && it.frist === minus2(iso(addM(T0, 4))) && !(it.est || {}).frist, `Konto eröffnet: Frist für die Bedingungen = 4 Monate minus 2 Tage (${it.frist})`);
+  /* Gleich nach der Eröffnung: eigenen Werbelink teilen */
+  await A.page.waitForSelector("#sheet #myref");
+  ok((await sheetText(A.page)).includes("Konto eröffnet") && (await sheetText(A.page)).includes("Jetzt selbst werben"), "Nach „Konto eröffnet“ kommt die Werbelink-Eingabe");
+  ok((await waitRow("select 1 from public.openings e join public.profiles p on p.id = e.user_id where p.first_name = 'Anna'")).length === 1, "Eröffnung in der Datenbank");
+  await A.page.fill("#myref", "https://example.com/werben/anna");
+  await A.page.click('#sheet [data-a="addref"]');
+  ok(await toastHas(A.page, "Werbelink ist jetzt"), "Anna teilt ihren Werbelink schon nach der Eröffnung");
+  ok((await fake.sql("select 1 from public.completions")).rows.length === 0, "Teilen zählt noch nicht als geschafft");
+  await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
   const stepOnce = async () => { await A.page.click('#sheet [data-a="step"]'); await A.page.waitForTimeout(200); };
   await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
   ok(await A.page.locator('#sheet [data-a="step"]').count() === 1 && (await A.page.textContent("#sheet")).includes("Sind alle 3 geschafft"), "Bedingungen: Hinweis, erst alle Schritte abzuhaken");
@@ -255,11 +264,13 @@ try {
   await swipe(A.page, "Testbank", 1);
   it = await item();
   ok(it.cancel === iso(addM(T0, 12)), `Prämie erhalten: kündigen ab 12 Monaten nach Eröffnung (${it.cancel})`);
-  await A.page.waitForSelector("#sheet #myref");
+  await A.page.waitForSelector("#sheet #paypal");
   ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
-  await A.page.fill("#myref", "https://example.com/werben/anna");
-  await A.page.click('#sheet [data-a="addref"]');
-  ok(await toastHas(A.page, "Werbelink ist jetzt"), "Anna teilt ihren Werbelink");
+  {
+    const want = Math.round(it.amount * 3) / 100, href = await A.page.getAttribute("#sheet #paypal", "href");
+    ok(href === "https://www.paypal.me/EliasGiptner/" + want.toFixed(2) + "EUR", `Danach: 3 % der Prämie als PayPal-Link (${href})`);
+    ok((await sheetText(A.page)).includes("DE23 5001 0517 5460 9240 17") && await A.page.locator("#sheet #myref").count() === 0, "Überweisung als Alternative, keine Werbelink-Eingabe mehr");
+  }
   ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
   /* Doch nicht bekommen: Schritt zurück nimmt „geschafft“ zurück, erneut abhaken trägt es wieder ein */
   await closeSheet(A.page);
@@ -417,6 +428,10 @@ try {
   console.log("Bedingungs-Bausteine");
   await openTab(B.page, "todo");
   await swipe(B.page, "Neue Bank", 1);
+  await B.page.waitForSelector("#sheet #myref");
+  await B.page.click('#sheet [data-a="close"]');
+  await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  ok(true, "Werbelink-Eingabe nach der Eröffnung lässt sich mit „Später“ schließen");
   const nb = () => B.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Neue Bank"));
   ok((await nb()).stage === 1 && (await nb()).parts.length === 2, "Aktion übernimmt die Bausteine");
   ok((await B.page.textContent('#p-todo .swr:has-text("Neue Bank")')).includes("0/2 Bedingungen"), "Liste zeigt erfüllte Bedingungen");

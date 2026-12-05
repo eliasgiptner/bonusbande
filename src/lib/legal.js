@@ -25,7 +25,7 @@ export const DATENSCHUTZ = `
 <ul>
 <li><b>Ohne Konto</b> bleiben alle Eingaben (Aktionen, Fristen, Profil, Geburtsdatum) nur im Speicher deines Browsers auf deinem Gerät. Wir bekommen davon nichts.</li>
 <li><b>Mit Konto</b> speichern wir deine E-Mail-Adresse und ein verschlüsseltes Passwort (Anmeldung), deinen Vor- und Nachnamen (für andere Nutzer sichtbar, damit Freunde dich finden) und eine Kopie deiner App-Daten, damit sie auf all deinen Geräten gleich sind. Diese Kopie sieht nur dein eigenes Konto.</li>
-<li><b>Community</b>: Freundschaften, geschaffte Aktionen, geteilte Werbelinks und Chat-Beiträge. Freunde sehen deine geschafften Aktionen, deine Ranking-Punkte, deine Werbelinks und, falls du es freigibst, wie viel du als Geld-Partner vorstrecken kannst. Öffentliche Chat-Beiträge sehen alle angemeldeten Nutzer mit deinem Namen.</li>
+<li><b>Community</b>: Freundschaften, geschaffte Aktionen, bei welchen Aktionen du ein Konto eröffnet hast (sieht nur du), geteilte Werbelinks und Chat-Beiträge. Freunde sehen deine geschafften Aktionen, deine Ranking-Punkte, deine Werbelinks und, falls du es freigibst, wie viel du als Geld-Partner vorstrecken kannst. Öffentliche Chat-Beiträge sehen alle angemeldeten Nutzer mit deinem Namen.</li>
 <li><b>Gemeldete Aktionen und Nachrichten an das Prämio-Team</b> mit deinem Namen.</li>
 </ul>
 <p>Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Wir verwenden keine Werbe- oder Analyse-Tracker und keine Cookies zu Werbezwecken. Im Browser-Speicher liegt nur, was die App zum Funktionieren braucht (deine Daten und deine Anmeldung).</p>

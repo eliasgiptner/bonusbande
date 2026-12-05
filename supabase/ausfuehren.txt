@@ -2,15 +2,4 @@
 # Daraus baut "npm run sql" die Datei supabase/ausfuehren.sql (alles in einem).
 # Neue SQL-Datei? Hier unten anhängen und "npm run sql" laufen lassen.
 # Ist alles gelaufen? Die Zeilen löschen und "npm run sql" laufen lassen.
-supabase/migrations/0007_bank_werbelinks.sql
-supabase/migrations/0008_werbe_arten.sql
-supabase/daten/werbe_arten.sql
-supabase/migrations/0009_bedingungen.sql
-supabase/daten/bedingungen_2026-12.sql
-supabase/migrations/0010_kontofuehrung.sql
-supabase/daten/kontofuehrung_2026-12.sql
-supabase/daten/kontofuehrung_2026-12b.sql
-supabase/migrations/0011_aktion_details.sql
-supabase/daten/details_2026-12.sql
-supabase/daten/aktionen_2026-12c.sql
-supabase/daten/aktionen_2026-12d.sql
+supabase/migrations/0012_werbelink_ab_eroeffnung.sql

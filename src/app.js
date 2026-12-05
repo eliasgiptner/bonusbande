@@ -10,6 +10,7 @@ import * as CM from "./lib/community.js";
 import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
 import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
+import { spendeBetrag, paypalLink, SPENDE_IBAN } from "./lib/spende.js";
 var C=CM.C;
 
 /* Spruch beim Start */
@@ -300,7 +301,7 @@ KIND_S={link:"Ein Link oder Code, den alle nutzen können.",einzeln:"Die Bank gi
 PER_T={monat:"pro Monat",quartal:"pro Quartal",jahr:"pro Jahr",gesamt:"insgesamt"},BREF=null;
 function freeTxt(f){return f===null||f===undefined?'':f>0?'noch '+f+' frei':'gerade voll';}
 function openBankRef(bank,keep){var r=C.bankRefs[bankKey(bank)],ru=CM.bankRule(bank);
-if(!CM.HAS_KINDS){sheet(H("Werbelink für "+esc(bank))+'<p class="note" style="margin-top:-8px">Deine Freunde sehen ihn in deinem Profil. Bei jeder Aktion von '+esc(bank)+' steht er automatisch in ihrer Werber-Auswahl. Gibt es für eine bestimmte Aktion einen eigenen Link, trägst du den dort ein, sobald du die Prämie hast. Der geht dann vor.</p>'+
+if(!CM.HAS_KINDS){sheet(H("Werbelink für "+esc(bank))+'<p class="note" style="margin-top:-8px">Deine Freunde sehen ihn in deinem Profil. Bei jeder Aktion von '+esc(bank)+' steht er automatisch in ihrer Werber-Auswahl. Gibt es für eine bestimmte Aktion einen eigenen Link, trägst du den dort ein, sobald dein Konto eröffnet ist. Der geht dann vor.</p>'+
 fld("Werbelink oder Code","bcode","text","https://… oder Code",r?r.code:"")+'<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(r?'<button class="btn" data-a="brefdel" data-v="'+esc(bank)+'" data-confirm="1"><span data-lbl>Entfernen</span></button>':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" data-a="brefsave" data-v="'+esc(bank)+'">Speichern</button></div>');return;}
 if(!keep||!BREF||BREF.bank!==bank)BREF={bank:bank,kind:ru.kind,code:r?r.code:"",max:r&&r.own_max!=null?r.own_max:"",period:r&&r.own_period||"jahr",ext:r?r.ext_used||0:0,add:""};
 var d=BREF,k=ru.kindFixed?ru.kind:d.kind,h=H("Werben bei "+esc(bank));
@@ -727,7 +728,7 @@ var INTRO=[
 {i:"todo",h:"So läuft eine Aktion",p:"Jede Aktion hat drei Schritte. Die App zeigt dir immer, was als Nächstes dran ist.",l:["Konto eröffnen","Bedingungen erfüllen, z. B. Gehaltseingang oder ein paar Kartenzahlungen","Abwarten: Erst kommt die Prämie, dann darfst du das Konto wieder kündigen"]},
 {i:"todo",h:"Wischen statt Knöpfe",p:"In der Liste unter <b>Aktionen</b> schiebst du eine Aktion mit dem Finger zur Seite.",x:"swipe"},
 {i:"cal",h:"Keine Frist mehr verpassen",p:"Im Kalender siehst du alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
-{i:"com",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Wer eine Prämie geschafft hat, teilt seinen Werbelink, und oft bekommt ihr beide etwas extra. Im Hilfe-Chat fragt ihr euch gegenseitig, im Ranking seht ihr, wer diesen Monat vorne liegt."},
+{i:"com",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Wer ein Konto eröffnet hat, teilt seinen Werbelink, und oft bekommt ihr beide etwas extra. Im Hilfe-Chat fragt ihr euch gegenseitig, im Ranking seht ihr, wer diesen Monat vorne liegt."},
 {i:"shield",h:"Steuern und Schufa",l:["Prämien unter 256 € im Jahr sind <u>immer steuerfrei</u>. Darüber zahlst du nur Steuern, wenn dein Einkommen über dem Grundfreibetrag liegt. Prämio behält die Grenze im Blick.","Für ein neues Konto fragt die Bank meist bei der Schufa an. Das ist <u>kein negativer Eintrag</u>. Der Score sinkt etwas, nach 12 Monaten sind die Punkte wieder da."]},
 {i:"alert",h:"Bevor du startest",l:["Wer das Konto zu früh kündigt, <u>muss die Prämie oft zurückzahlen</u>. Prämio zeigt dir, ab wann du kündigen kannst.","Prämio ist keine Bank und berät nicht. <u>Es gelten immer die Bedingungen der Bank.</u> Mach bei der Eröffnung nur wahre Angaben."],more:1}];
 function introEl(){var el=document.getElementById(INMODE==="first"?"ob":"intro");if(!el&&INMODE!=="first"){el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","So funktioniert Prämio");document.body.appendChild(el);bindSwipe(el);}return el;}
@@ -784,7 +785,8 @@ var links=[];
 if(a.stage===0&&a.poolId&&offer(a.poolId)&&currentUser())links.push(['pickfor',r?'Werbende Person ändern':'Werbende Person wählen']);
 if(a.stage===1&&(needsMoney(a)||a.buddy))links.push(['bpanel',a.buddy?'Geld-Partner: '+esc(a.buddy.name||"?")+' · '+BST[a.buddy.st]:'Geld-Partner finden']);
 if(r&&a.stage>0)links.push(['showcode','Geworben von '+esc(r.name)]);
-if(a.stage>=3&&a.poolId&&offer(a.poolId))links.push(['mypanel',C.myRefs[a.poolId]?'Dein Werbelink':'Eigenen Werbelink teilen']);
+if(a.stage>=1&&a.poolId&&offer(a.poolId))links.push(['mypanel',C.myRefs[a.poolId]?'Dein Werbelink':'Eigenen Werbelink teilen']);
+if(a.stage>=3&&spendeBetrag(a.amount))links.push(['spende','Prämio unterstützen']);
 links.push(['editdata','Daten bearbeiten']);
 if(links.length)h+='<div class="tl">'+links.map(function(l){return'<button class="inl" data-a="'+l[0]+'" data-v="'+a.id+'">'+l[1]+'</button>';}).join('<span>·</span>')+'</div>';h+='</div>';
 if(a.poolId&&offer(a.poolId)&&a.stage<4)h+='<div class="grp" style="margin-top:12px">'+feeRow(offer(a.poolId))+'</div>';
@@ -825,8 +827,8 @@ function openBreq(uid,iid){var a=itemById(iid),u=person(uid),need=needAmt(a)||""
 var h=backBtn("buddy","Zurück",iid)+'<div style="display:flex;align-items:center;gap:14px;margin:10px 4px 6px">'+av(u,48)+'<h1 style="margin:0">Anfrage an '+esc(u.name)+'</h1></div>'+fld("Betrag in €","amt","number","700",need);
 h+='<label>Nachricht</label><textarea data-f="x" rows="4">Hi '+esc(u.name.split(" ")[0])+', kannst du mir für meine '+esc(a.bank)+'-Aktion '+(need?eur(need):'den Betrag')+' überweisen? Ich überweise es dir direkt zurück, sobald es angekommen ist. Danke!</textarea>';
 h+='<p class="note">Die Nachricht schickst du selbst, zum Beispiel per WhatsApp. Prämio merkt sich, wen du gefragt hast, und hilft dir beim Nachverfolgen.</p><div class="btns"><button class="btn pri" data-a="bsend" data-v="'+uid+'|'+iid+'">Nachricht teilen</button></div>';sheet(h);}
-/* Eigenen Werbelink teilen, sobald die Prämie da ist. Die Datenbank prüft, dass ich die Aktion geschafft habe. */
-function myRefBox(a){if(!a.poolId||a.stage<3)return'';var mine=C.myRefs[a.poolId];
+/* Eigenen Werbelink teilen, sobald das Konto eröffnet ist. Die Datenbank prüft, dass ich eröffnet (openings) oder geschafft habe. */
+function myRefBox(a){if(!a.poolId||a.stage<1)return'';var mine=C.myRefs[a.poolId];
 var h=sec("Dein Werbelink");
 if(!currentUser())return h+needLogin("Mit Konto erscheint dein Werbelink bei deinen Freunden in der Werber-Auswahl.");
 if(mine)h+='<div class="grp"><div class="kv"><span style="word-break:break-all">'+esc(mine.code)+'</span><span style="display:flex;gap:8px;align-items:center"><button class="pill" data-a="unref" data-v="'+a.id+'" data-confirm="1">Entfernen</button></span></div></div><p class="note">Deine Freunde sehen den Link, wenn sie diese Aktion starten.</p>';
@@ -838,13 +840,24 @@ else{if(!String(v.bank||"").trim()){document.getElementById("err").textContent="
 v.sn=num(v.sn);v.sd=Math.min(num(v.sd),v.sn||num(v.sd));v.amount=num(v.amount);v.stage=Number(v.stage);v.lock=num(v.lock);v.bank=bankName(v.bank);}
 if(id==="new"){if(!DRAFT)return;S.items.push(DRAFT);id=DRAFT.id;DRAFT=null;}
 var hit=null;S.items.forEach(function(a){if(a.id===id){if(a.stage<3&&v.stage>=3)hit=a;["frist","payout","cancel"].forEach(function(k){if(a.est&&v[k]!==undefined&&v[k]!==a[k])delete a.est[k];});for(var k in v)a[k]=v[k];}});save();closeSheet();if(hit)markDone(hit);}
-/* Prämie erhalten: in der Community als geschafft melden und anbieten, den eigenen Werbelink zu teilen */
+/* Prämie erhalten: in der Community als geschafft melden und um freiwillige Unterstützung bitten */
 function markDone(a){if(a.doneSent)return;a.doneSent=true;save();
 if(a.poolId&&currentUser())CM.markCompleted(a.poolId).then(function(){return CM.loadMine();}).catch(function(e){console.warn(e);a.doneSent=false;save();});
 var tot=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){return n+(Number(x.amount)||0);},0);
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+esc(a.bank)+' hat dir '+eur(a.amount)+' gebracht. Insgesamt hast du mit Prämio schon '+eur(tot)+' gesammelt.'+(a.poolId&&currentUser()?' Das bringt dir 3 Punkte im Ranking.':'')+'</p></div>';
-if(a.poolId&&offer(a.poolId)&&currentUser()&&!C.myRefs[a.poolId])h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
-h+='<div class="btns"><button class="btn" data-a="close">Fertig</button></div>';sheet(h);}
+var sp=spendeBox(a);h+=sp;
+h+='<div class="btns"><button class="btn" data-a="close">'+(sp?'Diesmal nicht':'Fertig')+'</button></div>';sheet(h);}
+/* 3 % der Prämie für Prämio: Betrag ausgerechnet, PayPal-Link mit Betrag, sonst Überweisung */
+function spendeBox(a){var b=spendeBetrag(a.amount);if(!b)return'';var kv=function(k,v){return'<div class="kv"><span>'+k+'</span><span>'+v+'</span></div>';};var bt=b.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+return sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 3 % deiner Prämie an den Entwickler weiter: <b>'+esc(bt)+'</b>. Das ist freiwillig.</p>'+
+'<a class="btn pri" style="display:block;text-align:center" id="paypal" href="'+esc(paypalLink(b))+'" target="_blank" rel="noopener noreferrer">'+esc(bt)+' mit PayPal senden</a>'+
+'<div class="grp" style="margin-top:12px">'+kv("Oder per Überweisung an",esc(OWNER.name))+kv("IBAN",'<button class="inl" data-a="copy" data-v="'+esc(SPENDE_IBAN.replace(/ /g,""))+'" aria-label="IBAN kopieren"><b>'+esc(SPENDE_IBAN)+'</b> · Kopieren</button>')+kv("Betrag",esc(bt))+kv("Verwendungszweck","Prämio")+'</div>'+
+'<p class="note">Das Geld geht direkt an '+esc(OWNER.name)+', den Entwickler von Prämio. Es ist keine steuerlich absetzbare Spende.</p>';}
+/* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
+function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;a.refAsked=true;save();
+var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("check",32,2)+'</span><h1 style="margin:16px 0 6px">Konto eröffnet</h1><p style="color:var(--mu);margin:0">Ab jetzt kannst du selbst Freunde für '+esc(a.bank)+' werben.</p></div>';
+h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
+h+='<div class="btns"><button class="btn" data-a="close">Später</button></div>';sheet(h);return true;}
 /* Einen Schritt zurück. Nimmt „Prämie erhalten“ zurück, zählt die Aktion nicht mehr als geschafft. */
 function stepBack(id){var a=itemById(id);if(!a||a.stage<1)return false;var was=a.stage;a.stage--;if(was===1){a.sd=0;if(a.parts)a.pd=a.parts.map(function(){return 0;});if(a.ref&&a.poolId)CM.refOpened(a.poolId,null).catch(function(e){console.warn(e);});}if(was===3){delete a.recv;unDone(a);}save();render();return true;}
 /* Ganz vorne nach links gewischt: Die Aktion kommt zurück in die Aktionsliste (Pool) und lässt sich dort neu starten.
@@ -884,8 +897,8 @@ tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosub
 edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
 cseg:function(v){comSeg=v;renderCom();},
 choose:function(v){openPick(v,null);},
-adv:function(v){var got=null,fin=null,a0=itemById(v);if(a0&&condOpen(a0)){toast("Erst alle Bedingungen erfüllen: "+(a0.sd||0)+" von "+a0.sn+" geschafft.");return;}S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===0){if(!a.opened)a.opened=todayIso;if(a.ref&&a.poolId)CM.refOpened(a.poolId,a.opened).catch(function(e){console.warn(e);});}if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}if(a.stage===3)a.cancelled=todayIso;a.stage++;planStage(a);if(a.stage===4)fin=a;}});save();render();
-if(got){markDone(got);return;}if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
+adv:function(v){var got=null,fin=null,op=null,a0=itemById(v);if(a0&&condOpen(a0)){toast("Erst alle Bedingungen erfüllen: "+(a0.sd||0)+" von "+a0.sn+" geschafft.");return;}S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===0){op=a;if(!a.opened)a.opened=todayIso;if(a.ref&&a.poolId)CM.refOpened(a.poolId,a.opened).catch(function(e){console.warn(e);});if(a.poolId&&currentUser())CM.markOpened(a.poolId).catch(function(e){console.warn(e);});}if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}if(a.stage===3)a.cancelled=todayIso;a.stage++;planStage(a);if(a.stage===4)fin=a;}});save();render();
+if(got){markDone(got);return;}if(op&&askRef(op))return;if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 pstep:function(v){var p=v.split("|"),a=itemById(p[0]),i=Number(p[1]),d=Number(p[2]);if(!a||!a.parts||!a.parts[i])return;a.pd=a.parts.map(function(x,k){return Number((a.pd||[])[k])||0;});
 var was=condOpen(a);a.pd[i]=Math.max(0,Math.min(a.parts[i].n,a.pd[i]+d));save();if(was&&!condOpen(a))toast("Alle Bedingungen erfüllt. Jetzt kannst du weiter.");render();KEEP=true;openForm(a.id);},
 step:function(v){S.items.forEach(function(a){if(a.id===v&&a.sn){a.sd=Math.min(a.sn,(a.sd||0)+1);if(a.sd>=a.sn)toast("Alle Bedingungen erfüllt. Jetzt kannst du weiter.");}});save();render();if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
@@ -924,7 +937,7 @@ showcode:function(v){var r=refOf(itemById(v));if(r)codeSheet(r,false);},
 copy:function(v){try{navigator.clipboard.writeText(v).then(function(){toast("Kopiert.");},function(){toast("Kopieren nicht möglich. Bitte markieren und kopieren.");});}catch(e){toast("Kopieren nicht möglich.");}},
 addref:async function(v){var a=itemById(v),x=document.getElementById("myref").value.trim();if(!a)return;if(!x){toast("Bitte Link oder Code einfügen.");return;}
 if(/^[a-z]+:/i.test(x)&&!safe(x)){toast("Bitte einen normalen https-Link oder einen Code eintragen.");return;}
-try{if(!C.done[a.poolId])await CM.markCompleted(a.poolId);await CM.shareRef(a.poolId,x);openPanel(v,"m");toast("Dein Werbelink ist jetzt bei deinen Freunden in der Auswahl.");}catch(e){toast(niceError(e));}},
+try{if(a.stage>=3){if(!C.done[a.poolId])await CM.markCompleted(a.poolId);}else await CM.markOpened(a.poolId);await CM.shareRef(a.poolId,x);openPanel(v,"m");toast("Dein Werbelink ist jetzt bei deinen Freunden in der Auswahl.");}catch(e){toast(e&&e.code==="42501"&&a.stage<3?"Deinen Werbelink kannst du hier teilen, sobald die Prämie da ist.":niceError(e));}},
 unref:async function(v){var a=itemById(v);if(!a)return;try{await CM.unshareRef(a.poolId);openPanel(v,"m");}catch(e){toast(niceError(e));}},
 contact:function(v){openContact(v);},
 docontact:async function(){var f=vals(),b=document.getElementById("cbtn");if(!f.x.trim()){document.getElementById("err").textContent="Bitte beschreib kurz dein Anliegen.";return;}
@@ -966,6 +979,7 @@ deckitem:function(v){FROMDECK=true;openForm(v);},
 dmove:function(v){var dk=document.getElementById("deck");if(!dk)return;var i=Math.max(0,Math.min(dk.children.length-1,deckIdx()+Number(v)));dk.children[i].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},
 bpanel:function(v){openPanel(v,"b");},
 mypanel:function(v){openPanel(v,"m");},
+spende:function(v){var a=itemById(v);if(!a)return;sheet(backBtn("edit","Zurück",v)+H("Prämio unterstützen")+spendeBox(a).replace(sec("Prämio unterstützen"),""));},
 editdata:function(v){openEdit(v);},
 forgot:function(){openForgot();},authhelp:function(){openAuthHelp();},
 dofgt:function(){doForgot();},

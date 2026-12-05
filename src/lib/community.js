@@ -238,6 +238,13 @@ export async function markCompleted(offerId) {
   /* Wer mich geworben hat, bekommt den Erfolg angerechnet */
   await sb.from("ref_uses").update({ status: "done" }).eq("user_id", currentUser().id).eq("offer_id", offerId);
 }
+/** Konto eröffnet: erlaubt, den eigenen Werbelink schon jetzt zu teilen (Migration 0012).
+    Fehlt die Tabelle noch, passiert nichts; Teilen geht dann erst nach der Prämie. */
+export async function markOpened(offerId) {
+  if (!currentUser()) return;
+  const r = await sb.from("openings").insert({ offer_id: offerId });
+  if (r.error && r.error.code !== "23505") console.warn(r.error);
+}
 /** „Geschafft“ zurücknehmen (Schritt zurück oder Aktion gelöscht). Ein Werbelink zählt dann auch nicht mehr als Erfolg. */
 export async function unmarkCompleted(offerId) {
   if (!currentUser()) return;
