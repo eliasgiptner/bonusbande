@@ -11,7 +11,8 @@
     "test:e2e": "npm run build:test && node tests/e2e/smoke.mjs && node tests/e2e/community.mjs",
     "icons": "node scripts/make-icons.mjs",
     "build:test": "VITE_SUPABASE_URL=http://127.0.0.1:54321 vite build --outDir dist-test",
-    "test:db": "bash supabase/test/run.sh"
+    "test:db": "bash supabase/test/run.sh",
+    "sql": "bash scripts/sql-sammeln.sh"
   },
   "devDependencies": {
     "pg": "^8.23.1",
