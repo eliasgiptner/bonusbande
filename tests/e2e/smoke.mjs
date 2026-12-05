@@ -279,6 +279,19 @@ try {
   const up = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
   ok(!up.users && !up.pool && !up.refs && up.items.length === 1 && up.items[0].poolId === "" && up.items[0].ref === "", "Beispieldaten entfernt, eigene Aktion behalten");
 
+  console.log("Deine Banken zeigt nur offene oder gesperrte Banken");
+  await page.evaluate(() => {
+    const d = JSON.parse(localStorage.getItem("praemien-planer-v2")), m = new Date(); m.setMonth(m.getMonth() - 1);
+    d.profile.history = [{ bank: "Altbank", closed: "2015-01-01" }, { bank: "Offenbank", closed: "" }, { bank: "Sperrbank", closed: m.toISOString().slice(0, 10) }];
+    d.items.push({ id: "x2", poolId: "", bank: "Fertigbank", amount: 50, stage: 4, cond: "x", cancel: "2015-01-01", cancelled: "2015-01-01", lock: 12 });
+    localStorage.setItem("praemien-planer-v2", JSON.stringify(d));
+  });
+  await page.reload();
+  await page.click('nav [data-v="acc"]');
+  const acc = await page.textContent("#p-acc");
+  ok(acc.includes("Offenbank") && acc.includes("Sperrbank") && acc.includes("1822direkt"), "Offene Konten, gesperrte Banken und laufende Aktionen stehen da");
+  ok(!acc.includes("Altbank") && !acc.includes("Fertigbank"), "Banken, bei denen man wieder Neukunde ist, sind ausgeblendet");
+
   console.log("Offline");
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   const swReady = await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
