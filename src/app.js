@@ -8,7 +8,7 @@ import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
 import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
-import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck } from "./lib/parts.js";
+import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
 var C=CM.C;
 
@@ -132,9 +132,9 @@ function badge(c){return c.ok?(c.warn?'<span class="bdg wa"><i></i>'+(c.grp?'Bit
 function sec(t,r){return'<div class="sec"><span>'+t+'</span>'+(r!=null?'<span>'+r+'</span>':'')+'</div>';}
 function dueTxt(d){return d<0?(d===-1?'seit gestern überfällig':'seit '+(-d)+' Tagen überfällig'):d===0?'heute':d===1?'morgen':'in '+d+' Tagen';}
 function dueCls(d){return d<0?'no':d<=3?'wa':'mu';}
-function gcal(a,k){var d0=a[k].replace(/-/g,""),d1=iso(new Date(new Date(a[k]+"T00:00:00").getTime()+864e5+36e5)).replace(/-/g,"");
-return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(a.bank+": "+EV[k])+"&dates="+d0+"/"+d1+"&details="+encodeURIComponent((a.cond||"")+"\nAus Prämio");}
-function remLink(a,k){return'<a class="rem" href="'+esc(gcal(a,k))+'" target="_blank" rel="noopener" aria-label="In Google Kalender eintragen" title="In Google Kalender eintragen">'+ic("bell",17)+'</a>';}
+function gcal(a,k,e){var dt=e?e.date:a[k],d0=dt.replace(/-/g,""),d1=iso(new Date(new Date(dt+"T00:00:00").getTime()+864e5+36e5)).replace(/-/g,"");
+return"https://calendar.google.com/calendar/render?action=TEMPLATE&text="+encodeURIComponent(a.bank+": "+(e?e.label:EV[k]))+"&dates="+d0+"/"+d1+"&details="+encodeURIComponent((a.cond||"")+"\nAus Prämio");}
+function remLink(a,k,e){return'<a class="rem" href="'+esc(gcal(a,k,e))+'" target="_blank" rel="noopener" aria-label="In Google Kalender eintragen" title="In Google Kalender eintragen">'+ic("bell",17)+'</a>';}
 function breakdown(u,lt){var c=lt?"chip lt":"chip",n=function(k){return Number(u[k])||0;};return'<div class="chips"><span class="'+c+'">'+n("done")+' geschafft</span><span class="'+c+'">'+n("helped")+'× geholfen</span><span class="'+c+'">'+n("added")+(n("added")===1?' Aktion':' Aktionen')+' gemeldet</span><span class="'+c+'">'+n("active")+(n("active")===1?' Beitrag':' Beiträge')+'</span></div>';}
 
 var LIQ=[[0,"keine Angabe"],[500,"bis 500 €"],[1000,"bis 1.000 €"],[2500,"bis 2.500 €"],[5000,"mehr als 2.500 €"]];
@@ -174,7 +174,10 @@ h+=sec("Bis zur Prämie",w2.length).replace('class="sec"','class="sec sub"')+gro
 document.getElementById("p-todo").innerHTML=h;}
 /* ---------- Seite: Kalender ---------- */
 var calM=new Date(),selDay=null;calM.setDate(1);
-function events(){var r=[];S.items.forEach(function(a){["open","frist","payout","cancel"].forEach(function(k){if(a[k])r.push({date:a[k],color:a.color,bank:a.bank,label:EV[k],a:a,k:k});});});return r;}
+/* Termine je Aktion. Eröffnung und Bedingungs-Frist nur, solange der Schritt noch offen ist;
+   im Schritt „Bedingungen erfüllen“ dazu Erinnerungen für jede offene Bedingung (partReminders). */
+function events(){var r=[];S.items.forEach(function(a){["open","frist","payout","cancel"].forEach(function(k){if(a[k]&&(k!=="open"||a.stage===0)&&(k!=="frist"||a.stage<=1))r.push({date:a[k],color:a.color,bank:a.bank,label:EV[k],a:a,k:k});});
+if(a.stage===1&&a.parts&&a.parts.length)partReminders(a.parts,a.pd,a.opened||todayIso,todayIso,a.frist).forEach(function(x){r.push({date:x.date,color:a.color,bank:a.bank,label:x.label,a:a,k:"part"});});});return r;}
 function renderCal(){var ev=events(),mo=calM.getMonth();
 var h='<div class="qcard gl"><div class="qt'+(DOCKED?'':' wait')+'">'+esc(QUOTE)+'</div></div><div class="mh"><button class="nb" data-a="cm" data-v="-1" aria-label="Vorheriger Monat">'+ic("back",18)+'</button><b>'+calM.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+'</b><button class="nb" data-a="cm" data-v="1" aria-label="Nächster Monat">'+ic("chev",18)+'</button></div><div class="cal"><div class="grid">';
 ["Mo","Di","Mi","Do","Fr","Sa","So"].forEach(function(w){h+='<div class="wd">'+w+'</div>';});
@@ -185,7 +188,7 @@ var dots=ev.filter(function(e){return e.date===di;}).slice(0,4).map(function(e){
 h+='<button class="day'+(d.getMonth()!==mo?' out':'')+(di===todayIso?' today':'')+(di===selDay?' sel':'')+'" data-a="day" data-v="'+di+'"><span>'+d.getDate()+'</span><span class="dots">'+dots+'</span></button>';}
 h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.date===day;});
 h+='<div class="grp" style="margin-top:14px">';if(!list.length)h+='<div class="muted">An diesem Tag ist nichts zu tun</div>';
-list.forEach(function(e){h+='<button class="it" data-a="edit" data-v="'+e.a.id+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+e.label+'</div></div>'+remLink(e.a,e.k)+'</button>';});
+list.forEach(function(e){h+='<button class="it" data-a="edit" data-v="'+e.a.id+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+esc(e.label)+'</div></div>'+remLink(e.a,e.k,e)+'</button>';});
 h+='</div>';var td=todos();
 h+='<button class="cta" data-a="'+(td.length?'deck':'menu')+'">'+ic("arrow",19)+'Weitermachen'+(td.length?' <span class="tg ac" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
