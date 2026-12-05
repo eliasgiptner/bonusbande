@@ -173,6 +173,25 @@ try {
     await page.reload(); await page.click('nav [data-v="todo"]');
   }
 
+  console.log("Prämio unterstützen: nach der Prämie");
+  {
+    await page.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem("praemien-planer-v2"));
+      st.items.push({ id: "sp0", bank: "Spendbank C", amount: 150, stage: 2, opened: "2026-01-01" });
+      localStorage.setItem("praemien-planer-v2", JSON.stringify(st));
+    });
+    await page.reload(); await page.click('nav [data-v="todo"]');
+    await page.click("#p-todo .wfold summary");
+    await swipe(page, "Spendbank C", 1);
+    await page.waitForSelector("#sheet #paypal");
+    ok((await page.getAttribute("#sheet #paypal", "href")) === "https://www.paypal.me/EliasGiptner/1.50EUR", "Nach „Prämie erhalten“: 1 % der Prämie als PayPal-Link");
+    ok((await page.textContent("#sheet")).includes("DE23 5001 0517 5460 9240 17"), "Überweisung als Alternative");
+    await page.click('#sheet [data-a="close"]');
+    const sp0 = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.id === "sp0"));
+    ok(sp0.sp === "nein", "Nicht gespendet wird gemerkt");
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((a) => a.id !== "sp0"); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
+  }
+
   console.log("Prämio unterstützen: Erinnerung alle 6 Monate");
   {
     const old = new Date(); old.setMonth(old.getMonth() - 7);

@@ -73,6 +73,8 @@ export function offerFromDb(r) {
     product: r.product || "", payKind: r.payout_kind || "", payNote: r.payout_note || "", code: r.promo_code || "",
     openVia: r.open_via || "", ident: r.ident || "", refCombo: r.ref_combo ?? "", source: r.source || "",
     checked: r.checked_at ? String(r.checked_at).slice(0, 10) : "",
+    /* Werber-Prämie (0013_werber_praemie.sql); leer = steht nicht in den Bedingungen */
+    refBonus: r.ref_bonus ?? "", refWhen: r.ref_when || "", refParts: normParts(r.ref_parts), refDays: r.ref_days ?? "",
   };
 }
 /* Gibt es die Fristen-Spalten schon (0006_fristen.sql gelaufen)? Sonst lässt die App sie beim Speichern weg. */
@@ -83,6 +85,8 @@ let HAS_PARTS = false;
 let HAS_FEE = false;
 /* Gibt es die einheitlichen Angaben schon (0011)? */
 let HAS_DETAILS = false;
+/* Gibt es die Angaben zur Werber-Prämie schon (0013)? */
+let HAS_REFBONUS = false;
 const ONE_OF = (v, list) => (list.indexOf(v) >= 0 ? v : null);
 const TRI = (v) => (v === true || v === "ja" ? true : v === false || v === "nein" ? false : null);
 export function offerToDb(o) {
@@ -110,11 +114,16 @@ export function offerToDb(o) {
     source: /^https:\/\/[^\s"'<>]+$/i.test(String(o.source || "").trim()) ? String(o.source).trim().slice(0, 500) : null,
     checked_at: /^\d{4}-\d{2}-\d{2}$/.test(o.checked || "") ? o.checked : null,
   };
+  const wb = !HAS_REFBONUS ? {} : {
+    ref_bonus: opt(o.refBonus, 100000), ref_when: ONE_OF(o.refWhen, ["eroeffnung", "bedingungen", "praemie"]),
+    ref_parts: normParts(o.refParts).length ? normParts(o.refParts) : null, ref_days: opt(o.refDays, 730),
+  };
   return {
     ...fr,
     ...pa,
     ...fe,
     ...de,
+    ...wb,
     bank: String(o.bank || "").trim().slice(0, 60),
     amount: n(o.amount, 0, 100000),
     cond: String(o.cond || "").trim().slice(0, 500),
@@ -149,7 +158,7 @@ export async function loadPublic() {
   HAS_KINDS = !bi.error;
   C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
-  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; HAS_DETAILS = "promo_code" in rows[0]; }
+  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; HAS_DETAILS = "promo_code" in rows[0]; HAS_REFBONUS = "ref_bonus" in rows[0]; }
   C.pool = rows.map(offerFromDb);
   C.rates = check(r).map(rateFromDb);
   writeCache();
@@ -302,7 +311,8 @@ export async function loadReferrals() {
   const rows = check(await sb.rpc("my_referrals"));
   const names = await namesFor(rows.map((x) => x.user_id));
   C.referrals = rows.map((x) => ({ user: x.user_id, name: names[x.user_id] || "Jemand", offer: x.offer_id, bank: x.bank, kind: x.kind, status: x.status,
-    at: String(x.created_at || "").slice(0, 10), opened: x.opened_at || "", reported: !!x.reported_at, claimUntil: x.claim_until || "" }));
+    at: String(x.created_at || "").slice(0, 10), opened: x.opened_at || "", reported: !!x.reported_at, claimUntil: x.claim_until || "",
+    refOk: x.ref_ok_at || "", refBonus: x.ref_bonus ?? "", refWhen: x.ref_when || "", refDays: x.ref_days ?? "" }));
   writeCache();
   return C.referrals;
 }
@@ -313,6 +323,12 @@ export async function markReported(userId, offerId, done) {
   writeCache();
 }
 /** Geworbene Person: Konto eröffnet (Datum) bzw. zurückgenommen (null). Bei „nachträglich“ bekommt der Werber Bescheid. */
+/** Geworbene Person: alles für die Werber-Prämie erfüllt (Datum) oder zurückgenommen (null). Ohne 0013 passiert nichts. */
+export async function refOk(offerId, date) {
+  const u = currentUser();
+  if (!HAS_KINDS || !HAS_REFBONUS || !u) return;
+  check(await sb.from("ref_uses").update({ ref_ok_at: date || null }).eq("user_id", u.id).eq("offer_id", offerId));
+}
 export async function refOpened(offerId, date) {
   const u = currentUser();
   if (!HAS_KINDS || !u) return;

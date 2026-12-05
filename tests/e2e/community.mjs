@@ -176,6 +176,14 @@ try {
   await A.page.selectOption('#sheet [data-f="ident"]', "video");
   await A.page.selectOption('#sheet [data-f="refCombo"]', "nein");
   await A.page.fill('#sheet [data-f="source"]', "https://example.com/bedingungen");
+  await A.page.fill('#sheet [data-f="refBonus"]', "40");
+  await A.page.fill('#sheet [data-f="refDays"]', "14");
+  await A.page.selectOption('#sheet [data-f="refWhen"]', "bedingungen");
+  await A.page.selectOption('#sheet [data-f="pfor"]', "w");
+  await A.page.selectOption('#sheet [data-f="pt"]', "karte");
+  await A.page.fill('#sheet [data-f="pn"]', "2");
+  await A.page.click('#sheet [data-a="padd"]');
+  ok((await A.page.textContent("#swparts")).includes("2 Kartenzahlungen") && !(await A.page.textContent("#sparts")).includes("Kartenzahlung"), "Zusätzliche Werber-Bedingung landet in der eigenen Liste");
   await A.page.click('#sheet [data-a="dosubmit"]');
   ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130 and keep_months = 0 and payout_date = '2027-05-31' and cond_months is null")).length === 1, "Änderung samt Fristen in der Datenbank (leer bleibt leer, 0 bleibt 0)");
@@ -189,6 +197,8 @@ try {
   ok(["Wer darf mitmachen", "Was du tun musst", "Was du bekommst", "Wichtig beim Antrag"].every((x) => ot.includes(x)), "Aktion zeigt die vier Blöcke");
   ok(ot.includes("NEU2026") && ot.includes("nur mit Video-Ident") && ot.includes("Nicht mit Kunden werben Kunden kombinierbar") && ot.includes("nur ein Girokonto zählt"), "Aktionscode, Legitimation, Werben und Neukunden-Regel stehen da");
   ok((await sheetText(A.page)).includes("bis zur Prämie") && (await sheetText(A.page)).includes("31.05.2027"), "Fristen stehen in der Aktion");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and ref_bonus = 40 and ref_days = 14 and ref_when = 'bedingungen' and ref_parts->0->>'t' = 'karte' and jsonb_array_length(parts) = 2")).length === 1, "Werber-Prämie in der Datenbank, getrennt von den Bausteinen");
+  ok(ot.includes("Werber bekommt") && ot.includes("40,00 €") && ot.includes("zusätzlich: 2 Kartenzahlungen") || (await sheetText(A.page)).includes("zusätzlich: 2 Kartenzahlungen"), "Aktion zeigt die Werber-Prämie");
   await closeSheet(A.page);
 
   console.log("Schufa-Hinweis und Häufige Fragen");
@@ -264,14 +274,9 @@ try {
   await swipe(A.page, "Testbank", 1);
   it = await item();
   ok(it.cancel === iso(addM(T0, 12)), `Prämie erhalten: kündigen ab 12 Monaten nach Eröffnung (${it.cancel})`);
-  await A.page.waitForSelector("#sheet #paypal");
+  await A.page.waitForSelector('#sheet [data-a="close"]');
   ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
-  {
-    const want = Math.round(it.amount) / 100, href = await A.page.getAttribute("#sheet #paypal", "href");
-    ok(href === "https://www.paypal.me/EliasGiptner/" + want.toFixed(2) + "EUR", `Danach: 1 % der Prämie als PayPal-Link (${href})`);
-    ok((await sheetText(A.page)).includes("DE23 5001 0517 5460 9240 17") && await A.page.locator("#sheet #myref").count() === 0, "Überweisung als Alternative, keine Werbelink-Eingabe mehr");
-    ok((await item()).sp === "nein", "Nicht gespendet wird gemerkt");
-  }
+  ok(await A.page.locator("#sheet #paypal").count() === 0 && await A.page.locator("#sheet #myref").count() === 0 && !(await item()).sp, "Admin: keine Spenden-Anfrage (und keine Werbelink-Eingabe mehr)");
   ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
   /* Doch nicht bekommen: Schritt zurück nimmt „geschafft“ zurück, erneut abhaken trägt es wieder ein */
   await closeSheet(A.page);
@@ -310,6 +315,33 @@ try {
   ok(freed, "Zurück in die Aktionsliste: Werbelink-Platz wird frei");
   await B.page.click("#toast .tact");
   ok((await waitRow("select 1 from public.ref_uses u join public.profiles p on p.id = u.user_id where p.first_name = 'Ben'")).length === 1, "Rückgängig: Werbelink wieder vermerkt");
+
+  console.log("Werber-Prämie");
+  await fake.sql("update public.offers set ref_bonus = 25, ref_when = 'eroeffnung', ref_days = 10 where bank = 'Testbank'");
+  await syncNow(B.page);
+  await openTab(B.page, "todo");
+  await swipe(B.page, "Testbank", 1);
+  await B.page.waitForSelector("#sheet #myref");
+  await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  ok((await waitRow("select 1 from public.ref_uses u join public.profiles p on p.id = u.user_id where p.first_name = 'Ben' and u.ref_ok_at = current_date")).length === 1,
+    "Ben eröffnet: „für den Werber erfüllt“ steht in der Datenbank");
+  {
+    const due = new Date(); due.setDate(due.getDate() + 11);
+    const dueTxt = String(due.getDate()).padStart(2, "0") + "." + String(due.getMonth() + 1).padStart(2, "0") + "." + due.getFullYear();
+    await syncNow(A.page);
+    await openTab(A.page, "acc");
+    const acc = await A.page.textContent("#p-acc");
+    ok(acc.includes("Deine Werbungen") && acc.includes("Ben") && acc.includes("erwartet am " + dueTxt), `Anna sieht, wann ihre Werber-Prämie kommt (${dueTxt})`);
+    await A.page.click('#p-acc [data-a="wpgot"]');
+    ok(await A.page.inputValue('#sheet [data-f="wamt"]') === "25", "Betrag aus den Bedingungen ist vorausgefüllt");
+    await A.page.click('#sheet [data-a="wpsave"]');
+    await A.page.waitForSelector('#sheet [data-a="close"]');
+    ok((await sheetText(A.page)).includes("Werber-Prämie erhalten") && await A.page.locator("#sheet #paypal").count() === 0, "Werber-Prämie erhalten (Admin: ohne Spenden-Anfrage)");
+    await A.page.click('#sheet [data-a="close"]');
+    const wp = await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).wp || []);
+    ok(wp.length === 1 && wp[0].amount === 25 && !wp[0].sp, "Werber-Prämie gespeichert");
+    ok((await A.page.textContent("#p-acc")).includes("Mit Prämio verdient"), "Konto zeigt, was man mit Prämio verdient hat");
+  }
 
   console.log("Werbelink-Portfolio");
   await openTab(A.page, "acc");
@@ -434,27 +466,30 @@ try {
   await B.page.waitForSelector("#ov.hide", { state: "attached" });
   ok(true, "Werbelink-Eingabe nach der Eröffnung lässt sich mit „Später“ schließen");
   const nb = () => B.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Neue Bank"));
-  ok((await nb()).stage === 1 && (await nb()).parts.length === 2, "Aktion übernimmt die Bausteine");
+  ok((await nb()).stage === 1 && (await nb()).parts.length === 3 && (await nb()).parts[2].w === true, "Aktion übernimmt die Bausteine, dazu die für den Werber");
   ok((await B.page.textContent('#p-todo .swr:has-text("Neue Bank")')).includes("0/2 Bedingungen"), "Liste zeigt erfüllte Bedingungen");
   await swipe(B.page, "Neue Bank", 1);
   ok((await nb()).stage === 1, "Weiterwischen gesperrt, solange Bausteine offen sind");
   await B.page.locator("#p-todo .it", { hasText: "Neue Bank" }).click();
-  ok(await B.page.locator("#sheet .it.part").count() === 2, "Jeder Baustein hat eine eigene Zeile");
+  ok(await B.page.locator("#sheet .it.part").count() === 3 && (await sheetText(B.page)).includes("für deinen Werber"), "Jeder Baustein hat eine eigene Zeile, der für den Werber ist markiert");
   ok((await sheetText(B.page)).includes("sonst 4,90 € im Monat"), "Laufende Aktion zeigt die Kontoführung");
   const pstep = async (sel) => { await B.page.click(sel); await B.page.waitForTimeout(200); };
   await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
   await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
   await pstep('#sheet [data-a="pstep"][data-v$="|0|-1"]');
-  ok(JSON.stringify((await nb()).pd) === "[1,0]", "Plus und Minus zählen je Baustein");
+  ok(JSON.stringify((await nb()).pd) === "[1,0,0]", "Plus und Minus zählen je Baustein");
   await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
   await pstep('#sheet [data-a="pstep"][data-v$="|1|1"]');
-  ok(await toastHas(B.page, "Alle Bedingungen erfüllt"), "Alle Pflicht-Bausteine erfüllt");
+  ok(await toastHas(B.page, "Alle Bedingungen erfüllt"), "Alle Pflicht-Bausteine erfüllt (der für den Werber blockiert nicht)");
+  await pstep('#sheet [data-a="pstep"][data-v$="|2|1"]');
+  await pstep('#sheet [data-a="pstep"][data-v$="|2|1"]');
   await B.page.waitForFunction(() => !JSON.parse(localStorage.getItem("praemien-planer-v2"))._sync.dirty, null, { timeout: 10000 });
   await syncNow(B.page);
-  ok(JSON.stringify((await nb()).pd) === "[2,1]", "Fortschritt bleibt nach dem Neuladen");
+  ok(JSON.stringify((await nb()).pd) === "[2,1,2]", "Fortschritt bleibt nach dem Neuladen");
   await openTab(B.page, "todo");
   await swipe(B.page, "Neue Bank", 1);
   ok((await nb()).stage === 2, "Danach geht es weiter");
+  ok((await waitRow("select 1 from public.ref_uses u join public.offers o on o.id = u.offer_id where o.bank = 'Neue Bank' and u.ref_ok_at = current_date")).length === 1, "Bedingungen samt Werber-Baustein erfüllt: Werber-Datum in der Datenbank");
 
   console.log("Hilfe-Chat");
   await openTab(B.page, "com");
