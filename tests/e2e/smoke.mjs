@@ -173,6 +173,35 @@ try {
     await page.reload(); await page.click('nav [data-v="todo"]');
   }
 
+  console.log("Prämio unterstützen: Erinnerung alle 6 Monate");
+  {
+    const old = new Date(); old.setMonth(old.getMonth() - 7);
+    const recv = old.getFullYear() + "-" + String(old.getMonth() + 1).padStart(2, "0") + "-" + String(old.getDate()).padStart(2, "0");
+    await page.evaluate((recv) => {
+      const st = JSON.parse(localStorage.getItem("praemien-planer-v2"));
+      st.items.push({ id: "sp1", bank: "Spendbank A", amount: 300, stage: 3, recv, sp: "nein" }, { id: "sp2", bank: "Spendbank B", amount: 150, stage: 4, recv, sp: "nein" });
+      delete st.spAsk; localStorage.setItem("praemien-planer-v2", JSON.stringify(st));
+    }, recv);
+    await page.reload();
+    await page.waitForSelector("#sheet #paypal", { timeout: 8000 });
+    const t = await page.textContent("#sheet");
+    ok(t.includes("Bei 2 Aktionen") && t.includes("450") && t.includes("4,50"), "Nach 6 Monaten: Erinnerung mit Anzahl, Summe und 1 %");
+    ok((await page.getAttribute("#sheet #paypal", "href")).endsWith("/EliasGiptner/4.50EUR"), "PayPal-Link über die Summe");
+    await page.click('#sheet [data-a="close"]');
+    let st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
+    ok(st.spAsk && st.items.filter((a) => a.sp === "nein").length === 2, "Wieder nicht gespendet: bleibt gemerkt, nächste Erinnerung in 6 Monaten");
+    await page.reload(); await page.waitForTimeout(3000);
+    ok(await page.locator("#ov.hide").count() === 1, "Kein zweites Mal direkt danach");
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); delete st.spAsk; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
+    await page.reload();
+    await page.waitForSelector('#sheet [data-a="spja"][data-close]', { timeout: 8000 });
+    await page.click('#sheet [data-a="spja"][data-close]');
+    st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
+    ok(st.items.filter((a) => a.sp === "ja").length === 2, "„Hab ich überwiesen“ zählt für alle diese Aktionen");
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((a) => !/^sp\d/.test(a.id)); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
+    await page.reload(); await page.click('nav [data-v="todo"]');
+  }
+
   ok(await page.locator("#p-todo .wfold summary").count() === 1 &&(await page.textContent("#p-todo")).includes("Konto eröffnen"), "Aktionen-Tab: Überschriften und aufklappbares Warten");
   ok(await page.locator("#p-todo .grp .muted").count() === 0, "Keine leeren Kacheln");
   console.log("Eigene Aktion ohne Pool");

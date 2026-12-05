@@ -270,6 +270,7 @@ try {
     const want = Math.round(it.amount) / 100, href = await A.page.getAttribute("#sheet #paypal", "href");
     ok(href === "https://www.paypal.me/EliasGiptner/" + want.toFixed(2) + "EUR", `Danach: 1 % der Prämie als PayPal-Link (${href})`);
     ok((await sheetText(A.page)).includes("DE23 5001 0517 5460 9240 17") && await A.page.locator("#sheet #myref").count() === 0, "Überweisung als Alternative, keine Werbelink-Eingabe mehr");
+    ok((await item()).sp === "nein", "Nicht gespendet wird gemerkt");
   }
   ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
   /* Doch nicht bekommen: Schritt zurück nimmt „geschafft“ zurück, erneut abhaken trägt es wieder ein */

@@ -10,7 +10,7 @@ import * as CM from "./lib/community.js";
 import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
 import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
-import { spendeBetrag, paypalLink, SPENDE_IBAN } from "./lib/spende.js";
+import { spendeBetrag, paypalLink, SPENDE_IBAN, spendeFaellig } from "./lib/spende.js";
 var C=CM.C;
 
 /* Spruch beim Start */
@@ -845,14 +845,23 @@ function markDone(a){if(a.doneSent)return;a.doneSent=true;save();
 if(a.poolId&&currentUser())CM.markCompleted(a.poolId).then(function(){return CM.loadMine();}).catch(function(e){console.warn(e);a.doneSent=false;save();});
 var tot=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){return n+(Number(x.amount)||0);},0);
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+esc(a.bank)+' hat dir '+eur(a.amount)+' gebracht. Insgesamt hast du mit Prämio schon '+eur(tot)+' gesammelt.'+(a.poolId&&currentUser()?' Das bringt dir 3 Punkte im Ranking.':'')+'</p></div>';
-var sp=spendeBox(a);h+=sp;
+var sp=a.sp==="ja"?'':spendeBox(a);h+=sp;if(sp){a.sp="nein";save();}
 h+='<div class="btns"><button class="btn" data-a="close">'+(sp?'Diesmal nicht':'Fertig')+'</button></div>';sheet(h);}
 /* 1 % der Prämie für Prämio: Betrag ausgerechnet, PayPal-Link mit Betrag, sonst Überweisung */
-function spendeBox(a){var b=spendeBetrag(a.amount);if(!b)return'';var kv=function(k,v){return'<div class="kv"><span>'+k+'</span><span>'+v+'</span></div>';};var bt=b.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
-return sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 1 % deiner Prämie an den Entwickler weiter: <b>'+esc(bt)+'</b>. Das ist freiwillig.</p>'+
-'<a class="btn pri" style="display:block;text-align:center" id="paypal" href="'+esc(paypalLink(b))+'" target="_blank" rel="noopener noreferrer">'+esc(bt)+' mit PayPal senden</a>'+
+function spendeBox(a){var b=spendeBetrag(a.amount);if(!b)return'';return sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 1 % deiner Prämie an den Entwickler weiter: <b>'+esc(eurC(b))+'</b>. Das ist freiwillig.</p>'+spendeWege(b,a.id);}
+function eurC(b){return b.toLocaleString("de-DE",{style:"currency",currency:"EUR"});}
+/* PayPal mit Betrag oder Überweisung. ids: Aktionen, die danach als „gespendet“ gelten */
+function spendeWege(b,ids){var kv=function(k,v){return'<div class="kv"><span>'+k+'</span><span>'+v+'</span></div>';};var bt=eurC(b);
+return'<a class="btn pri" style="display:block;text-align:center" id="paypal" data-a="spja" data-v="'+esc(ids)+'" href="'+esc(paypalLink(b))+'" target="_blank" rel="noopener noreferrer">'+esc(bt)+' mit PayPal senden</a>'+
 '<div class="grp" style="margin-top:12px">'+kv("Oder per Überweisung an",esc(OWNER.name))+kv("IBAN",'<button class="inl" data-a="copy" data-v="'+esc(SPENDE_IBAN.replace(/ /g,""))+'" aria-label="IBAN kopieren"><b>'+esc(SPENDE_IBAN)+'</b> · Kopieren</button>')+kv("Betrag",esc(bt))+kv("Verwendungszweck","Prämio")+'</div>'+
+'<button class="btn" style="display:block;width:100%;margin-top:10px" data-a="spja" data-v="'+esc(ids)+'" data-close="1">Hab ich überwiesen</button>'+
 '<p class="note">Das Geld geht direkt an '+esc(OWNER.name)+', den Entwickler von Prämio. Es ist keine steuerlich absetzbare Spende.</p>';}
+/* Alle 6 Monate: Ab 400 € Prämien ohne Spende noch einmal fragen (spendeFaellig). Wer wieder nicht spendet, bleibt gemerkt. */
+function spendeErinnerung(){if(!S.profile.onboarded||!document.getElementById("ov").classList.contains("hide"))return false;var o=spendeFaellig(S.items,S.spAsk,todayIso);if(!o)return false;
+S.spAsk=todayIso;save();
+var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Prämio unterstützen</h1><p style="color:var(--mu);margin:0">Bei '+(o.n===1?'einer Aktion':o.n+' Aktionen')+' hast du noch nicht gespendet. Zusammen haben sie dir '+eur(o.sum)+' gebracht. 1 % davon sind <b style="color:var(--ink)">'+esc(eurC(o.betrag))+'</b>.</p></div>';
+h+='<p class="note">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Das ist freiwillig. Dabei waren: '+esc(o.items.map(function(a){return a.bank;}).join(", "))+'.</p>'+spendeWege(o.betrag,o.items.map(function(a){return a.id;}).join(","));
+h+='<div class="btns"><button class="btn" data-a="close">Diesmal nicht</button></div>';sheet(h);return true;}
 /* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
 function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;a.refAsked=true;save();
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("check",32,2)+'</span><h1 style="margin:16px 0 6px">Konto eröffnet</h1><p style="color:var(--mu);margin:0">Ab jetzt kannst du selbst Freunde für '+esc(a.bank)+' werben.</p></div>';
@@ -979,6 +988,7 @@ deckitem:function(v){FROMDECK=true;openForm(v);},
 dmove:function(v){var dk=document.getElementById("deck");if(!dk)return;var i=Math.max(0,Math.min(dk.children.length-1,deckIdx()+Number(v)));dk.children[i].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},
 bpanel:function(v){openPanel(v,"b");},
 mypanel:function(v){openPanel(v,"m");},
+spja:function(v,t){(v||"").split(",").forEach(function(id){var a=itemById(id);if(a)a.sp="ja";});save();toast("Danke für deine Unterstützung!");if(t&&t.dataset.close)closeSheet();},
 spende:function(v){var a=itemById(v);if(!a)return;sheet(backBtn("edit","Zurück",v)+H("Prämio unterstützen")+spendeBox(a).replace(sec("Prämio unterstützen"),""));},
 editdata:function(v){openEdit(v);},
 forgot:function(){openForgot();},authhelp:function(){openAuthHelp();},
@@ -1179,7 +1189,7 @@ document.addEventListener("visibilitychange",function(){if(!document.hidden){ref
 
 /* Aus einer Benachrichtigung geöffnet: passenden Tab zeigen (?tab=com) */
 var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1];if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
-show(QT||"cal");if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
+show(QT||"cal");if(S.profile.onboarded)setTimeout(spendeErinnerung,2500);if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
 function dock(){if(DOCKED)return;DOCKED=true;var sp=document.getElementById("splash"),src=document.getElementById("sq"),dst=document.querySelector("#p-cal .qt");
 if(!S.profile.onboarded){if(dst)dst.classList.remove("wait");if(sp)sp.remove();return;}if(!sp)return;if(!dst||tab!=="cal"||matchMedia("(prefers-reduced-motion: reduce)").matches){if(dst)dst.classList.remove("wait");sp.remove();return;}
