@@ -1,4 +1,4 @@
-import { bankSearch, bankKnown, bankName } from "./lib/banks.js";
+import { bankSearch, bankKnown, bankName, bankKey } from "./lib/banks.js";
 import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd as daysBetween, age as ageAt, openBy, condDue, payoutDue, cancelFrom } from "./lib/util.js";
 import { checkEligibility, ageTxt, schufaLevel } from "./lib/eligibility.js";
 import { FAQ, FAQ_QUELLEN, FAQ_STAND } from "./lib/faq.js";
@@ -270,8 +270,27 @@ function openAsk(id){var oth=id===CM.OTHER,o=oth?null:offer(id);if(!oth&&!o)retu
 function row(v,ico,t,sub,ac){return'<button class="it" data-a="askto" data-v="'+v+'|'+esc(id)+'"><span class="ico'+(ac?' ac':'')+'">'+ic(ico)+'</span><div class="m"><div class="t">'+t+'</div><div class="s">'+sub+'</div></div><span class="chev">'+ic("chev",18)+'</span></button>';}
 sheet(backBtn("helplist","Alle Themen")+H(oth?"Anderes Thema":esc(o.bank))+'<p class="note" style="margin-top:-8px">Wen möchtest du fragen?</p><div class="grp">'+
 row("f","com","Freundeskreis","Nur Leute, denen du folgst, sehen deine Frage",true)+row("p","chat","Öffentlich","Alle Nutzer sehen die Frage, von dir nur den Namen")+row("t","mail","Prämio-Team","Fehler, Fragen zur App, Feedback. Nur das Team liest mit")+'</div>');}
-function openWho(id){var u=rankOf(id)||person(id),isMe=id==="me"||id===myId();
-sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1><div class="s">'+(rankPos(id)?'Platz '+rankPos(id)+' · '+(u.score||0)+' Punkte im '+monthName():'')+'</div></div>'+(u.score!=null?'<div class="box">'+breakdown(u,true)+'</div>':'')+'');}
+function openWho(id){var u=rankOf(id)||person(id),isMe=id==="me"||id===myId(),uid=isMe?myId():id;
+sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1><div class="s">'+(rankPos(id)?'Platz '+rankPos(id)+' · '+(u.score||0)+' Punkte im '+monthName():'')+'</div></div>'+(u.score!=null?'<div class="box">'+breakdown(u,true)+'</div>':'')+'<div id="wport" data-u="'+esc(uid)+'"></div>');
+whoLinks(uid,isMe,u);}
+/* Werbelink-Portfolio im Profil: je Bank ein Link. Sichtbar für Freunde (beim Prämio-Team für alle), das regelt die Datenbank. */
+async function whoLinks(uid,isMe,u){var el=function(){var e=document.getElementById("wport");return e&&e.dataset.u===uid?e:null;};
+if(!currentUser()||!CM.HAS_BANKREFS||!uid)return;
+var fr=isMe||u.dev||friends().some(function(p){return p.id===uid;}),first=String(u.name||"").split(" ")[0];
+if(!fr){el().innerHTML=sec("Werbelinks")+'<p class="note">Werbelinks sehen nur Freunde. Folge '+esc(first)+', dann siehst du hier, bei welchen Banken '+esc(first)+' dich werben kann.</p>';return;}
+el().innerHTML=sec("Werbelinks")+'<div class="muted">Lädt …</div>';
+var list=[];if(isMe)list=Object.keys(C.bankRefs).map(function(k){return C.bankRefs[k];}).sort(function(a,b){return a.bank.localeCompare(b.bank);});
+else try{list=await CM.bankRefsOf(uid);}catch(e){list=[];}
+var e=el();if(!e)return;
+var h=sec("Werbelinks",list.length||"");
+if(!list.length)h+='<div class="grp"><div class="muted">'+(isMe?'Du hast noch keine Werbelinks hinterlegt.':esc(first)+' hat noch keine Werbelinks hinterlegt.')+'</div></div>';
+else h+='<div class="grp">'+list.map(function(r){var lk=safe(r.code);return'<div class="it flat wl">'+mono(r.bank,poolColor(r),36)+'<div class="m"><div class="t">'+esc(r.bank)+'</div><div class="s">'+esc(lk?host(lk):r.code)+'</div></div>'+(lk?'<a class="pill" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Öffnen</a>':'')+'<button class="pill" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button></div>';}).join("")+'</div>';
+h+='<p class="note">'+(isMe?'Ändern kannst du sie unter Konto → Deine Banken. ':'')+'Startest du eine Aktion einer dieser Banken, steht der Link automatisch in der Werber-Auswahl. Hat jemand für eine Aktion einen eigenen Link, gilt der.</p>';
+e.innerHTML=h;}
+/* Werbelink für eine Bank hinterlegen */
+function openBankRef(bank){var r=C.bankRefs[bankKey(bank)];
+sheet(H("Werbelink für "+esc(bank))+'<p class="note" style="margin-top:-8px">Deine Freunde sehen ihn in deinem Profil. Bei jeder Aktion von '+esc(bank)+' steht er automatisch in ihrer Werber-Auswahl. Gibt es für eine bestimmte Aktion einen eigenen Link, trägst du den dort ein, sobald du die Prämie hast. Der geht dann vor.</p>'+
+fld("Werbelink oder Code","bcode","text","https://… oder Code",r?r.code:"")+'<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(r?'<button class="btn" data-a="brefdel" data-v="'+esc(bank)+'" data-confirm="1"><span data-lbl>Entfernen</span></button>':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" data-a="brefsave" data-v="'+esc(bank)+'">Speichern</button></div>');}
 
 /* ---------- Seite: Konto ---------- */
 function renderAcc(){var P=S.profile,a=age(P.birth),got=0,open=0;
@@ -289,13 +308,14 @@ var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
 var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
 h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+=sec("Deine Banken")+'<div class="grp">';
+h+=sec("Deine Banken")+'<div class="grp">';var bseen={},brow=function(bank){var k=bankKey(bank);if(bseen[k]||!currentUser()||!CM.HAS_BANKREFS)return'';bseen[k]=1;var r=C.bankRefs[k];
+return'<button class="it bref" data-a="bref" data-v="'+esc(bank)+'">'+ic("link",16)+'<span>'+(r?'Werbelink: '+esc(host(safe(r.code))||r.code):'Werbelink hinzufügen')+'</span></button>';};
 function st(free,openTxt){if(!free)return['wa','Konto offen',openTxt];return free<=todayIso?['ok','Neukunde','']:['no','Gesperrt','Neukunde ab ca. '+fmt(free)];}
 S.items.forEach(function(x){var l=Number(x.lock)||0,ended=x.stage===4||(x.cancel&&x.stage===3&&x.cancel<todayIso),free=ended&&x.cancel?iso(addM(x.cancel,l)):null,b=ended?st(free):['mu','Aktion läuft',''];
-h+='<button class="it" data-a="edit" data-v="'+x.id+'">'+mono(x.bank,x.color,36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(ended?(x.cancel?'Gekündigt ab '+fmt(x.cancel):'Kündigungsdatum fehlt')+(b[2]?' · '+b[2]:''):'Über die App · danach '+l+' Monate Sperre')+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span></button>';});
+h+='<button class="it" data-a="edit" data-v="'+x.id+'">'+mono(x.bank,x.color,36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(ended?(x.cancel?'Gekündigt ab '+fmt(x.cancel):'Kündigungsdatum fehlt')+(b[2]?' · '+b[2]:''):'Über die App · danach '+l+' Monate Sperre')+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span></button>'+brow(x.bank);});
 P.history.forEach(function(x,i){var o=C.pool.filter(function(p){return same(p.bank,x.bank);})[0],l=o?Number(o.lock)||0:NEU_MAX,free=x.closed?iso(addM(x.closed,l)):null,b=st(free);
-h+='<div class="it flat">'+mono(x.bank,"#6b7280",36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(x.closed?'Gekündigt am '+fmt(x.closed)+(b[2]?' · '+b[2]:'')+(o?'':' ('+NEU_MAX+' Mon. angenommen)'):'Konto noch offen')+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span><button class="nb" style="width:32px;height:32px" data-a="hdel" data-v="'+i+'" aria-label="'+esc(x.bank)+' entfernen">'+ic("x",14)+'</button></div>';});
-h+='<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Bank hinzufügen</div></div></button></div><p class="note">Alle Banken, bei denen du Kunde bist oder in den letzten '+NEU_MAX+' Monaten warst. Daraus prüft die App, wo du wieder Neukunde bist.</p>';
+h+='<div class="it flat">'+mono(x.bank,"#6b7280",36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(x.closed?'Gekündigt am '+fmt(x.closed)+(b[2]?' · '+b[2]:'')+(o?'':' ('+NEU_MAX+' Mon. angenommen)'):'Konto noch offen')+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span><button class="nb" style="width:32px;height:32px" data-a="hdel" data-v="'+i+'" aria-label="'+esc(x.bank)+' entfernen">'+ic("x",14)+'</button></div>'+brow(x.bank);});
+h+='<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Bank hinzufügen</div></div></button></div><p class="note">Alle Banken, bei denen du Kunde bist oder in den letzten '+NEU_MAX+' Monaten warst. Daraus prüft die App, wo du wieder Neukunde bist.'+(currentUser()&&CM.HAS_BANKREFS?' Hinterlegst du bei einer Bank deinen Werbelink, sehen ihn deine Freunde in deinem Profil und bei jeder Aktion dieser Bank.':'')+'</p>';
 var mine=C.pool.filter(function(o){return o.by==="me";});
 if(mine.length){h+=sec("Meine Einreichungen")+'<div class="grp">';
 mine.forEach(function(o){var st={review:['wa','In Prüfung'],ok:['ok','Freigegeben'],rejected:['no','Abgelehnt'],archived:['mu','Archiviert']}[o.status]||['mu',''];h+='<div class="kv"><span>'+esc(o.bank)+' · '+eur(o.amount)+'</span><span class="bdg '+st[0]+'"><i></i>'+st[1]+'</span></div>';});h+='</div>';}
@@ -358,7 +378,7 @@ function isEst(a,k){return !!(a.est&&a.est[k]);}
 function render(){fillOpenBy();({todo:renderTodo,cal:renderCal,zins:renderZins,com:renderCom,acc:renderAcc})[tab]();}
 
 /* ---------- Overlays ---------- */
-function sheet(h,keep){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.innerHTML='<div class="grab" aria-hidden="true"><i></i></div>'+h;ov.classList.remove("hide");el.style.transform="";
+function sheet(h,keep,full){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.classList.toggle("full",!!full);el.innerHTML='<div class="grab" aria-hidden="true"><i></i></div>'+h;ov.classList.remove("hide");el.style.transform="";
 el.classList.toggle("in",!was);el.scrollTop=keep?y:0;}
 var cur=null;
 function closeSheet(){document.getElementById("ov").classList.add("hide");cur=null;FROMDECK=false;render();}
@@ -443,7 +463,7 @@ PICKS={};free.forEach(function(r){PICKS[r.id]=r;});
 var cur0=curRefId(iid),m=motm();
 var h=backBtn(iid?"edit":"offer","Zurück",iid||oid)+H("Wer soll dich werben?")+'<p class="note" style="margin-top:-8px">Über einen Werbelink bekommt meist auch die werbende Person eine Prämie. Die Liste folgt dem Community-Ranking.</p>';
 function pr(r,tag,sub){var on=cur0===r.id,left=o.refLimit?o.refLimit-r.used:0;
-return'<button class="it" data-a="pick" data-v="'+r.id+'">'+av({id:r.user,name:r.name},42)+'<div class="m"><div class="t">'+esc(r.name)+tag+'</div><div class="s">'+(sub?sub+' · ':'')+r.count+'× erfolgreich geworben'+(o.refLimit?' · noch '+left+(left===1?' Platz':' Plätze')+' frei':'')+'</div></div>'+(on?'<span class="bdg ok"><i></i>Gewählt</span>':'<span class="chev">'+ic("chev",18)+'</span>')+'</button>';}
+return'<button class="it" data-a="pick" data-v="'+r.id+'">'+av({id:r.user,name:r.name},42)+'<div class="m"><div class="t">'+esc(r.name)+tag+'</div><div class="s">'+(sub?sub+' · ':'')+(r.fromBank?'Werbelink für '+esc(o.bank)+' · ':'')+r.count+'× erfolgreich geworben'+(o.refLimit?' · noch '+left+(left===1?' Platz':' Plätze')+' frei':'')+'</div></div>'+(on?'<span class="bdg ok"><i></i>Gewählt</span>':'<span class="chev">'+ic("chev",18)+'</span>')+'</button>';}
 if(dev)h+=sec("Empfohlen")+'<div class="grp">'+pr(dev,'<span class="tg ac">Prämio-Team</span>','Hat diese App gebaut')+'</div>';
 if(rest.length){h+=sec("Deine Freunde","nach Ranking")+'<div class="grp">';
 rest.forEach(function(r){var p=rankPos(r.user);h+=pr(r,(m&&m.id===r.user?'<span class="tg ac">Absahner des Monats</span>':p?'<span class="tg">Platz '+p+'</span>':''),'');});h+='</div>';}
@@ -518,9 +538,9 @@ sheet(h,true);}
 /* Hilfe-Chat je Aktion. Lesen und schreiben regelt die Datenbank. */
 var CHAT=[];
 async function openCom(id,keep){cur=id;var oth=id===CM.OTHER,o=oth?{bank:"Anderes Thema"}:offer(id);if(!o)return;var pub=SCOPE==="p";
-if(!keep)sheet(backBtn("ask","Zurück",id)+H(esc(o.bank))+'<div class="muted">Lädt …</div>');
+if(!keep)sheet(backBtn("ask","Zurück",id)+H(esc(o.bank))+'<div class="muted">Lädt …</div>',false,true);
 var hp=[],cnt=0;try{var r=await Promise.all([CM.messages(id,pub?"public":"friends"),oth?(pub?0:[]):pub?CM.doneCount(id):CM.helpers(id)]);CHAT=r[0];if(pub)cnt=r[1];else hp=r[1];}
-catch(e){sheet(backBtn("ask","Zurück",id)+H(esc(o.bank))+'<p class="note">'+esc(niceError(e))+'</p>');return;}
+catch(e){sheet(backBtn("ask","Zurück",id)+H(esc(o.bank))+'<p class="note">'+esc(niceError(e))+'</p>',false,true);return;}
 if(cur!==id||document.getElementById("ov").classList.contains("hide"))return;
 var n=pub?cnt:hp.length,h=backBtn("ask","Zurück",id)+H(esc(o.bank));
 h+='<div class="seg"><button data-a="cscope" data-v="f" class="'+(pub?'':'on')+'">'+ic("com",17)+'Freundeskreis</button><button data-a="cscope" data-v="p" class="'+(pub?'on':'')+'">'+ic("chat",17)+'Öffentlich</button></div>';
@@ -533,9 +553,12 @@ h+='<div class="msg'+(m.mine?' me':'')+'">'+(fr?av(m.mine?me():u,30):av({name:m.
 if(!m.mine)h+='<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="pill like'+(m.liked?' ac':'')+'" data-a="like" data-v="'+i+'"'+(m.liked?' disabled':'')+'>'+ic("thumb",14)+(m.liked?'Danke gesagt':'Hat mir geholfen')+'</button>'+(C.admin?'<button class="pill" data-a="msgdel" data-v="'+i+'" data-confirm="1"><span data-lbl>Löschen</span></button>':'<button class="pill" data-a="msgreport" data-v="'+i+'">Melden</button>')+'</span>';
 else h+='<button class="pill" data-a="msgdel" data-v="'+i+'" data-confirm="1"><span data-lbl>Löschen</span></button>';
 h+='</div></div>';});
-h+='<div class="cin"><textarea id="cmsg" rows="1" maxlength="2000" placeholder="'+(pub?'Öffentlich fragen':'Deine Freunde fragen')+'" aria-label="Nachricht"></textarea><button class="send" data-a="send" aria-label="Senden">'+ic("send",20,2.2)+'</button></div>';
 h+='<p class="note">Keine Kontonummern, IBAN oder Passwörter in den Chat schreiben.</p>';
-sheet(h,keep);}
+h+='<div class="cin"><textarea id="cmsg" rows="1" maxlength="2000" placeholder="'+(pub?'Öffentlich fragen':'Deine Freunde fragen')+'" aria-label="Nachricht"></textarea><button class="send" data-a="send" aria-label="Senden">'+ic("send",20,2.2)+'</button></div>';
+sheet(h,keep,true);var sh=document.getElementById("sheet"),ta=document.getElementById("cmsg");
+ta.addEventListener("input",function(){growTa(ta);});if(!keep)sh.scrollTop=sh.scrollHeight;}
+/* Eingabefeld wächst mit dem Text, bis etwa ein Drittel des Bildschirms, danach scrollt es */
+function growTa(t){t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,Math.round(window.innerHeight*.35))+"px";}
 var CATS=["Bedingungen stimmen nicht mehr","Aktion ist abgelaufen","Problem mit einem Werbelink","Unangemessener Beitrag im Chat","Frage zur App","Feedback","Sonstiges"];
 function openContact(oid,cat,text,back){if(!currentUser()){sheet(H("Prämio-Team schreiben")+needLogin("Damit wir antworten und Missbrauch verhindern können, brauchst du für Nachrichten ein Konto."));return;}
 var o=oid?offer(oid):null;
@@ -571,7 +594,7 @@ function openFriends(keep){var inc=C.people.filter(function(u){return u.rel==="i
 if(!currentUser()){sheet(H("Leute, denen ich folge")+needLogin("Um Freunden zu folgen, brauchst du ein Konto. So finden sie dich über deinen Namen."));return;}
 var h='<div id="frw">'+H("Leute, denen ich folge")+'<input id="frq" placeholder="Namen suchen" value="'+esc(FRQ)+'" aria-label="Namen suchen" autocomplete="off" maxlength="60"><div class="grp" id="frr" style="margin-top:10px'+(FRQ?'':';display:none')+'"></div>';
 if(inc.length)h+=sec("Anfragen an dich",inc.length)+'<div class="grp">'+inc.map(personRow).join("")+'</div>';
-h+=sec("Freunde",fr.length)+'<div class="grp">'+(fr.length?fr.map(function(u){return'<div class="it flat">'+av(u,40)+'<div class="m"><div class="t">'+esc(u.name)+(u.dev?'<span class="tg ac">Prämio-Team</span>':'')+'</div>'+(u.liq?'<div class="s">Kann bis '+eur(u.liq)+' vorstrecken</div>':'')+'</div><button class="pill" data-a="unfollow" data-v="'+u.id+'" data-confirm="1">Entfolgen</button></div>';}).join(""):'<div class="muted">Noch keine Freunde. Such oben nach Namen.</div>')+'</div>';
+h+=sec("Freunde",fr.length)+'<div class="grp">'+(fr.length?fr.map(function(u){return'<div class="it flat"><button class="itb" data-a="who" data-v="'+esc(u.id)+'">'+av(u,40)+'<div class="m"><div class="t">'+esc(u.name)+(u.dev?'<span class="tg ac">Prämio-Team</span>':'')+'</div>'+(u.liq?'<div class="s">Kann bis '+eur(u.liq)+' vorstrecken</div>':'<div class="s">Profil und Werbelinks</div>')+'</div></button><button class="pill" data-a="unfollow" data-v="'+u.id+'" data-confirm="1">Entfolgen</button></div>';}).join(""):'<div class="muted">Noch keine Freunde. Such oben nach Namen.</div>')+'</div>';
 if(pen.length)h+=sec("Angefragt",pen.length)+'<div class="grp">'+pen.map(personRow).join("")+'</div>';
 h+='<div class="btns"><button class="btn" data-a="invite">'+ic("link",18)+' Freunde zu Prämio einladen</button></div>';
 h+='<p class="note">Andere sehen von dir nur deinen Namen. Deine Aktionen, dein Geburtsdatum und deine E-Mail sieht niemand. Freunde sehen deine geschafften Aktionen, deine Punkte und deine Werbelinks.</p></div>';sheet(h,keep);
@@ -771,7 +794,7 @@ adminDo(function(){return CM.addRate({bank:f.rbank,r:r,n:num(f.rn),r2:Number(Str
 com:function(v){openCom(v);},
 send:async function(){var t=document.getElementById("cmsg"),x=t.value.trim(),b=document.querySelector('[data-a="send"]');if(!x||b.disabled)return;
 if(/\b[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}/i.test(x.replace(/\s+/g," "))&&!confirm("Sieht aus, als stünde eine IBAN in deiner Nachricht. Trotzdem senden?"))return;
-b.disabled=true;try{await CM.sendMessage(cur,SCOPE==="p"?"public":"friends",x);t.value="";await openCom(cur,true);var el=document.getElementById("sheet");el.scrollTop=el.scrollHeight;CM.loadMine().catch(function(){});}catch(e){toast(niceError(e));b.disabled=false;}},
+b.disabled=true;try{await CM.sendMessage(cur,SCOPE==="p"?"public":"friends",x);t.value="";t.style.height="";await openCom(cur,true);var el=document.getElementById("sheet");el.scrollTop=el.scrollHeight;CM.loadMine().catch(function(){});}catch(e){toast(niceError(e));b.disabled=false;}},
 like:async function(v){var m=CHAT[Number(v)];if(!m||m.liked)return;try{await CM.thank(m.id);m.liked=true;await openCom(cur,true);toast("Danke ist angekommen. Das zählt fürs Ranking.");}catch(e){toast(niceError(e));}},
 msgdel:async function(v){var m=CHAT[Number(v)];if(!m)return;try{await CM.deleteMessage(m.id);await openCom(cur,true);toast("Gelöscht.");}catch(e){toast(niceError(e));}},
 msgreport:function(v){var m=CHAT[Number(v)];if(!m)return;openContact(cur===CM.OTHER?"":cur,"Unangemessener Beitrag im Chat","Beitrag von "+m.name+" vom "+when(m.t)+":\n„"+m.x.slice(0,300)+"“\n\nWas ist daran nicht in Ordnung?\n");},
@@ -793,6 +816,11 @@ sheet('<div style="text-align:center;padding:20px 8px"><span class="ico ac" styl
 msgdone:function(v){adminDo(function(){return CM.reportDone(v);},"Erledigt.");},
 tax:function(v){S.profile.tax=v||"";save();var y=window.scrollY;renderAcc();window.scrollTo(0,y);},
 hnew:function(){openBankAdd();},
+bref:function(v){openBankRef(v);},
+brefsave:async function(v,b){var x=String(vals().bcode||"").trim(),er=document.getElementById("err");if(!x){er.textContent="Bitte einen Link oder Code eingeben.";return;}
+if(/^[a-z]+:/i.test(x)&&!safe(x)){er.textContent="Links müssen mit https:// beginnen.";return;}
+b.disabled=true;try{await CM.saveBankRef(v,x);closeSheet();toast("Werbelink für "+v+" gespeichert.");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
+brefdel:async function(v){try{await CM.deleteBankRef(v);closeSheet();toast("Werbelink für "+v+" entfernt.");}catch(e){toast(niceError(e));}},
 hadd:function(){var v=vals();v.bank=bankName(v.bank);if(!v.bank.trim()){document.getElementById("err").textContent="Bitte einen Banknamen eintragen.";return;}S.profile.history.push({bank:v.bank.trim(),closed:v.closed});save();closeSheet();toast(v.bank.trim()+" hinzugefügt.");},
 hdel:function(v){S.profile.history.splice(Number(v),1);save();renderAcc();},
 profedit:function(){openProfile();},
