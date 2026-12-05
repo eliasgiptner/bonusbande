@@ -65,6 +65,7 @@ function item(a) {
   if (a.doneSent) o.doneSent = true;
   if (a.refAsked) o.refAsked = true;
   if (a.sp === "ja" || a.sp === "nein") o.sp = a.sp;
+  if (date(a.refOk)) o.refOk = date(a.refOk);
   if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {
     o.buddy = { u: uuid(a.buddy.u), name: str(a.buddy.name, 110), amt: int(a.buddy.amt, 0, 10000000), st: int(a.buddy.st, 0, 3), t: int(a.buddy.t, 0, 9e15) };
   }
@@ -112,6 +113,15 @@ export function sanitizeState(s) {
     out._sync = { uid: s._sync.uid, version: int(s._sync.version, 0, 9e15), dirty: !!s._sync.dirty };
   }
   if (date(s.spAsk)) out.spAsk = date(s.spAsk);
+  /* Erhaltene Werber-Prämien (eigene Liste, auch für außerhalb der App Geworbene) */
+  const WPID = /^[A-Za-z0-9_-]{1,100}$/;
+  const wp = (Array.isArray(s.wp) ? s.wp : []).slice(0, 500).filter((w) => w && typeof w === "object" && WPID.test(String(w.id || "")) && String(w.bank || "").trim())
+    .map((w) => {
+      const o = { id: String(w.id), bank: str(w.bank, 60), name: str(w.name, 60), amount: int(w.amount, 0, 100000), recv: date(w.recv) };
+      if (w.sp === "ja" || w.sp === "nein") o.sp = w.sp;
+      return o;
+    });
+  if (wp.length) out.wp = wp;
   if (s.exportedAt) out.exportedAt = int(s.exportedAt, 0, 9e15);
   return out;
 }
