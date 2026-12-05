@@ -286,7 +286,7 @@ try {
   ok(it.cancel === iso(addM(T0, 12)), `Prämie erhalten: kündigen ab 12 Monaten nach Eröffnung (${it.cancel})`);
   await A.page.waitForSelector('#sheet [data-a="close"]');
   ok((await sheetText(A.page)).includes("Prämie erhalten"), "Glückwunsch nach erhaltener Prämie");
-  ok(await A.page.locator("#sheet #paypal").count() === 0 && await A.page.locator("#sheet #myref").count() === 0 && !(await item()).sp, "Admin: keine Spenden-Anfrage (und keine Werbelink-Eingabe mehr)");
+  ok(await A.page.locator("#sheet #paypal").count() === 0 && await A.page.locator('#sheet [data-a="brefsave"]').count() === 0 && !(await item()).sp, "Admin: keine Spenden-Anfrage (und keine Werbelink-Eingabe mehr)");
   ok((await waitRow("select 1 from public.completions c join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).length === 1, "Abschluss in der Datenbank");
   /* Doch nicht bekommen: Schritt zurück nimmt „geschafft“ zurück, erneut abhaken trägt es wieder ein */
   await closeSheet(A.page);
@@ -331,7 +331,7 @@ try {
   await syncNow(B.page);
   await openTab(B.page, "todo");
   await swipe(B.page, "Testbank", 1);
-  await B.page.waitForSelector("#sheet #myref");
+  await B.page.waitForSelector('#sheet [data-a="brefsave"]');
   await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
   ok((await waitRow("select 1 from public.ref_uses u join public.profiles p on p.id = u.user_id where p.first_name = 'Ben' and u.ref_ok_at = current_date")).length === 1,
     "Ben eröffnet: „für den Werber erfüllt“ steht in der Datenbank");
