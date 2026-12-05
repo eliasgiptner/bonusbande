@@ -55,7 +55,7 @@ Aufbau:
 ## Datenbank (Supabase)
 
 - `supabase/migrations/` – SQL-Dateien, der Reihe nach im Supabase **SQL Editor** ausführen. Jede kann gefahrlos mehrfach laufen.
-- `supabase/daten/` – geprüfte Aktionen zum einmaligen Einspielen und ein Skript, um eine Aktion für ein Konto zurückzusetzen.
+- `supabase/daten/` – geprüfte Aktionen und Werbe-Arten zum Einspielen und ein Skript, um eine Aktion für ein Konto zurückzusetzen. Wie neue Angebote eingetragen werden: `docs/ANGEBOTE.md`.
 - `supabase/test/` – prüft die Zugriffsregeln gegen ein lokales Postgres (`npm run test:db`).
 - `src/lib/config.js` – öffentliche Projekt-URL und Publishable Key.
 - `node tests/e2e/cloud.mjs` – Abgleich-Test mit zwei Geräten gegen die echte Datenbank (legt ein Test-Konto an und löscht es wieder).

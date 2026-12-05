@@ -5,6 +5,7 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 ## In Supabase einrichten
 
 - [ ] SQL `supabase/migrations/0007_bank_werbelinks.sql` ausführen (Werbelinks je Bank, Werbelink-Portfolio im Profil). Bis dahin ist die Funktion in der App einfach ausgeblendet.
+- [ ] Danach SQL `supabase/migrations/0008_werbe_arten.sql` ausführen (Werbe-Arten: Einzel-Links, nachträglich melden, Limits), dann `supabase/daten/werbe_arten.sql` (Postbank). Bis dahin gibt es nur „ein Link je Bank“.
 
 ## Empfohlen, falls noch nicht erledigt (`docs/EINRICHTUNG.md`, Abschnitt 5 und 6)
 

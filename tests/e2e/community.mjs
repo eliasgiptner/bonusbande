@@ -305,6 +305,75 @@ try {
   await B.page.click('#sheet [data-a="close"]');
   await B.page.waitForSelector("#ov.hide", { state: "attached" });
 
+  console.log("Werbe-Arten");
+  await fake.sql(`insert into public.offers (bank, amount, cond, status, link) values
+    ('Postbank', 100, 'Girokonto eröffnen', 'ok', 'https://www.postbank.de/'), ('Einzelbank', 60, 'Konto eröffnen', 'ok', '')`);
+  await fake.sql(`insert into public.bank_info (bank, ref_kind, ref_max, ref_period, claim_months, ref_note)
+    values ('Postbank', 'nachtraeglich', 10, 'jahr', 3, 'Der Werber braucht deinen Namen und deine Kundennummer.')`);
+  await syncNow(A.page);
+  for (const bk of ["Postbank", "Einzelbank"]) {
+    await openTab(A.page, "acc");
+    await A.page.click('#p-acc [data-a="hnew"]');
+    await A.page.fill('#sheet [data-f="bank"]', bk);
+    await A.page.click('#sheet [data-a="hadd"]');
+    await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  }
+  ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("Als Werber eintragen"), "Bank ohne Links: „Als Werber eintragen“");
+  await A.page.click('#p-acc [data-a="bref"][data-v="Postbank"]');
+  ok((await sheetText(A.page)).includes("Nachträglich melden") && await A.page.locator('#sheet [data-f="bcode"], #sheet [data-a="brefkind"]').count() === 0 && (await sheetText(A.page)).includes("höchstens 10 pro Jahr"),
+    "Vorgabe der Bank: Art und Limit fest, kein Link-Feld");
+  await A.page.fill('#sheet [data-f="bext"]', "2");
+  await A.page.click('#sheet [data-a="brefsave"]');
+  ok((await waitRow("select 1 from public.bank_refs where bank = 'Postbank' and code = '' and ext_used = 2")).length === 1, "Ohne Link gespeichert, 2 außerhalb der App geworben");
+  await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("noch 8 frei"), "Limit zählt Werbungen außerhalb der App mit");
+  await A.page.click('#p-acc [data-a="bref"][data-v="Einzelbank"]');
+  await A.page.click('#sheet [data-a="brefkind"][data-v="einzeln"]');
+  await A.page.fill('#sheet [data-f="badd"]', "https://example.com/einzel/1\nhttps://example.com/einzel/2");
+  await A.page.click('#sheet [data-a="bcadd"]');
+  await A.page.waitForFunction(() => (document.querySelector("#sheet").textContent.match(/Frei/g) || []).length >= 2, null, { timeout: 8000 }).catch(() => {});
+  ok((await waitRow("select 1 from public.bank_ref_codes where bank = 'Einzelbank' having count(*) = 2")).length === 1, "Link-Register: zwei Einzel-Links angelegt");
+  await A.page.click('#sheet [data-a="brefsave"]');
+  await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Einzelbank"]')).includes("noch 2 frei"), "Einzel-Links: freie Links werden angezeigt");
+
+  await syncNow(B.page);
+  async function startWith(bank) {
+    await openTab(B.page, "todo");
+    await B.page.click('#p-todo [data-a="menu"]');
+    await B.page.click('#sheet [data-a="offers"]');
+    await B.page.locator('#sheet [data-a="offer"]', { hasText: bank }).click();
+    await B.page.click('#sheet [data-a="choose"]');
+    await B.page.waitForSelector('#sheet [data-a="pick"]:not([data-v=""])');
+  }
+  await startWith("Postbank");
+  ok((await sheetText(B.page)).includes("meldet dich nach der Eröffnung") && (await sheetText(B.page)).includes("noch 8 Plätze frei"), "Werber-Auswahl zeigt Art und freie Plätze");
+  await B.page.click('#sheet [data-a="pick"]:not([data-v=""])');
+  await B.page.waitForSelector("#sheet .codebox");
+  ok((await sheetText(B.page)).includes("Ohne Werbelink") && (await sheetText(B.page)).includes("Kundennummer") && await B.page.locator('#sheet a[href="https://www.postbank.de/"]').count() === 1,
+    "Geworbener: kein Link, Hinweis der Bank und direkt zur Bank");
+  await B.page.click('#sheet [data-a="close"]');
+  await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  await swipe(B.page, "Postbank", 1);
+  ok((await waitRow("select 1 from public.ref_uses u join public.offers o on o.id = u.offer_id where o.bank = 'Postbank' and u.opened_at is not null")).length === 1,
+    "Konto eröffnet: der Werber wird benachrichtigt");
+
+  await syncNow(A.page);
+  await openTab(A.page, "acc");
+  const acc = await A.page.textContent("#p-acc");
+  ok(acc.includes("Zu melden") && acc.includes("Postbank") && acc.includes("melden bis"), "Werber sieht, wen er bis wann bei der Bank melden muss");
+  await A.page.click('#p-acc [data-a="refrep"]');
+  ok((await waitRow("select 1 from public.ref_uses where reported_at is not null")).length === 1, "„Gemeldet“ abgehakt");
+
+  await startWith("Einzelbank");
+  ok((await sheetText(B.page)).includes("Eigener Link wird dir zugeteilt"), "Einzel-Links: Hinweis in der Auswahl");
+  await B.page.click('#sheet [data-a="pick"]:not([data-v=""])');
+  await B.page.waitForFunction(() => document.querySelector("#sheet").textContent.includes("example.com/einzel/1"), null, { timeout: 8000 }).catch(() => {});
+  ok((await sheetText(B.page)).includes("https://example.com/einzel/1"), "Ben bekommt genau einen Einzel-Link zugeteilt");
+  ok((await waitRow("select 1 from public.bank_ref_codes where code = 'https://example.com/einzel/1' and given_to is not null")).length === 1, "Der Link ist im Register als vergeben vermerkt");
+  await B.page.click('#sheet [data-a="close"]');
+  await B.page.waitForSelector("#ov.hide", { state: "attached" });
+
   console.log("Hilfe-Chat");
   await openTab(B.page, "com");
   await B.page.click('#p-com [data-a="cseg"][data-v="help"]');

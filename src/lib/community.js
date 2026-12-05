@@ -16,7 +16,9 @@ export const C = {
   ranking: [],     // ich + Freunde, laufender Monat
   done: {},        // offer_id -> true: von mir als geschafft gemeldet
   myRefs: {},      // offer_id -> {id, code}: meine geteilten Werbelinks
-  bankRefs: {},    // bankKey -> {id, bank, code}: meine Werbelinks je Bank (Portfolio)
+  bankRefs: {},    // bankKey -> {id, bank, code, …}: meine Werbelinks je Bank (Portfolio)
+  bankInfo: {},    // bankKey -> Werbe-Regel der Bank vom Prämio-Team (0008)
+  referrals: [],   // Wer mich als Werber gewählt hat (0008)
   admin: false,
   loaded: false,   // true, sobald einmal aus der Cloud geladen wurde
 };
@@ -26,7 +28,7 @@ function readCache() {
     const c = JSON.parse(localStorage.getItem(CACHE) || "null");
     if (c && Array.isArray(c.pool)) { C.pool = c.pool; C.rates = c.rates || []; }
     if (c && c.uid && currentUser() && c.uid === currentUser().id) {
-      C.people = c.people || []; C.ranking = c.ranking || []; C.done = c.done || {}; C.myRefs = c.myRefs || {}; C.bankRefs = c.bankRefs || {}; C.admin = !!c.admin;
+      C.people = c.people || []; C.ranking = c.ranking || []; C.done = c.done || {}; C.myRefs = c.myRefs || {}; C.bankRefs = c.bankRefs || {}; C.bankInfo = c.bankInfo || {}; C.referrals = c.referrals || []; C.admin = !!c.admin;
     }
   } catch (e) { /* Cache ist nur eine Beschleunigung */ }
 }
@@ -35,12 +37,12 @@ function writeCache() {
   try {
     localStorage.setItem(CACHE, JSON.stringify({
       pool: C.pool, rates: C.rates, uid: u ? u.id : null,
-      people: u ? C.people : [], ranking: u ? C.ranking : [], done: u ? C.done : {}, myRefs: u ? C.myRefs : {}, bankRefs: u ? C.bankRefs : {}, admin: u ? C.admin : false,
+      people: u ? C.people : [], ranking: u ? C.ranking : [], done: u ? C.done : {}, myRefs: u ? C.myRefs : {}, bankRefs: u ? C.bankRefs : {}, bankInfo: C.bankInfo, referrals: u ? C.referrals : [], admin: u ? C.admin : false,
     }));
   } catch (e) { /* voll oder privat: egal */ }
 }
 export function clearCache() {
-  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.admin = false;
+  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.referrals = []; C.admin = false;
   try { localStorage.removeItem(CACHE); } catch (e) {}
 }
 export function initCache() { readCache(); }
@@ -99,10 +101,14 @@ function person(p) {
 /* ---------- Laden ---------- */
 /** Pool und Zinsen: auch ohne Konto lesbar. */
 export async function loadPublic() {
-  const [o, r] = await Promise.all([
+  const [o, r, bi] = await Promise.all([
     sb.from("offers").select("*").order("amount", { ascending: false }).limit(500),
     sb.from("rates").select("*").order("rate", { ascending: false }).limit(200),
+    sb.from("bank_info").select("*").limit(500),
   ]);
+  /* Werbe-Arten (0008): fehlt die Tabelle noch, arbeitet die App wie bisher mit einem Link je Bank */
+  HAS_KINDS = !bi.error;
+  C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
   if (rows.length) HAS_FRISTEN = "cond_months" in rows[0];
   C.pool = rows.map(offerFromDb);
@@ -127,6 +133,7 @@ export async function loadMine() {
   C.myRefs = {}; check(rf).forEach((x) => { C.myRefs[x.offer_id] = { id: x.id, code: x.code, fromBank: !!x.from_bank }; });
   C.admin = !!(check(pr) || {}).is_admin;
   await loadBankRefs(u);
+  try { await loadReferrals(); } catch (e) { console.warn(e); }
   C.loaded = true;
   writeCache();
 }
@@ -209,12 +216,83 @@ export async function helpers(offerId) {
 export async function doneCount(offerId) { return check(await sb.rpc("offer_done_count", { p_offer: offerId })) || 0; }
 
 /* ---------- Werbelinks ---------- */
+/* ---------- Werbe-Arten (Migration 0008) ----------
+   link          ein Link/Code für alle
+   einzeln       je geworbener Person ein eigener Link (Link-Register, die Datenbank teilt zu)
+   nachtraeglich kein Link, der Werber meldet die Person nach der Eröffnung bei der Bank
+   angabe        kein Link, die geworbene Person gibt bei der Eröffnung Angaben des Werbers an */
+export let HAS_KINDS = false;
+export const KINDS = ["link", "einzeln", "nachtraeglich", "angabe"];
+export const PERIODS = ["monat", "quartal", "jahr", "gesamt"];
+function bankInfoFromDb(x) {
+  return { id: x.id, bank: x.bank, kind: x.ref_kind || "", max: x.ref_max ?? null, period: x.ref_period || "jahr", claimM: x.claim_months ?? null, note: x.ref_note || "", source: x.source || "", checked: x.checked_at || "" };
+}
+/** Gilt für mich bei dieser Bank: Regel des Prämio-Teams, sonst meine eigene Angabe. */
+export function bankRule(bank) {
+  const k = bankKey(bank), i = C.bankInfo[k] || {}, r = C.bankRefs[k] || {};
+  const fixedMax = i.max !== null && i.max !== undefined;
+  return {
+    kind: i.kind || r.own_kind || "link", kindFixed: !!i.kind,
+    max: fixedMax ? i.max : (r.own_max ?? null), period: fixedMax ? i.period : (r.own_period || "jahr"), maxFixed: fixedMax,
+    claimM: i.claimM ?? null, note: i.note || "", source: i.source || "",
+  };
+}
+/** Admin: Werbe-Regel einer Bank speichern (gleiche Bank = ändern) oder löschen */
+export async function saveBankInfo(f) {
+  const n = (v, max) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : Math.max(0, Math.min(max, Math.round(Number(v)))));
+  const row = {
+    bank: bankName(f.bank).slice(0, 80), ref_kind: KINDS.includes(f.kind) ? f.kind : null, ref_max: n(f.max, 1000),
+    ref_period: PERIODS.includes(f.period) ? f.period : "jahr", claim_months: n(f.claimM, 24),
+    ref_note: String(f.note || "").trim().slice(0, 400), source: String(f.source || "").trim().slice(0, 500), checked_at: new Date().toISOString().slice(0, 10),
+  };
+  const old = C.bankInfo[bankKey(row.bank)];
+  if (old && old.id) check(await sb.from("bank_info").update(row).eq("id", old.id));
+  else check(await sb.from("bank_info").insert(row));
+}
+export async function deleteBankInfo(id) { check(await sb.from("bank_info").delete().eq("id", id)); }
+/** Wer hat mich als Werber gewählt? */
+export async function loadReferrals() {
+  if (!HAS_KINDS || !currentUser()) { C.referrals = []; return C.referrals; }
+  const rows = check(await sb.rpc("my_referrals"));
+  const names = await namesFor(rows.map((x) => x.user_id));
+  C.referrals = rows.map((x) => ({ user: x.user_id, name: names[x.user_id] || "Jemand", offer: x.offer_id, bank: x.bank, kind: x.kind, status: x.status,
+    at: String(x.created_at || "").slice(0, 10), opened: x.opened_at || "", reported: !!x.reported_at, claimUntil: x.claim_until || "" }));
+  writeCache();
+  return C.referrals;
+}
+export async function markReported(userId, offerId, done) {
+  check(await sb.rpc("ref_mark_reported", { p_user: userId, p_offer: offerId, p_done: !!done }));
+  const x = C.referrals.find((r) => r.user === userId && r.offer === offerId);
+  if (x) x.reported = !!done;
+  writeCache();
+}
+/** Geworbene Person: Konto eröffnet (Datum) bzw. zurückgenommen (null). Bei „nachträglich“ bekommt der Werber Bescheid. */
+export async function refOpened(offerId, date) {
+  const u = currentUser();
+  if (!HAS_KINDS || !u) return;
+  check(await sb.from("ref_uses").update({ opened_at: date || null }).eq("user_id", u.id).eq("offer_id", offerId));
+}
+/** Link-Register: Einzel-Links hinzufügen und löschen */
+export async function addRefCodes(bank, codes) {
+  const rows = codes.map((c) => ({ bank: bankName(bank).slice(0, 80), code: String(c).trim().slice(0, 300) })).filter((x) => x.code);
+  if (!rows.length) return;
+  check(await sb.from("bank_ref_codes").insert(rows));
+  await loadBankRefs(currentUser());
+  writeCache();
+}
+export async function deleteRefCode(id) {
+  check(await sb.from("bank_ref_codes").delete().eq("id", id));
+  await loadBankRefs(currentUser());
+  writeCache();
+}
+
 export async function refChoices(offerId) {
   const rows = check(await sb.rpc("ref_choices", { p_offer: offerId }));
   const u = currentUser(), ids = rows.map((r) => r.user_id);
   const names = await namesFor(ids);
   return rows.filter((r) => r.user_id !== u.id).map((r) => ({
     id: r.ref_id, user: r.user_id, name: names[r.user_id] || "Unbekannt", code: r.code, used: r.used, count: r.done, dev: r.is_dev, fromBank: !!r.from_bank,
+    kind: r.kind || "link", free: r.free ?? null, claimM: r.claim_months ?? null, note: r.note || "",
   }));
 }
 export async function shareRef(offerId, code) {
@@ -230,20 +308,40 @@ export async function shareRef(offerId, code) {
    Fehlt die Tabelle noch (0007 nicht ausgeführt), bleibt das Portfolio einfach leer. */
 export let HAS_BANKREFS = true;
 async function loadBankRefs(u) {
-  const r = await sb.from("bank_refs").select("id, bank, code").eq("user_id", u.id);
+  if (!u) return;
+  const r = await sb.from("bank_refs").select("*").eq("user_id", u.id);
   if (r.error) { HAS_BANKREFS = false; C.bankRefs = {}; return; }
   HAS_BANKREFS = true;
-  C.bankRefs = {}; r.data.forEach((x) => { C.bankRefs[bankKey(x.bank)] = x; });
+  C.bankRefs = {}; r.data.forEach((x) => { C.bankRefs[bankKey(x.bank)] = { ...x, codes: [] }; });
+  if (!HAS_KINDS) return;
+  // Freie Plätze und Zähler je Bank, dazu mein Link-Register
+  const [st, cd] = await Promise.all([
+    sb.rpc("bank_refs_of", { p_user: u.id }),
+    sb.from("bank_ref_codes").select("id, bank, code, given_to, given_at").eq("user_id", u.id).order("pos"),
+  ]);
+  (st.data || []).forEach((x) => { const b = C.bankRefs[bankKey(x.bank)]; if (b) Object.assign(b, { free: x.free ?? null, used: x.used || 0 }); });
+  const names = await namesFor((cd.data || []).map((x) => x.given_to).filter(Boolean));
+  (cd.data || []).forEach((x) => {
+    const b = C.bankRefs[bankKey(x.bank)];
+    if (b) b.codes.push({ id: x.id, code: x.code, to: x.given_to ? names[x.given_to] || "Jemand" : "", at: String(x.given_at || "").slice(0, 10) });
+  });
 }
-/** Werbelink für eine Bank speichern (neu oder ändern). */
-export async function saveBankRef(bank, code) {
+/** Werbelink für eine Bank speichern (neu oder ändern). f: {code, own_kind, own_max, own_period, ext_used} */
+export async function saveBankRef(bank, f) {
+  if (typeof f === "string") f = { code: f };
   const k = bankKey(bank), old = C.bankRefs[k];
-  code = String(code).trim().slice(0, 300);
-  const row = old
-    ? check(await sb.from("bank_refs").update({ code }).eq("id", old.id).select("id, bank, code").single())
-    : check(await sb.from("bank_refs").insert({ bank: bankName(bank).slice(0, 80), code }).select("id, bank, code").single());
-  C.bankRefs[k] = row; writeCache();
-  return row;
+  const v = { code: String(f.code || "").trim().slice(0, 300) };
+  if (HAS_KINDS) {
+    if ("own_kind" in f) v.own_kind = KINDS.includes(f.own_kind) ? f.own_kind : null;
+    if ("own_max" in f) v.own_max = f.own_max === "" || f.own_max === null || isNaN(Number(f.own_max)) ? null : Math.max(0, Math.min(1000, Math.round(Number(f.own_max))));
+    if ("own_period" in f) v.own_period = PERIODS.includes(f.own_period) ? f.own_period : "jahr";
+    if ("ext_used" in f) v.ext_used = Math.max(0, Math.min(1000, Math.round(Number(f.ext_used) || 0)));
+  }
+  if (old) check(await sb.from("bank_refs").update(v).eq("id", old.id));
+  else check(await sb.from("bank_refs").insert({ bank: bankName(bank).slice(0, 80), ...v }));
+  await loadBankRefs(currentUser());
+  writeCache();
+  return C.bankRefs[k];
 }
 export async function deleteBankRef(bank) {
   const k = bankKey(bank), old = C.bankRefs[k];
@@ -260,6 +358,10 @@ export async function deleteBankRef(bank) {
 /** Werbelink-Portfolio einer Person (Freunde, ich selbst, Prämio-Team). Leer, wenn nicht sichtbar. */
 export async function bankRefsOf(userId) {
   if (!HAS_BANKREFS) return [];
+  if (HAS_KINDS) {
+    const k = await sb.rpc("bank_refs_of", { p_user: userId });
+    if (!k.error) return k.data.map((x) => ({ bank: x.bank, code: x.code, kind: x.kind, free: x.free ?? null, max: x.max_n ?? null, period: x.period, note: x.note || "" }));
+  }
   const r = await sb.from("bank_refs").select("bank, code").eq("user_id", userId).order("bank");
   if (r.error) return [];
   return r.data;
@@ -277,8 +379,9 @@ export async function useRef(offerId, refId) {
   if (!u) return;
   if (!refId) { check(await sb.from("ref_uses").delete().eq("user_id", u.id).eq("offer_id", offerId)); return; }
   const upd = check(await sb.from("ref_uses").update({ ref_id: refId }).eq("user_id", u.id).eq("offer_id", offerId).select("offer_id"));
-  if (upd && upd.length) return;
-  check(await sb.from("ref_uses").insert({ offer_id: offerId, ref_id: refId }));
+  if (!upd || !upd.length) check(await sb.from("ref_uses").insert({ offer_id: offerId, ref_id: refId }));
+  // Bei Einzel-Links teilt die Datenbank beim Wählen einen Link zu: den zurückgeben
+  if (HAS_KINDS) return check(await sb.rpc("ref_my_code", { p_offer: offerId })) || "";
 }
 
 /* ---------- Hilfe-Chat ---------- */
