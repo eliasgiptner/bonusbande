@@ -68,6 +68,11 @@ export function offerFromDb(r) {
     parts: normParts(r.parts),
     /* Kontoführung (0010_kontofuehrung.sql), "" = noch nicht geprüft */
     fee: r.fee ?? "", freeIn: r.free_in ?? "", freeAge: r.free_age ?? "", freeEdu: !!r.free_edu, feeNote: r.fee_note || "",
+    /* Einheitliche Angaben (0011_aktion_details.sql); leer = steht nicht in den Bedingungen */
+    lockNever: !!r.lock_never, lockScope: r.lock_scope || "", lockBanks: r.lock_banks || "", residentDe: r.resident_de ?? "",
+    product: r.product || "", payKind: r.payout_kind || "", payNote: r.payout_note || "", code: r.promo_code || "",
+    openVia: r.open_via || "", ident: r.ident || "", refCombo: r.ref_combo ?? "", source: r.source || "",
+    checked: r.checked_at ? String(r.checked_at).slice(0, 10) : "",
   };
 }
 /* Gibt es die Fristen-Spalten schon (0006_fristen.sql gelaufen)? Sonst lässt die App sie beim Speichern weg. */
@@ -76,6 +81,10 @@ let HAS_FRISTEN = true;
 let HAS_PARTS = false;
 /* Gibt es die Spalten zur Kontoführung schon (0010)? */
 let HAS_FEE = false;
+/* Gibt es die einheitlichen Angaben schon (0011)? */
+let HAS_DETAILS = false;
+const ONE_OF = (v, list) => (list.indexOf(v) >= 0 ? v : null);
+const TRI = (v) => (v === true || v === "ja" ? true : v === false || v === "nein" ? false : null);
 export function offerToDb(o) {
   const n = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
   const opt = (v, max) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : n(v, 0, max));
@@ -91,10 +100,21 @@ export function offerToDb(o) {
     fee: dec(o.fee), free_in: pos(o.freeIn, 100000), free_age: pos(o.freeAge, 120), free_edu: !!o.freeEdu,
     fee_note: String(o.feeNote || "").trim().slice(0, 300) || null,
   };
+  const txt = (v, max) => String(v || "").trim().slice(0, max) || null;
+  const de = !HAS_DETAILS ? {} : {
+    lock_never: !!o.lockNever, lock_scope: ONE_OF(o.lockScope, ["konto", "alle"]), lock_banks: txt(o.lockBanks, 200),
+    resident_de: TRI(o.residentDe), product: txt(o.product, 120),
+    payout_kind: ONE_OF(o.payKind, ["geld", "gutschein", "punkte", "zins", "sache"]), payout_note: txt(o.payNote, 100),
+    promo_code: txt(String(o.code || "").replace(/\s+/g, ""), 60), open_via: ONE_OF(o.openVia, ["online", "filiale"]),
+    ident: ONE_OF(o.ident, ["video", "post", "eid"]), ref_combo: TRI(o.refCombo),
+    source: /^https:\/\/[^\s"'<>]+$/i.test(String(o.source || "").trim()) ? String(o.source).trim().slice(0, 500) : null,
+    checked_at: /^\d{4}-\d{2}-\d{2}$/.test(o.checked || "") ? o.checked : null,
+  };
   return {
     ...fr,
     ...pa,
     ...fe,
+    ...de,
     bank: String(o.bank || "").trim().slice(0, 60),
     amount: n(o.amount, 0, 100000),
     cond: String(o.cond || "").trim().slice(0, 500),
@@ -129,7 +149,7 @@ export async function loadPublic() {
   HAS_KINDS = !bi.error;
   C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
-  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; }
+  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; HAS_DETAILS = "promo_code" in rows[0]; }
   C.pool = rows.map(offerFromDb);
   C.rates = check(r).map(rateFromDb);
   writeCache();

@@ -46,11 +46,21 @@ Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
 | `valid_until` | Letzter Tag der Aktion (Antrag/Eröffnung) |
 | `min_age`, `max_age` | Alter (0 = keine Grenze) |
 | `lock_months` | Neukunde nur, wer so viele Monate kein Konto dort hatte |
+| `lock_never` | `true`: nur wer **noch nie** Kunde war (dann gilt `lock_months` nicht) |
+| `lock_scope` | Was für die Sperre zählt: `konto` = nur ein früheres Girokonto, `alle` = jedes Produkt (auch Depot, Tagesgeld, Karte). Leer = steht nicht da (die App zählt dann vorsichtshalber alles) |
+| `lock_banks` | Weitere Banken, deren Kunden ausgeschlossen sind (z. B. Schwesterbanken), Komma-Liste |
+| `resident_de` | `true`, wenn Wohnsitz bzw. Steuerpflicht in Deutschland verlangt wird |
+| `product` | Für welches Konto die Aktion gilt, z. B. „Giro pur, Giro plus (nicht Basiskonto)“ |
 | `ref_limit` | Höchstens so viele Geworbene pro Werber **für diese Aktion** (0 = egal) |
 | `cond_months` / `cond_until` | Bedingungen innerhalb von x Monaten nach Eröffnung / bis Datum |
 | `payout_months` / `payout_date` | Prämie etwa x Monate nach Eröffnung / an Datum |
 | `keep_months` | Konto mindestens so lange behalten |
 | `schufa` | `true`, wenn eine Schufa-Anfrage erwähnt wird (z. B. Kreditkarte) |
+| `payout_kind`, `payout_note` | Art der Prämie: `geld`, `gutschein`, `punkte`, `zins`, `sache`, dazu z. B. „Amazon-Gutschein“. `amount` ist immer der Wert in Euro |
+| `promo_code` | Aktionscode, der beim Antrag eingegeben werden muss (ohne Leerzeichen) |
+| `open_via`, `ident` | Nur dieser Weg zählt: `online`/`filiale`; `video`/`post`/`eid` |
+| `ref_combo` | `false`: nicht mit Kunden werben Kunden kombinierbar (die App warnt bei der Werber-Wahl), `true`: ausdrücklich kombinierbar, leer = steht nicht da |
+| `source`, `checked_at` | Quelle (https) und Prüfdatum der Aktion, wird in der App angezeigt |
 
 ## 2. Bedingungs-Bausteine (Spalte `offers.parts`)
 
@@ -78,7 +88,9 @@ Felder je Baustein (alle außer `t` optional):
 |---|---|
 | `n` | Anzahl (bei Zählern), z. B. `3` Kartenzahlungen |
 | `min` | Mindestbetrag in € je Vorgang (bei `guthaben`: Mindest-Guthaben) |
-| `mon` | `true`: `n` zählt Monate, also „in `n` Monaten je einmal“ |
+| `sum` | Summe in €: mit `mon` je Monat, sonst insgesamt (z. B. Kartenumsatz 500 €: `{"t":"karte","n":1,"sum":500}`) |
+| `fremd` | `true`: nicht von eigenen Konten (keine Eigenüberweisungen) |
+| `mon` | `true`: `n` zählt Monate, also „in `n` Monaten je einmal“. Geht auch bei Haken-Typen, z. B. jeden Monat einloggen: `{"t":"login","n":3,"mon":true}` |
 | `je` | Nur mit `mon`: so viele Vorgänge pro Monat, z. B. 5 Transaktionen je Monat |
 | `folge` | `true`: die Monate müssen aufeinander folgen |
 | `ab_m`, `bis_m` | Zeitraum in Monaten ab Eröffnung, z. B. `bis_m: 3` = innerhalb von 3 Monaten |
@@ -113,7 +125,7 @@ Fehlt eine Bank in `bank_info`, stellt jeder Werber Art und Limit unter Konto �
 Für jede Aktion beantworten (steht es nicht da: leer lassen):
 
 0. Läuft die Aktion noch (Enddatum), und gibt es neue? Suche: Biallo-News, mydealz, konto.org, dann Stufe 1/2 prüfen.
-1. Wer gilt als Neukunde (wie viele Monate kein Konto)?
+1. Wer gilt als Neukunde (noch nie, oder wie viele Monate kein Konto)? Zählt nur ein Girokonto oder jedes Produkt? Sind Kunden von Schwesterbanken ausgeschlossen? Wohnsitz in Deutschland? Für welches Konto gilt die Aktion?
 2. Bis wann beantragen bzw. eröffnen?
 3. Welche Bedingungen, wie oft, ab welchem Betrag, in welchem Zeitraum? Welche Eingänge zählen nicht?
 4. Einwilligungen, App-Login, Zusatzkarte, Kontowechselservice?
@@ -121,3 +133,4 @@ Für jede Aktion beantworten (steht es nicht da: leer lassen):
 6. Wann ist das Konto kostenlos (Geldeingang, Alter, sonstiges), was kostet es sonst? Gilt die Aktion für mehrere Kontomodelle: das günstigste nehmen und die anderen in `fee_note` nennen.
 7. Alter, Wohnsitz, Schufa?
 8. Werben: Link, Einzel-Link, nachträglich melden oder Angabe? Limit und Zeitraum? Frist?
+9. Aktionscode? Nur online oder nur mit bestimmter Legitimation? Mit Kunden werben Kunden kombinierbar? Geld, Gutschein oder Punkte?

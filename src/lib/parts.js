@@ -5,7 +5,9 @@
      mon   true: je Kalendermonat, n = Anzahl Monate
      je    bei mon: so oft pro Monat (Standard 1)
      folge true: die Monate müssen aufeinanderfolgen
-     min   Mindestbetrag in €
+     min   Mindestbetrag in € je Vorgang
+     sum   Summe in € (mit mon: je Monat, sonst insgesamt), z. B. Kartenumsatz 500 €
+     fremd true: nicht von eigenen Konten (keine Eigenüberweisungen)
      ab_m  frühestens ab dem soundsovielten Monat nach der Eröffnung
      bis_m innerhalb von so vielen Monaten nach der Eröffnung
      bis   oder bis zu diesem Tag (JJJJ-MM-TT)
@@ -44,11 +46,14 @@ const dateOk = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
 export function normPart(p) {
   if (!p || typeof p !== "object" || !TYPES[p.t]) return null;
   const chk = !!TYPES[p.t][2], o = { t: p.t };
-  o.n = chk ? 1 : int(p.n, 1, 100) || 1;
-  if (!chk && p.mon) o.mon = true;
+  /* Haken-Bausteine zählen einmal, mit "je Monat" aber jeden Monat (z. B. jeden Monat einloggen) */
+  if (p.mon) o.mon = true;
+  o.n = chk && !o.mon ? 1 : int(p.n, 1, 100) || 1;
   if (o.mon && p.folge) o.folge = true;
   const je = o.mon ? int(p.je, 1, 100) : null; if (je && je > 1) o.je = je;
   const mn = int(p.min, 0, 1000000); if (mn) o.min = mn;
+  const sm = int(p.sum, 0, 1000000); if (sm) o.sum = sm;
+  if (p.fremd) o.fremd = true;
   const ab = int(p.ab_m, 1, 60); if (ab) o.ab_m = ab;
   const bm = int(p.bis_m, 0, 60); if (bm !== null && bm > 0) o.bis_m = bm;
   if (dateOk(p.bis)) o.bis = p.bis;
@@ -68,10 +73,16 @@ export function isCheck(p) { return !!(TYPES[p.t] || [])[2]; }
 export function partLabel(p) {
   const T = TYPES[p.t];
   if (!T) return "";
-  if (p.t === "sonst") return p.txt || "";
+  if (p.sum && p.n === 1 && !p.mon && !p.min && !isCheck(p) && p.t !== "sonst") return T[1] + " von zusammen mindestens " + eur(p.sum) + (p.fremd ? ", nicht von eigenen Konten" : "");
+  const extra = (p.sum ? (p.mon ? ", je Monat zusammen mindestens " : ", zusammen mindestens ") + eur(p.sum) : "") + (p.fremd ? ", nicht von eigenen Konten" : "");
+  return baseLabel(p, T) + extra;
+}
+function baseLabel(p, T) {
+  const months = " in " + p.n + (p.n === 1 ? " Monat" : " Monaten") + (p.folge && p.n > 1 ? " in Folge" : "") + (p.n > 1 ? ", je Monat einmal" : "");
+  if (p.t === "sonst") return (p.txt || "") + (p.mon ? months : "");
   const amt = p.min ? " ab " + eur(p.min) : "";
-  if (p.t === "guthaben") return "Guthaben" + (p.min ? " von mindestens " + eur(p.min) : "") + " halten";
-  if (isCheck(p)) return T[0];
+  if (p.t === "guthaben") return "Guthaben" + (p.min ? " von mindestens " + eur(p.min) : "") + " halten" + (p.mon ? ", " + p.n + (p.n === 1 ? " Monat" : " Monate") + (p.folge && p.n > 1 ? " in Folge" : "") : "");
+  if (isCheck(p)) return T[0] + (p.mon ? months : "");
   if (p.mon && p.je > 1) return p.je + " " + T[1] + amt + " je Monat, " + p.n + (p.n === 1 ? " Monat" : " Monate") + (p.folge && p.n > 1 ? " in Folge" : "");
   if (p.mon) return T[0] + amt + " in " + p.n + (p.n === 1 ? " Monat" : " Monaten") + (p.folge && p.n > 1 ? " in Folge" : "") + (p.n > 1 ? ", je Monat einmal" : "");
   return (p.n > 1 ? p.n + " " + T[1] : T[0]) + amt;
