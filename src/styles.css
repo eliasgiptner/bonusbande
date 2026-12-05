@@ -81,7 +81,7 @@ nav button.on{color:var(--ink);font-weight:600;background:var(--fill)}
 .sheet{overscroll-behavior:contain;background:var(--glass2);border:1px solid var(--gb);border-bottom:0;width:100%;max-width:560px;max-height:93%;overflow:auto;border-radius:32px 32px 0 0;padding:8px 16px calc(22px + env(safe-area-inset-bottom,0px))}
 .sheet.in{animation:up .32s cubic-bezier(.2,.85,.25,1)}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
-.grab{position:sticky;top:0;z-index:2;margin:-8px -16px 4px;padding:10px 0 12px;background:var(--glass2);cursor:grab;touch-action:none}.grab i{display:block;width:38px;height:5px;border-radius:3px;background:var(--fill);margin:0 auto}
+.grab{position:sticky;top:-8px;z-index:2;margin:-8px -16px 4px;padding:10px 0 12px;background:var(--glass2);cursor:grab;touch-action:none}.grab i{display:block;width:38px;height:5px;border-radius:3px;background:var(--fill);margin:0 auto}
 html.lock,html.lock body{overflow:hidden}
 .sheet h1{font-size:24px;margin:6px 4px 14px}
 .back{display:flex;align-items:center;gap:2px;background:none;border:0;color:var(--ac);font-weight:500;font-size:15px;cursor:pointer;padding:4px 0;margin-left:-4px}
