@@ -153,9 +153,23 @@ try {
   await A.page.fill('#sheet [data-f="amount"]', "130");
   await A.page.fill('#sheet [data-f="keepM"]', "0");
   await A.page.fill('#sheet [data-f="payDate"]', "2027-05-31");
+  // Bedingungs-Bausteine zusammenklicken
+  await A.page.selectOption('#sheet [data-f="pt"]', "geld");
+  await A.page.fill('#sheet [data-f="pn"]', "2");
+  await A.page.check('#sheet [data-f="pmon"]');
+  await A.page.fill('#sheet [data-f="pmin"]', "700");
+  await A.page.click('#sheet [data-a="padd"]');
+  await A.page.selectOption('#sheet [data-f="pt"]', "sonst");
+  await A.page.click('#sheet [data-a="padd"]');
+  ok((await A.page.textContent("#perr")).includes("Sonstiges"), "„Sonstiges“ ohne Text wird abgelehnt");
+  await A.page.selectOption('#sheet [data-f="pt"]', "login");
+  await A.page.click('#sheet [data-a="padd"]');
+  ok((await A.page.textContent("#sparts")).includes("Geldeingang ab 700 € in 2 Monaten") && (await A.page.textContent("#sparts")).includes("Login in die App"), "Bausteine erscheinen in der Liste");
   await A.page.click('#sheet [data-a="dosubmit"]');
   ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130 and keep_months = 0 and payout_date = '2027-05-31' and cond_months is null")).length === 1, "Änderung samt Fristen in der Datenbank (leer bleibt leer, 0 bleibt 0)");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and jsonb_array_length(parts) = 2 and parts->0->>'t' = 'geld' and (parts->0->>'mon')::boolean")).length === 1, "Bausteine in der Datenbank");
+  ok((await sheetText(A.page)).includes("Was du tun musst"), "Bausteine stehen in der Aktion");
   ok((await sheetText(A.page)).includes("bis zur Prämie") && (await sheetText(A.page)).includes("31.05.2027"), "Fristen stehen in der Aktion");
   await closeSheet(A.page);
 
@@ -373,6 +387,31 @@ try {
   ok((await waitRow("select 1 from public.bank_ref_codes where code = 'https://example.com/einzel/1' and given_to is not null")).length === 1, "Der Link ist im Register als vergeben vermerkt");
   await B.page.click('#sheet [data-a="close"]');
   await B.page.waitForSelector("#ov.hide", { state: "attached" });
+
+  console.log("Bedingungs-Bausteine");
+  await openTab(B.page, "todo");
+  await swipe(B.page, "Neue Bank", 1);
+  const nb = () => B.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Neue Bank"));
+  ok((await nb()).stage === 1 && (await nb()).parts.length === 2, "Aktion übernimmt die Bausteine");
+  ok((await B.page.textContent('#p-todo .swr:has-text("Neue Bank")')).includes("0/2 Bedingungen"), "Liste zeigt erfüllte Bedingungen");
+  await swipe(B.page, "Neue Bank", 1);
+  ok((await nb()).stage === 1, "Weiterwischen gesperrt, solange Bausteine offen sind");
+  await B.page.locator("#p-todo .it", { hasText: "Neue Bank" }).click();
+  ok(await B.page.locator("#sheet .it.part").count() === 2, "Jeder Baustein hat eine eigene Zeile");
+  const pstep = async (sel) => { await B.page.click(sel); await B.page.waitForTimeout(200); };
+  await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
+  await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
+  await pstep('#sheet [data-a="pstep"][data-v$="|0|-1"]');
+  ok(JSON.stringify((await nb()).pd) === "[1,0]", "Plus und Minus zählen je Baustein");
+  await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
+  await pstep('#sheet [data-a="pstep"][data-v$="|1|1"]');
+  ok(await toastHas(B.page, "Alle Bedingungen erfüllt"), "Alle Pflicht-Bausteine erfüllt");
+  await B.page.waitForFunction(() => !JSON.parse(localStorage.getItem("praemien-planer-v2"))._sync.dirty, null, { timeout: 10000 });
+  await syncNow(B.page);
+  ok(JSON.stringify((await nb()).pd) === "[2,1]", "Fortschritt bleibt nach dem Neuladen");
+  await openTab(B.page, "todo");
+  await swipe(B.page, "Neue Bank", 1);
+  ok((await nb()).stage === 2, "Danach geht es weiter");
 
   console.log("Hilfe-Chat");
   await openTab(B.page, "com");

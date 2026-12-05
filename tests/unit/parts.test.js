@@ -16,6 +16,8 @@ describe("Bedingungs-Bausteine", () => {
   it("beschreibt Bausteine in Worten", () => {
     expect(partLabel({ t: "geld", n: 2, mon: true, folge: true, min: 700 })).toBe("Geldeingang ab 700 € in 2 Monaten in Folge, je Monat einmal");
     expect(partLabel({ t: "karte", n: 5 })).toBe("5 Kartenzahlungen");
+    expect(partLabel(normPart({ t: "trans", n: 3, mon: true, je: 5, min: 25 }))).toBe("5 Transaktionen ab 25 € je Monat, 3 Monate");
+    expect(normPart({ t: "trans", n: 3, je: 5 }).je).toBeUndefined();
     expect(partLabel({ t: "trans", n: 5, min: 25 })).toBe("5 Transaktionen ab 25 €");
     expect(partLabel({ t: "geld", n: 1, min: 500 })).toBe("Geldeingang ab 500 €");
     expect(partLabel({ t: "einw", n: 1 })).toBe("Einwilligung");

@@ -160,6 +160,14 @@ textarea{resize:vertical}
 .pg span{white-space:nowrap}
 .pgb{flex:1;height:5px;background:var(--fill);border-radius:3px;overflow:hidden}.pgb i{display:block;height:100%;background:var(--ok);border-radius:3px;transition:width .3s}
 .stp{width:28px;height:28px;border-radius:50%;border:0;background:var(--acs);color:var(--ac);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
+.stp:disabled{opacity:.35;cursor:default}
+label.ckl{display:flex;gap:10px;align-items:center;font-size:14px;font-weight:500;color:var(--ink);margin:10px 0;text-transform:none;letter-spacing:0}
+label.ckl input{width:18px;height:18px;margin:0;flex:none}
+/* Bedingungs-Bausteine */
+.it.part{gap:8px;align-items:center}.it.part .m{min-width:0}.it.part.done .t{color:var(--mu)}
+.pcnt{font-size:13px;font-weight:600;color:var(--mu);white-space:nowrap;margin-right:2px}
+.pck{width:28px;height:28px;border-radius:50%;border:2px solid var(--mu);background:transparent;color:var(--bg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+.pck.on{background:var(--ok);border-color:var(--ok)}
 .due{font-size:13px;font-weight:600;white-space:nowrap}.due.no{color:var(--no)}.due.wa{color:var(--wa)}.due.mu{color:var(--mu)}
 .rem{width:36px;height:36px;border-radius:50%;background:var(--fill);color:var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
 .hint{display:flex;gap:12px;background:var(--was);border-radius:24px;padding:14px 16px;margin-bottom:12px;font-size:14px}.hint .i{color:var(--wa);margin-top:1px}

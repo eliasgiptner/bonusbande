@@ -2,7 +2,8 @@
    Eine Aktion hat eine Liste von Bausteinen. Jeder Baustein ist ein kleines Objekt:
      t     Typ (siehe TYPES)
      n     wie oft (bei Haken-Typen immer 1)
-     mon   true: je Kalendermonat einmal, n = Anzahl Monate
+     mon   true: je Kalendermonat, n = Anzahl Monate
+     je    bei mon: so oft pro Monat (Standard 1)
      folge true: die Monate müssen aufeinanderfolgen
      min   Mindestbetrag in €
      ab_m  frühestens ab dem soundsovielten Monat nach der Eröffnung
@@ -46,6 +47,7 @@ export function normPart(p) {
   o.n = chk ? 1 : int(p.n, 1, 100) || 1;
   if (!chk && p.mon) o.mon = true;
   if (o.mon && p.folge) o.folge = true;
+  const je = o.mon ? int(p.je, 1, 100) : null; if (je && je > 1) o.je = je;
   const mn = int(p.min, 0, 1000000); if (mn) o.min = mn;
   const ab = int(p.ab_m, 1, 60); if (ab) o.ab_m = ab;
   const bm = int(p.bis_m, 0, 60); if (bm !== null && bm > 0) o.bis_m = bm;
@@ -70,6 +72,7 @@ export function partLabel(p) {
   const amt = p.min ? " ab " + eur(p.min) : "";
   if (p.t === "guthaben") return "Guthaben" + (p.min ? " von mindestens " + eur(p.min) : "") + " halten";
   if (isCheck(p)) return T[0];
+  if (p.mon && p.je > 1) return p.je + " " + T[1] + amt + " je Monat, " + p.n + (p.n === 1 ? " Monat" : " Monate") + (p.folge && p.n > 1 ? " in Folge" : "");
   if (p.mon) return T[0] + amt + " in " + p.n + (p.n === 1 ? " Monat" : " Monaten") + (p.folge && p.n > 1 ? " in Folge" : "") + (p.n > 1 ? ", je Monat einmal" : "");
   return (p.n > 1 ? p.n + " " + T[1] : T[0]) + amt;
 }

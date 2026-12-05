@@ -17,9 +17,10 @@ begin
     if not (e->>'t' = any (array['geld','karte','lastschrift','ueberweisung','trans','sparplan','trade','wechsel',
                                  'guthaben','login','einw','karte_ant','sonst'])) then return false; end if;
     for k in select jsonb_object_keys(e) loop
-      if not (k = any (array['t','n','mon','folge','min','ab_m','bis_m','bis','txt','opt','amt'])) then return false; end if;
+      if not (k = any (array['t','n','mon','je','folge','min','ab_m','bis_m','bis','txt','opt','amt'])) then return false; end if;
     end loop;
     if e ? 'n' and (jsonb_typeof(e->'n') <> 'number' or (e->>'n')::numeric not between 1 and 100) then return false; end if;
+    if e ? 'je' and (jsonb_typeof(e->'je') <> 'number' or (e->>'je')::numeric not between 1 and 100) then return false; end if;
     if e ? 'min' and (jsonb_typeof(e->'min') <> 'number' or (e->>'min')::numeric not between 0 and 1000000) then return false; end if;
     if e ? 'ab_m' and (jsonb_typeof(e->'ab_m') <> 'number' or (e->>'ab_m')::numeric not between 1 and 60) then return false; end if;
     if e ? 'bis_m' and (jsonb_typeof(e->'bis_m') <> 'number' or (e->>'bis_m')::numeric not between 1 and 60) then return false; end if;

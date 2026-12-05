@@ -18,7 +18,8 @@ Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
 |---|---|
 | `bank`, `amount`, `link` | Bank, Prämie in €, offizielle Seite (https) |
 | `cond` | Bedingungen in kurzen, vollständigen Sätzen (max. 500 Zeichen) |
-| `steps`, `step_unit` | Zählbare Schritte, z. B. `2`, `Geldeingänge ab 700 €`. `0`, wenn nichts zu zählen ist. Die App lässt erst weiterwischen, wenn alle abgehakt sind. |
+| `steps`, `step_unit` | Alte Form der Bedingungen (nur ein Zähler). Bei neuen Aktionen `0` lassen und stattdessen `parts` füllen (Abschnitt 2). |
+| `parts` | Bedingungs-Bausteine, siehe Abschnitt 2 |
 | `valid_until` | Letzter Tag der Aktion (Antrag/Eröffnung) |
 | `min_age`, `max_age` | Alter (0 = keine Grenze) |
 | `lock_months` | Neukunde nur, wer so viele Monate kein Konto dort hatte |
@@ -28,7 +29,44 @@ Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
 | `keep_months` | Konto mindestens so lange behalten |
 | `schufa` | `true`, wenn eine Schufa-Anfrage erwähnt wird (z. B. Kreditkarte) |
 
-## 2. Wie man bei der Bank wirbt (Tabelle `bank_info`)
+## 2. Bedingungs-Bausteine (Spalte `offers.parts`)
+
+Vorlage: `supabase/daten/bedingungen_2026-12.sql`. Jede Bedingung der Aktion wird ein Baustein, den man in der App einzeln abhakt bzw. hochzählt. Erst wenn alle Pflicht-Bausteine erfüllt sind, lässt die App weiterwischen. Höchstens 12 Bausteine, im Admin-Bereich auch per Formular.
+
+| `t` (Typ) | Bedeutung | Zähler? |
+|---|---|---|
+| `geld` | Geldeingang (Gehalt usw.) | ja |
+| `karte` | Kartenzahlung | ja |
+| `lastschrift` | Lastschrift | ja |
+| `ueberweisung` | Ausgehende Überweisung | ja |
+| `trans` | Transaktion beliebiger Art | ja |
+| `sparplan` | Sparplan-Ausführung | ja |
+| `trade` | Wertpapier-Kauf/Trade | ja |
+| `wechsel` | Kontowechselservice / umgezogene Zahlungen | ja |
+| `guthaben` | Guthaben bzw. Depotvolumen halten | Haken |
+| `login` | Login in App/Online-Banking | Haken |
+| `einw` | Einwilligung (Werbung, Tipps …) | Haken |
+| `karte_ant` | Karte beantragen/aktivieren | Haken |
+| `sonst` | Alles andere, Text in `txt` ist Pflicht | Haken |
+
+Felder je Baustein (alle außer `t` optional):
+
+| Feld | Bedeutung |
+|---|---|
+| `n` | Anzahl (bei Zählern), z. B. `3` Kartenzahlungen |
+| `min` | Mindestbetrag in € je Vorgang (bei `guthaben`: Mindest-Guthaben) |
+| `mon` | `true`: `n` zählt Monate, also „in `n` Monaten je einmal“ |
+| `je` | Nur mit `mon`: so viele Vorgänge pro Monat, z. B. 5 Transaktionen je Monat |
+| `folge` | `true`: die Monate müssen aufeinander folgen |
+| `ab_m`, `bis_m` | Zeitraum in Monaten ab Eröffnung, z. B. `bis_m: 3` = innerhalb von 3 Monaten |
+| `bis` | Festes Datum `JJJJ-MM-TT`. Stehen `bis_m` und `bis` da, gilt das frühere. |
+| `txt` | Kurzer Hinweis (max. 200 Zeichen), z. B. was nicht zählt |
+| `opt` | `true`: freiwillig, z. B. für eine Zusatzprämie; zählt nicht fürs Weiterwischen |
+| `amt` | Teilprämie in €, die es für diesen Baustein gibt (meist zusammen mit `opt`) |
+
+Ungewöhnliche Bedingungen: erst einen passenden Typ mit `txt` versuchen, sonst `sonst` mit einem klaren Satz. Gibt es Stufen (mehr Prämie für mehr Umsatz), die Grundbedingung als Pflicht und die Stufen als `opt` mit `amt` eintragen. Die Datenbank prüft jeden Baustein (`offer_parts_ok` in `0009_bedingungen.sql`).
+
+## 3. Wie man bei der Bank wirbt (Tabelle `bank_info`)
 
 Vorlage: `supabase/daten/werbe_arten.sql`. Gilt für die Bank, nicht für eine einzelne Aktion. Im Admin-Bereich unter „Werbe-Arten der Banken“ geht es auch ohne SQL.
 
@@ -47,7 +85,7 @@ Vorlage: `supabase/daten/werbe_arten.sql`. Gilt für die Bank, nicht für eine e
 
 Fehlt eine Bank in `bank_info`, stellt jeder Werber Art und Limit unter Konto → Deine Banken selbst ein, auch wie viele er schon außerhalb der App geworben hat.
 
-## 3. Checkliste beim Recherchieren
+## 4. Checkliste beim Recherchieren
 
 Für jede Aktion beantworten (steht es nicht da: leer lassen):
 
