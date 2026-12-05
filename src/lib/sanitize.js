@@ -63,6 +63,7 @@ function item(a) {
     o.pd = parts.map((p, i) => int(Array.isArray(a.pd) ? a.pd[i] : 0, 0, p.n));
   }
   if (a.doneSent) o.doneSent = true;
+  if (a.refAsked) o.refAsked = true;
   if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {
     o.buddy = { u: uuid(a.buddy.u), name: str(a.buddy.name, 110), amt: int(a.buddy.amt, 0, 10000000), st: int(a.buddy.st, 0, 3), t: int(a.buddy.t, 0, 9e15) };
   }
