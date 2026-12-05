@@ -4,6 +4,7 @@
    (supabase/migrations/0002_community.sql). Die App zeigt nur an.
    Pool und Zinsen werden lokal zwischengespeichert, damit die App offline startet. */
 import { sb, currentUser } from "./cloud.js";
+import { bankKey, bankName } from "./banks.js";
 
 const CACHE = "praemio-cache-v1";
 
@@ -15,6 +16,7 @@ export const C = {
   ranking: [],     // ich + Freunde, laufender Monat
   done: {},        // offer_id -> true: von mir als geschafft gemeldet
   myRefs: {},      // offer_id -> {id, code}: meine geteilten Werbelinks
+  bankRefs: {},    // bankKey -> {id, bank, code}: meine Werbelinks je Bank (Portfolio)
   admin: false,
   loaded: false,   // true, sobald einmal aus der Cloud geladen wurde
 };
@@ -24,7 +26,7 @@ function readCache() {
     const c = JSON.parse(localStorage.getItem(CACHE) || "null");
     if (c && Array.isArray(c.pool)) { C.pool = c.pool; C.rates = c.rates || []; }
     if (c && c.uid && currentUser() && c.uid === currentUser().id) {
-      C.people = c.people || []; C.ranking = c.ranking || []; C.done = c.done || {}; C.myRefs = c.myRefs || {}; C.admin = !!c.admin;
+      C.people = c.people || []; C.ranking = c.ranking || []; C.done = c.done || {}; C.myRefs = c.myRefs || {}; C.bankRefs = c.bankRefs || {}; C.admin = !!c.admin;
     }
   } catch (e) { /* Cache ist nur eine Beschleunigung */ }
 }
@@ -33,12 +35,12 @@ function writeCache() {
   try {
     localStorage.setItem(CACHE, JSON.stringify({
       pool: C.pool, rates: C.rates, uid: u ? u.id : null,
-      people: u ? C.people : [], ranking: u ? C.ranking : [], done: u ? C.done : {}, myRefs: u ? C.myRefs : {}, admin: u ? C.admin : false,
+      people: u ? C.people : [], ranking: u ? C.ranking : [], done: u ? C.done : {}, myRefs: u ? C.myRefs : {}, bankRefs: u ? C.bankRefs : {}, admin: u ? C.admin : false,
     }));
   } catch (e) { /* voll oder privat: egal */ }
 }
 export function clearCache() {
-  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.admin = false;
+  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.admin = false;
   try { localStorage.removeItem(CACHE); } catch (e) {}
 }
 export function initCache() { readCache(); }
@@ -116,14 +118,15 @@ export async function loadMine() {
     sb.rpc("my_people"),
     sb.rpc("friends_ranking"),
     sb.from("completions").select("offer_id").eq("user_id", u.id),
-    sb.from("ref_links").select("id, offer_id, code").eq("user_id", u.id),
+    sb.from("ref_links").select("*").eq("user_id", u.id),
     sb.from("profiles").select("is_admin").eq("id", u.id).maybeSingle(),
   ]);
   C.people = check(pe).map(person);
   C.ranking = check(ra).map((x) => ({ ...person(x), me: x.id === u.id, done: x.done, helped: x.helped, added: x.added, active: x.active, score: x.score }));
   C.done = {}; check(dn).forEach((x) => { C.done[x.offer_id] = true; });
-  C.myRefs = {}; check(rf).forEach((x) => { C.myRefs[x.offer_id] = { id: x.id, code: x.code }; });
+  C.myRefs = {}; check(rf).forEach((x) => { C.myRefs[x.offer_id] = { id: x.id, code: x.code, fromBank: !!x.from_bank }; });
   C.admin = !!(check(pr) || {}).is_admin;
+  await loadBankRefs(u);
   C.loaded = true;
   writeCache();
 }
@@ -211,14 +214,57 @@ export async function refChoices(offerId) {
   const u = currentUser(), ids = rows.map((r) => r.user_id);
   const names = await namesFor(ids);
   return rows.filter((r) => r.user_id !== u.id).map((r) => ({
-    id: r.ref_id, user: r.user_id, name: names[r.user_id] || "Unbekannt", code: r.code, used: r.used, count: r.done, dev: r.is_dev,
+    id: r.ref_id, user: r.user_id, name: names[r.user_id] || "Unbekannt", code: r.code, used: r.used, count: r.done, dev: r.is_dev, fromBank: !!r.from_bank,
   }));
 }
 export async function shareRef(offerId, code) {
-  const row = check(await sb.from("ref_links").insert({ offer_id: offerId, code: String(code).trim().slice(0, 300) }).select("id, code").single());
+  code = String(code).trim().slice(0, 300);
+  const old = C.myRefs[offerId];
+  const row = old
+    ? check(await sb.from("ref_links").update({ code }).eq("id", old.id).select("id, code").single())
+    : check(await sb.from("ref_links").insert({ offer_id: offerId, code }).select("id, code").single());
   C.myRefs[offerId] = row; writeCache();
   return row;
 }
+/* ---------- Werbelinks je Bank (Portfolio, Migration 0007) ----------
+   Fehlt die Tabelle noch (0007 nicht ausgeführt), bleibt das Portfolio einfach leer. */
+export let HAS_BANKREFS = true;
+async function loadBankRefs(u) {
+  const r = await sb.from("bank_refs").select("id, bank, code").eq("user_id", u.id);
+  if (r.error) { HAS_BANKREFS = false; C.bankRefs = {}; return; }
+  HAS_BANKREFS = true;
+  C.bankRefs = {}; r.data.forEach((x) => { C.bankRefs[bankKey(x.bank)] = x; });
+}
+/** Werbelink für eine Bank speichern (neu oder ändern). */
+export async function saveBankRef(bank, code) {
+  const k = bankKey(bank), old = C.bankRefs[k];
+  code = String(code).trim().slice(0, 300);
+  const row = old
+    ? check(await sb.from("bank_refs").update({ code }).eq("id", old.id).select("id, bank, code").single())
+    : check(await sb.from("bank_refs").insert({ bank: bankName(bank).slice(0, 80), code }).select("id, bank, code").single());
+  C.bankRefs[k] = row; writeCache();
+  return row;
+}
+export async function deleteBankRef(bank) {
+  const k = bankKey(bank), old = C.bankRefs[k];
+  if (!old) return;
+  check(await sb.from("bank_refs").delete().eq("id", old.id));
+  delete C.bankRefs[k];
+  // Links, die daraus für Aktionen entstanden sind, löscht die Datenbank mit
+  Object.keys(C.myRefs).forEach((oid) => {
+    const o = C.pool.find((p) => p.id === oid);
+    if (C.myRefs[oid].fromBank && o && bankKey(o.bank) === k) delete C.myRefs[oid];
+  });
+  writeCache();
+}
+/** Werbelink-Portfolio einer Person (Freunde, ich selbst, Prämio-Team). Leer, wenn nicht sichtbar. */
+export async function bankRefsOf(userId) {
+  if (!HAS_BANKREFS) return [];
+  const r = await sb.from("bank_refs").select("bank, code").eq("user_id", userId).order("bank");
+  if (r.error) return [];
+  return r.data;
+}
+
 export async function unshareRef(offerId) {
   const r = C.myRefs[offerId];
   if (!r) return;

@@ -18,7 +18,7 @@ Danach öffnet sich Prämio wie eine normale App und funktioniert auch ohne Inte
 - **Freigrenze und Steuern:** 256-€-Grenze im Blick, abhängig vom Einkommen.
 - **Zinshopping (zuschaltbar):** Tagesgeld-Angebote vergleichen und mit Prämien verrechnen.
 - **Konto:** E-Mail und Passwort, Abgleich zwischen Geräten, Passwort vergessen/ändern, Konto löschen. Ohne Konto bleibt alles nur auf dem Gerät.
-- **Community (mit Konto):** Freunde per Namen suchen und Anfragen annehmen, Ranking unter Freunden, eigenen Werbelink nach erhaltener Prämie teilen, Werber aus dem Freundeskreis wählen, Hilfe-Chat je Aktion (Freundeskreis oder öffentlich), Geld-Partner finden, Nachricht ans Team.
+- **Community (mit Konto):** Freunde per Namen suchen und Anfragen annehmen, Ranking unter Freunden, eigenen Werbelink nach erhaltener Prämie teilen, Werbelink-Portfolio je Bank (unter „Deine Banken“, für Freunde im Profil sichtbar und automatisch bei Aktionen dieser Bank), Werber aus dem Freundeskreis wählen, Hilfe-Chat je Aktion (Freundeskreis oder öffentlich), Geld-Partner finden, Nachricht ans Team.
 - **Admin-Bereich (nur für Admins):** gemeldete Aktionen freigeben oder ablehnen, Aktionen korrigieren oder archivieren, Nachrichten bearbeiten, Tagesgeld-Zinsen pflegen.
 
 Admin wird man, indem in Supabase in der Tabelle `profiles` bei der eigenen Zeile `is_admin` auf `true` gesetzt wird. Das geht nur im Dashboard, nicht aus der App heraus.
