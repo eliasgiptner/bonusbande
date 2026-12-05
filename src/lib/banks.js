@@ -255,3 +255,28 @@ export function bankSearch(q, limit = 6) {
 
 /** Anzahl der Einträge (für Tests und Hinweise). */
 export const BANK_COUNT = ALLE.length;
+
+/* Bankgruppen: Banken, die zum selben Unternehmen gehören (Marke, Niederlassung, Tochter).
+   Ob Kunden der anderen Banken einer Gruppe bei einer Aktion ausgeschlossen sind, steht in den
+   Bedingungen der Aktion (offers.lock_group). Hier nur die Zugehörigkeit, und nur mit Beleg:
+   Neue Gruppen nur mit Quelle (Impressum der Bank) eintragen, siehe docs/ANGEBOTE.md. */
+const GRUPPEN = [
+  // comdirect.de/cms/ueber-uns-impressum.html: „comdirect – eine Marke der Commerzbank AG“ (Stand 05.12.2026)
+  { name: "Commerzbank", banken: ["Commerzbank", "comdirect"] },
+  // postbank.de/impressum: „Postbank – eine Niederlassung der Deutsche Bank AG“;
+  // norisbank.de Impressum: „norisbank ist ein Unternehmen der Deutsche Bank Gruppe“ (Stand 05.12.2026)
+  { name: "Deutsche Bank", banken: ["Deutsche Bank", "Postbank", "norisbank"] },
+];
+
+/** Gruppe einer Bank ({name, banken}) oder null. */
+export function bankGroup(s) {
+  const k = bankKey(s);
+  if (!k) return null;
+  return GRUPPEN.find((g) => g.banken.some((b) => bankKey(b) === k)) || null;
+}
+
+/** Die anderen Banken derselben Gruppe (leer, wenn keine Gruppe bekannt ist). */
+export function siblings(s) {
+  const g = bankGroup(s), k = bankKey(s);
+  return g ? g.banken.filter((b) => bankKey(b) !== k) : [];
+}

@@ -170,6 +170,12 @@ try {
   await A.page.fill('#sheet [data-f="freeAge"]', "28");
   await A.page.check('#sheet [data-f="freeEdu"]');
   await A.page.fill('#sheet [data-f="feeNote"]', "Oder 3 Zahlungen mit <b>Apple Pay</b> im Monat.");
+  await A.page.selectOption('#sheet [data-f="lockScope"]', "konto");
+  await A.page.selectOption('#sheet [data-f="lockGroup"]', "nein");
+  await A.page.fill('#sheet [data-f="code"]', "NEU2026");
+  await A.page.selectOption('#sheet [data-f="ident"]', "video");
+  await A.page.selectOption('#sheet [data-f="refCombo"]', "nein");
+  await A.page.fill('#sheet [data-f="source"]', "https://example.com/bedingungen");
   await A.page.click('#sheet [data-a="dosubmit"]');
   ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130 and keep_months = 0 and payout_date = '2027-05-31' and cond_months is null")).length === 1, "Änderung samt Fristen in der Datenbank (leer bleibt leer, 0 bleibt 0)");
@@ -178,6 +184,10 @@ try {
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and fee = 4.90 and free_in = 700 and free_age = 28 and free_edu")).length === 1, "Kontoführung in der Datenbank");
   ok((await sheetText(A.page)).includes("Kostenlos ab 700 € Geldeingang im Monat oder unter 28 Jahren in Schule, Ausbildung oder Studium, sonst 4,90 € im Monat."), "Aktion zeigt, wann das Konto kostenlos ist");
   ok((await sheetText(A.page)).includes("<b>Apple Pay</b>"), "Hinweis zur Kontoführung wird als Text angezeigt, nicht als HTML");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and promo_code = 'NEU2026' and ident = 'video' and ref_combo = false and lock_scope = 'konto' and lock_group = false and checked_at is not null")).length === 1, "Angaben zum Antrag in der Datenbank");
+  const ot = await sheetText(A.page);
+  ok(["Wer darf mitmachen", "Was du tun musst", "Was du bekommst", "Wichtig beim Antrag"].every((x) => ot.includes(x)), "Aktion zeigt die vier Blöcke");
+  ok(ot.includes("NEU2026") && ot.includes("nur mit Video-Ident") && ot.includes("Nicht mit Kunden werben Kunden kombinierbar") && ot.includes("nur ein Girokonto zählt"), "Aktionscode, Legitimation, Werben und Neukunden-Regel stehen da");
   ok((await sheetText(A.page)).includes("bis zur Prämie") && (await sheetText(A.page)).includes("31.05.2027"), "Fristen stehen in der Aktion");
   await closeSheet(A.page);
 
@@ -395,6 +405,14 @@ try {
   ok((await waitRow("select 1 from public.bank_ref_codes where code = 'https://example.com/einzel/1' and given_to is not null")).length === 1, "Der Link ist im Register als vergeben vermerkt");
   await B.page.click('#sheet [data-a="close"]');
   await B.page.waitForSelector("#ov.hide", { state: "attached" });
+
+  console.log("Wichtig beim Antrag");
+  await openTab(B.page, "todo");
+  await B.page.locator("#p-todo .it", { hasText: "Neue Bank" }).click();
+  const st0 = await sheetText(B.page);
+  ok(st0.includes("Aktionscode") && st0.includes("NEU2026"), "Beim Eröffnen steht der Aktionscode zum Kopieren da");
+  ok(st0.includes("nur mit Video-Ident"), "Beim Eröffnen steht, wie man sich ausweisen muss");
+  ok(st0.includes("Nicht mit Werben kombinierbar"), "Warnung, weil ein Werber gewählt ist");
 
   console.log("Bedingungs-Bausteine");
   await openTab(B.page, "todo");

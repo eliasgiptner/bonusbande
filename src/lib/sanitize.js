@@ -9,6 +9,8 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOCALID = /^[A-Za-z0-9_-]{1,40}$/;
 const HEX = /^#[0-9a-f]{3}([0-9a-f]{3})?$/i;
+/* Produkte, die man bei einer Bank haben kann (Konto → Deine Banken) */
+export const PRODUCTS = ["giro", "depot", "tagesgeld", "karte"];
 
 const str = (v, max) => (v == null ? "" : String(v)).slice(0, max || 200);
 const date = (v) => (DATE.test(String(v || "")) ? String(v) : "");
@@ -83,7 +85,13 @@ export function sanitizeState(s) {
     zmon: [3, 6, 9, 12].includes(Number(P.zmon)) ? Number(P.zmon) : 6,
     history: (Array.isArray(P.history) ? P.history : []).slice(0, 300)
       .filter((h) => h && typeof h === "object" && String(h.bank || "").trim())
-      .map((h) => ({ bank: str(h.bank, 60), closed: date(h.closed) })),
+      .map((h) => {
+        const o = { bank: str(h.bank, 60), closed: date(h.closed) };
+        /* Welche Produkte man dort hatte (für Regeln wie „nur ein früheres Girokonto zählt“) */
+        const prod = (Array.isArray(h.prod) ? h.prod : []).filter((x, i, a) => PRODUCTS.indexOf(x) >= 0 && a.indexOf(x) === i);
+        if (prod.length) o.prod = prod;
+        return o;
+      }),
   };
   profile.name = (profile.first + " " + profile.last).trim() || str(P.name, 110);
   profile.liq = profile.capVis === "friends" ? profile.cap : 0;

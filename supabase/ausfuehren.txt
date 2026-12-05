@@ -10,3 +10,4 @@ supabase/daten/bedingungen_2026-12.sql
 supabase/migrations/0010_kontofuehrung.sql
 supabase/daten/kontofuehrung_2026-12.sql
 supabase/daten/kontofuehrung_2026-12b.sql
+supabase/migrations/0011_aktion_details.sql
