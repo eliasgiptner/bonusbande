@@ -11,12 +11,12 @@ grant execute on function pg_temp.als(text) to authenticated;
 
 set role authenticated;
 select pg_temp.als('a');
-insert into public.offers (bank, cond, status, lock_never, lock_scope, lock_banks, resident_de, product, payout_kind, payout_note,
+insert into public.offers (bank, cond, status, lock_never, lock_scope, lock_banks, lock_group, resident_de, product, payout_kind, payout_note,
   promo_code, open_via, ident, ref_combo, source, checked_at, parts)
-values ('comdirect', 'x', 'ok', false, 'konto', 'Commerzbank', true, 'Girokonto', 'gutschein', 'Amazon-Gutschein',
+values ('comdirect', 'x', 'ok', false, 'konto', 'Commerzbank', true, true, 'Girokonto', 'gutschein', 'Amazon-Gutschein',
   'PRAEMIE25', 'online', 'video', false, 'https://www.comdirect.de/konto/girokonto.html', '2026-12-05',
   '[{"t":"karte","n":1,"sum":500},{"t":"geld","n":2,"mon":true,"min":700,"fremd":true},{"t":"login","n":3,"mon":true}]');
-select case when (select promo_code || '/' || lock_scope || '/' || payout_kind || '/' || ref_combo from public.offers where bank = 'comdirect') = 'PRAEMIE25/konto/gutschein/false'
+select case when (select promo_code || '/' || lock_scope || '/' || payout_kind || '/' || ref_combo || '/' || lock_group from public.offers where bank = 'comdirect') = 'PRAEMIE25/konto/gutschein/false/true'
   then 'ok: Angaben und neue Bausteine speicherbar' else 'FEHLER: Angaben speichern' end;
 insert into public.offers (bank, cond, status, lock_scope) values ('A', 'x', 'ok', 'irgendwas');
 insert into public.offers (bank, cond, status, payout_kind) values ('B', 'x', 'ok', 'bitcoin');

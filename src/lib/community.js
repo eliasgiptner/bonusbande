@@ -69,7 +69,7 @@ export function offerFromDb(r) {
     /* Kontoführung (0010_kontofuehrung.sql), "" = noch nicht geprüft */
     fee: r.fee ?? "", freeIn: r.free_in ?? "", freeAge: r.free_age ?? "", freeEdu: !!r.free_edu, feeNote: r.fee_note || "",
     /* Einheitliche Angaben (0011_aktion_details.sql); leer = steht nicht in den Bedingungen */
-    lockNever: !!r.lock_never, lockScope: r.lock_scope || "", lockBanks: r.lock_banks || "", residentDe: r.resident_de ?? "",
+    lockNever: !!r.lock_never, lockScope: r.lock_scope || "", lockBanks: r.lock_banks || "", lockGroup: r.lock_group ?? "", residentDe: r.resident_de ?? "",
     product: r.product || "", payKind: r.payout_kind || "", payNote: r.payout_note || "", code: r.promo_code || "",
     openVia: r.open_via || "", ident: r.ident || "", refCombo: r.ref_combo ?? "", source: r.source || "",
     checked: r.checked_at ? String(r.checked_at).slice(0, 10) : "",
@@ -102,7 +102,7 @@ export function offerToDb(o) {
   };
   const txt = (v, max) => String(v || "").trim().slice(0, max) || null;
   const de = !HAS_DETAILS ? {} : {
-    lock_never: !!o.lockNever, lock_scope: ONE_OF(o.lockScope, ["konto", "alle"]), lock_banks: txt(o.lockBanks, 200),
+    lock_never: !!o.lockNever, lock_scope: ONE_OF(o.lockScope, ["konto", "alle"]), lock_banks: txt(o.lockBanks, 200), lock_group: TRI(o.lockGroup),
     resident_de: TRI(o.residentDe), product: txt(o.product, 120),
     payout_kind: ONE_OF(o.payKind, ["geld", "gutschein", "punkte", "zins", "sache"]), payout_note: txt(o.payNote, 100),
     promo_code: txt(String(o.code || "").replace(/\s+/g, ""), 60), open_via: ONE_OF(o.openVia, ["online", "filiale"]),

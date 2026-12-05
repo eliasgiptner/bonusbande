@@ -171,6 +171,7 @@ try {
   await A.page.check('#sheet [data-f="freeEdu"]');
   await A.page.fill('#sheet [data-f="feeNote"]', "Oder 3 Zahlungen mit <b>Apple Pay</b> im Monat.");
   await A.page.selectOption('#sheet [data-f="lockScope"]', "konto");
+  await A.page.selectOption('#sheet [data-f="lockGroup"]', "nein");
   await A.page.fill('#sheet [data-f="code"]', "NEU2026");
   await A.page.selectOption('#sheet [data-f="ident"]', "video");
   await A.page.selectOption('#sheet [data-f="refCombo"]', "nein");
@@ -183,7 +184,7 @@ try {
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and fee = 4.90 and free_in = 700 and free_age = 28 and free_edu")).length === 1, "Kontoführung in der Datenbank");
   ok((await sheetText(A.page)).includes("Kostenlos ab 700 € Geldeingang im Monat oder unter 28 Jahren in Schule, Ausbildung oder Studium, sonst 4,90 € im Monat."), "Aktion zeigt, wann das Konto kostenlos ist");
   ok((await sheetText(A.page)).includes("<b>Apple Pay</b>"), "Hinweis zur Kontoführung wird als Text angezeigt, nicht als HTML");
-  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and promo_code = 'NEU2026' and ident = 'video' and ref_combo = false and lock_scope = 'konto' and checked_at is not null")).length === 1, "Angaben zum Antrag in der Datenbank");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and promo_code = 'NEU2026' and ident = 'video' and ref_combo = false and lock_scope = 'konto' and lock_group = false and checked_at is not null")).length === 1, "Angaben zum Antrag in der Datenbank");
   const ot = await sheetText(A.page);
   ok(["Wer darf mitmachen", "Was du tun musst", "Was du bekommst", "Wichtig beim Antrag"].every((x) => ot.includes(x)), "Aktion zeigt die vier Blöcke");
   ok(ot.includes("NEU2026") && ot.includes("nur mit Video-Ident") && ot.includes("Nicht mit Kunden werben Kunden kombinierbar") && ot.includes("nur ein Girokonto zählt"), "Aktionscode, Legitimation, Werben und Neukunden-Regel stehen da");

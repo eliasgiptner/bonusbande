@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { checkEligibility } from "../../src/lib/eligibility.js";
 import { normPart, partLabel } from "../../src/lib/parts.js";
 import { sanitizeState } from "../../src/lib/sanitize.js";
+import { bankGroup, siblings } from "../../src/lib/banks.js";
 
 const base = { bank: "Postbank", minAge: 18, maxAge: 0, lock: 12 };
 const ctx = (history, items) => ({ profile: { birth: "1990-01-01", history }, items: items || [], today: "2026-12-05" });
@@ -27,6 +28,41 @@ describe("Wer darf mitmachen", () => {
     expect(checkEligibility(o, ctx([{ bank: "Commerzbank", closed: "" }])).ok).toBe(false);
     expect(checkEligibility(o, ctx([], [{ bank: "Onvista", stage: 1 }])).ok).toBe(false);
     expect(checkEligibility(o, ctx([{ bank: "DKB", closed: "" }])).ok).toBe(true);
+  });
+});
+
+describe("Bankgruppen", () => {
+  it("kennt belegte Gruppen, auch bei anderer Schreibweise", () => {
+    expect(bankGroup("Comdirect Bank").name).toBe("Commerzbank");
+    expect(siblings("Post Bank")).toEqual(["Deutsche Bank", "norisbank"]);
+    expect(siblings("DKB")).toEqual([]);
+  });
+  const o = { ...base, bank: "comdirect" };
+  const h = ctx([{ bank: "Commerzbank AG", closed: "" }]);
+  it("Gruppe ausgeschlossen: Konto bei der Schwesterbank sperrt", () => {
+    const r = checkEligibility({ ...o, lockGroup: true }, h);
+    expect(r.ok).toBe(false);
+    expect(r.r.join(" ")).toContain("noch ein Konto bei Commerzbank AG");
+  });
+  it("Gruppe ausdrücklich erlaubt: kein Hinweis", () => {
+    const r = checkEligibility({ ...o, lockGroup: false }, h);
+    expect(r.ok).toBe(true);
+    expect(r.grp).toBe(false);
+  });
+  it("steht nicht da: berechtigt, aber „Bitte prüfen“ mit Hinweis auf die Gruppe", () => {
+    const r = checkEligibility(o, h);
+    expect(r.ok).toBe(true);
+    expect(r.warn).toBe(true);
+    expect(r.grp).toBe(true);
+    expect(r.r.join(" ")).toContain("Commerzbank-Gruppe");
+    /* nur ein Hinweis je Bank, auch wenn Aktion und Bankliste beide passen */
+    const r2 = checkEligibility(o, ctx([{ bank: "Commerzbank", closed: "" }], [{ bank: "Commerzbank", stage: 1 }]));
+    expect(r2.r.filter((x) => /Gruppe/.test(x)).length).toBe(1);
+    /* abgelaufene Sperrfrist bei der Schwesterbank: kein Hinweis */
+    expect(checkEligibility(o, ctx([{ bank: "Commerzbank", closed: "2020-01-01" }])).grp).toBe(false);
+  });
+  it("eigene Bank sperrt weiter wie bisher", () => {
+    expect(checkEligibility(o, ctx([{ bank: "comdirect", closed: "" }])).ok).toBe(false);
   });
 });
 

@@ -48,7 +48,8 @@ Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
 | `lock_months` | Neukunde nur, wer so viele Monate kein Konto dort hatte |
 | `lock_never` | `true`: nur wer **noch nie** Kunde war (dann gilt `lock_months` nicht) |
 | `lock_scope` | Was für die Sperre zählt: `konto` = nur ein früheres Girokonto, `alle` = jedes Produkt (auch Depot, Tagesgeld, Karte). Leer = steht nicht da (die App zählt dann vorsichtshalber alles) |
-| `lock_banks` | Weitere Banken, deren Kunden ausgeschlossen sind (z. B. Schwesterbanken), Komma-Liste |
+| `lock_banks` | Weitere Banken, deren Kunden ausgeschlossen sind, Komma-Liste |
+| `lock_group` | `true`: Kunden der anderen Banken derselben Gruppe sind ausgeschlossen (z. B. comdirect bei der Commerzbank), `false`: laut Bedingungen nicht, leer: steht nicht da (die App zeigt dann „Bitte prüfen“). Die Gruppen stehen in `src/lib/banks.js` (`GRUPPEN`), nur mit Beleg aus dem Impressum der Bank. |
 | `resident_de` | `true`, wenn Wohnsitz bzw. Steuerpflicht in Deutschland verlangt wird |
 | `product` | Für welches Konto die Aktion gilt, z. B. „Giro pur, Giro plus (nicht Basiskonto)“ |
 | `ref_limit` | Höchstens so viele Geworbene pro Werber **für diese Aktion** (0 = egal) |

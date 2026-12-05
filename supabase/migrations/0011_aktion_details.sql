@@ -5,7 +5,9 @@
 -- Wer darf mitmachen
 --   lock_never   true: nur wer noch nie Kunde der Bank war (lock_months gilt dann nicht)
 --   lock_scope   'konto': die Sperre gilt nur für ein früheres Girokonto; 'alle': für jedes Produkt (auch Depot, Tagesgeld, Karte)
---   lock_banks   weitere Banken, deren Kunden ausgeschlossen sind (z. B. Schwesterbanken), durch Komma getrennt
+--   lock_banks   weitere Banken, deren Kunden ausgeschlossen sind, durch Komma getrennt
+--   lock_group   true: Kunden der anderen Banken derselben Gruppe sind ausgeschlossen (z. B. comdirect bei der
+--                Commerzbank; Gruppen in src/lib/banks.js); false: ausdrücklich nicht; null: steht nicht da
 --   resident_de  true: Wohnsitz (und meist Steuerpflicht) in Deutschland nötig
 --   product      für welches Konto die Aktion gilt, z. B. „Giro pur, Giro plus“ (nicht fürs Basiskonto)
 -- Was du bekommst
@@ -23,6 +25,7 @@
 alter table public.offers add column if not exists lock_never  boolean not null default false;
 alter table public.offers add column if not exists lock_scope  text;
 alter table public.offers add column if not exists lock_banks  text;
+alter table public.offers add column if not exists lock_group  boolean;
 alter table public.offers add column if not exists resident_de boolean;
 alter table public.offers add column if not exists product     text;
 alter table public.offers add column if not exists payout_kind text;
@@ -47,9 +50,9 @@ alter table public.offers add constraint offers_details_ok check (
   and (source is null or (char_length(source) <= 500 and source ~* '^https://[^[:space:]"''<>]+$'))
 );
 
-grant insert (lock_never, lock_scope, lock_banks, resident_de, product, payout_kind, payout_note, promo_code,
+grant insert (lock_never, lock_scope, lock_banks, lock_group, resident_de, product, payout_kind, payout_note, promo_code,
               open_via, ident, ref_combo, source, checked_at) on public.offers to authenticated;
-grant update (lock_never, lock_scope, lock_banks, resident_de, product, payout_kind, payout_note, promo_code,
+grant update (lock_never, lock_scope, lock_banks, lock_group, resident_de, product, payout_kind, payout_note, promo_code,
               open_via, ident, ref_combo, source, checked_at) on public.offers to authenticated;
 
 -- Bausteine: neue Felder sum und fremd erlauben
