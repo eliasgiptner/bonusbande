@@ -5,6 +5,7 @@
    Pool und Zinsen werden lokal zwischengespeichert, damit die App offline startet. */
 import { sb, currentUser } from "./cloud.js";
 import { bankKey, bankName } from "./banks.js";
+import { normParts } from "./parts.js";
 
 const CACHE = "praemio-cache-v1";
 
@@ -63,10 +64,14 @@ export function offerFromDb(r) {
     condM: r.cond_months ?? "", condUntil: r.cond_until ? String(r.cond_until).slice(0, 10) : "",
     payM: r.payout_months ?? "", payDate: r.payout_date ? String(r.payout_date).slice(0, 10) : "", keepM: r.keep_months ?? "",
     by: u && r.created_by === u.id ? "me" : r.created_by || "",
+    /* Bedingungs-Bausteine (0009_bedingungen.sql), leer = nur Schritte wie bisher */
+    parts: normParts(r.parts),
   };
 }
 /* Gibt es die Fristen-Spalten schon (0006_fristen.sql gelaufen)? Sonst lässt die App sie beim Speichern weg. */
 let HAS_FRISTEN = true;
+/* Gibt es die Spalte für Bedingungs-Bausteine schon (0009)? */
+let HAS_PARTS = false;
 export function offerToDb(o) {
   const n = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
   const opt = (v, max) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : n(v, 0, max));
@@ -74,8 +79,10 @@ export function offerToDb(o) {
     cond_months: opt(o.condM, 60), cond_until: o.condUntil || null,
     payout_months: opt(o.payM, 60), payout_date: o.payDate || null, keep_months: opt(o.keepM, 120),
   };
+  const pa = HAS_PARTS ? { parts: normParts(o.parts).length ? normParts(o.parts) : null } : {};
   return {
     ...fr,
+    ...pa,
     bank: String(o.bank || "").trim().slice(0, 60),
     amount: n(o.amount, 0, 100000),
     cond: String(o.cond || "").trim().slice(0, 500),
@@ -110,7 +117,7 @@ export async function loadPublic() {
   HAS_KINDS = !bi.error;
   C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
-  if (rows.length) HAS_FRISTEN = "cond_months" in rows[0];
+  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; }
   C.pool = rows.map(offerFromDb);
   C.rates = check(r).map(rateFromDb);
   writeCache();
