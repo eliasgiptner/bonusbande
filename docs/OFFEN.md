@@ -8,7 +8,7 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 - [ ] Danach SQL `supabase/migrations/0008_werbe_arten.sql` ausführen (Werbe-Arten: Einzel-Links, nachträglich melden, Limits), dann `supabase/daten/werbe_arten.sql` (Postbank). Bis dahin gibt es nur „ein Link je Bank“.
 - [ ] Danach SQL `supabase/migrations/0009_bedingungen.sql` ausführen (Bedingungs-Bausteine), dann `supabase/daten/bedingungen_2026-12.sql` (Bausteine für ING, comdirect, 1822direkt, Consorsbank, DKB, Commerzbank). Bis dahin zählt die App wie bisher nur die Schritte.
 - [ ] Danach SQL `supabase/migrations/0010_kontofuehrung.sql` ausführen (wann ist das Konto kostenlos?), dann `supabase/daten/kontofuehrung_2026-12.sql`. Bis dahin steht bei jeder Aktion „Kontoführung noch nicht geprüft“.
-- [ ] Kontoführung für **ING** und **Consorsbank** nachtragen (Admin → Aktion bearbeiten → Kontoführung). Ihre Seiten ließen sich am 05.12.2026 nicht automatisch abrufen, deshalb steht dort noch nichts.
+- [ ] Danach `supabase/daten/kontofuehrung_2026-12b.sql` ausführen (Kontoführung für ING und Consorsbank, laut Finanztip und Biallo). ING bei Gelegenheit mit der Seite der Bank abgleichen.
 
 ## Empfohlen, falls noch nicht erledigt (`docs/EINRICHTUNG.md`, Abschnitt 5 und 6)
 
