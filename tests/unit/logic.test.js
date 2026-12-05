@@ -235,3 +235,17 @@ describe("Fristen nach jedem Schritt", () => {
   it("Kündigen unbekannt: 6 Monate ab Eröffnung, geschätzt", () => { expect(cancelFrom({}, "2026-12-04", T)).toEqual({ d: "2027-06-04", est: true }); });
   it("Nie in der Vergangenheit", () => { expect(condDue({ condUntil: "2026-12-01" }, "2026-11-01", T).d).toBe(T); });
 });
+
+const validStateItem = (it) => sanitizeState({ profile: {}, items: [it] }).items[0];
+describe("Gespeicherter Stand: neuere Felder", () => {
+  it("behält Eröffnungs-/Kündigungsdatum, Schätzungen und Werbe-Art beim Laden", () => {
+    const a = validStateItem({
+      id: "x1", bank: "ING", stage: 1, opened: "2026-12-05", cancelled: "nein", est: { frist: 1, hack: 1 },
+      ref: "00000000-0000-0000-0000-000000000001", refKind: "nachtraeglich", refNote: "Name", refClaim: 3,
+    });
+    expect(a.opened).toBe("2026-12-05");
+    expect(a.cancelled).toBeUndefined();
+    expect(a.est).toEqual({ frist: 1 });
+    expect([a.refKind, a.refNote, a.refClaim]).toEqual(["nachtraeglich", "Name", 3]);
+  });
+});
