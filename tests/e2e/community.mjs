@@ -165,11 +165,19 @@ try {
   await A.page.selectOption('#sheet [data-f="pt"]', "login");
   await A.page.click('#sheet [data-a="padd"]');
   ok((await A.page.textContent("#sparts")).includes("Geldeingang ab 700 € in 2 Monaten") && (await A.page.textContent("#sparts")).includes("Login in die App"), "Bausteine erscheinen in der Liste");
+  await A.page.fill('#sheet [data-f="fee"]', "4,90");
+  await A.page.fill('#sheet [data-f="freeIn"]', "700");
+  await A.page.fill('#sheet [data-f="freeAge"]', "28");
+  await A.page.check('#sheet [data-f="freeEdu"]');
+  await A.page.fill('#sheet [data-f="feeNote"]', "Oder 3 Zahlungen mit <b>Apple Pay</b> im Monat.");
   await A.page.click('#sheet [data-a="dosubmit"]');
   ok(await toastHas(A.page, "Gespeichert"), "Anna ändert die Prämie");
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and amount = 130 and keep_months = 0 and payout_date = '2027-05-31' and cond_months is null")).length === 1, "Änderung samt Fristen in der Datenbank (leer bleibt leer, 0 bleibt 0)");
   ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and jsonb_array_length(parts) = 2 and parts->0->>'t' = 'geld' and (parts->0->>'mon')::boolean")).length === 1, "Bausteine in der Datenbank");
   ok((await sheetText(A.page)).includes("Was du tun musst"), "Bausteine stehen in der Aktion");
+  ok((await waitRow("select 1 from public.offers where bank = 'Neue Bank' and fee = 4.90 and free_in = 700 and free_age = 28 and free_edu")).length === 1, "Kontoführung in der Datenbank");
+  ok((await sheetText(A.page)).includes("Kostenlos ab 700 € Geldeingang im Monat oder unter 28 Jahren in Schule, Ausbildung oder Studium, sonst 4,90 € im Monat."), "Aktion zeigt, wann das Konto kostenlos ist");
+  ok((await sheetText(A.page)).includes("<b>Apple Pay</b>"), "Hinweis zur Kontoführung wird als Text angezeigt, nicht als HTML");
   ok((await sheetText(A.page)).includes("bis zur Prämie") && (await sheetText(A.page)).includes("31.05.2027"), "Fristen stehen in der Aktion");
   await closeSheet(A.page);
 
@@ -398,6 +406,7 @@ try {
   ok((await nb()).stage === 1, "Weiterwischen gesperrt, solange Bausteine offen sind");
   await B.page.locator("#p-todo .it", { hasText: "Neue Bank" }).click();
   ok(await B.page.locator("#sheet .it.part").count() === 2, "Jeder Baustein hat eine eigene Zeile");
+  ok((await sheetText(B.page)).includes("sonst 4,90 € im Monat"), "Laufende Aktion zeigt die Kontoführung");
   const pstep = async (sel) => { await B.page.click(sel); await B.page.waitForTimeout(200); };
   await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');
   await pstep('#sheet [data-a="pstep"][data-v$="|0|1"]');

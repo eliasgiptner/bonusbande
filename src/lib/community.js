@@ -66,12 +66,16 @@ export function offerFromDb(r) {
     by: u && r.created_by === u.id ? "me" : r.created_by || "",
     /* Bedingungs-Bausteine (0009_bedingungen.sql), leer = nur Schritte wie bisher */
     parts: normParts(r.parts),
+    /* Kontoführung (0010_kontofuehrung.sql), "" = noch nicht geprüft */
+    fee: r.fee ?? "", freeIn: r.free_in ?? "", freeAge: r.free_age ?? "", freeEdu: !!r.free_edu, feeNote: r.fee_note || "",
   };
 }
 /* Gibt es die Fristen-Spalten schon (0006_fristen.sql gelaufen)? Sonst lässt die App sie beim Speichern weg. */
 let HAS_FRISTEN = true;
 /* Gibt es die Spalte für Bedingungs-Bausteine schon (0009)? */
 let HAS_PARTS = false;
+/* Gibt es die Spalten zur Kontoführung schon (0010)? */
+let HAS_FEE = false;
 export function offerToDb(o) {
   const n = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
   const opt = (v, max) => (v === "" || v === null || v === undefined || isNaN(Number(v)) ? null : n(v, 0, max));
@@ -80,9 +84,17 @@ export function offerToDb(o) {
     payout_months: opt(o.payM, 60), payout_date: o.payDate || null, keep_months: opt(o.keepM, 120),
   };
   const pa = HAS_PARTS ? { parts: normParts(o.parts).length ? normParts(o.parts) : null } : {};
+  const dec = (v) => (v === "" || v === null || v === undefined || isNaN(Number(String(v).replace(",", "."))) ? null
+    : Math.max(0, Math.min(100, Math.round(Number(String(v).replace(",", ".")) * 100) / 100)));
+  const pos = (v, max) => { const x = opt(v, max); return x ? x : null; };
+  const fe = !HAS_FEE ? {} : {
+    fee: dec(o.fee), free_in: pos(o.freeIn, 100000), free_age: pos(o.freeAge, 120), free_edu: !!o.freeEdu,
+    fee_note: String(o.feeNote || "").trim().slice(0, 300) || null,
+  };
   return {
     ...fr,
     ...pa,
+    ...fe,
     bank: String(o.bank || "").trim().slice(0, 60),
     amount: n(o.amount, 0, 100000),
     cond: String(o.cond || "").trim().slice(0, 500),
@@ -117,7 +129,7 @@ export async function loadPublic() {
   HAS_KINDS = !bi.error;
   C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
-  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; }
+  if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; }
   C.pool = rows.map(offerFromDb);
   C.rates = check(r).map(rateFromDb);
   writeCache();

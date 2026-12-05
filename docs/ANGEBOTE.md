@@ -20,6 +20,10 @@ Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
 | `cond` | Bedingungen in kurzen, vollständigen Sätzen (max. 500 Zeichen) |
 | `steps`, `step_unit` | Alte Form der Bedingungen (nur ein Zähler). Bei neuen Aktionen `0` lassen und stattdessen `parts` füllen (Abschnitt 2). |
 | `parts` | Bedingungs-Bausteine, siehe Abschnitt 2 |
+| `fee` | Kontoführung in € pro Monat, wenn keine Bedingung fürs kostenlose Konto erfüllt ist (`0` = immer kostenlos). Quelle: Preis- und Leistungsverzeichnis |
+| `free_in` | Kostenlos ab so viel € Geldeingang pro Monat |
+| `free_age`, `free_edu` | Kostenlos unter so vielen Jahren; `free_edu = true`, wenn das nur in Schule, Ausbildung oder Studium gilt |
+| `fee_note` | Weitere Wege zum kostenlosen Konto oder Einschränkungen (max. 300 Zeichen), z. B. „oder 3 Zahlungen mit Apple Pay“, „gilt für Giro pur“ |
 | `valid_until` | Letzter Tag der Aktion (Antrag/Eröffnung) |
 | `min_age`, `max_age` | Alter (0 = keine Grenze) |
 | `lock_months` | Neukunde nur, wer so viele Monate kein Konto dort hatte |
@@ -94,5 +98,6 @@ Für jede Aktion beantworten (steht es nicht da: leer lassen):
 3. Welche Bedingungen, wie oft, ab welchem Betrag, in welchem Zeitraum? Welche Eingänge zählen nicht?
 4. Einwilligungen, App-Login, Zusatzkarte, Kontowechselservice?
 5. Wann kommt die Prämie? Wie lange muss das Konto bestehen bleiben?
-6. Alter, Wohnsitz, Schufa?
-7. Werben: Link, Einzel-Link, nachträglich melden oder Angabe? Limit und Zeitraum? Frist?
+6. Wann ist das Konto kostenlos (Geldeingang, Alter, sonstiges), was kostet es sonst? Gilt die Aktion für mehrere Kontomodelle: das günstigste nehmen und die anderen in `fee_note` nennen.
+7. Alter, Wohnsitz, Schufa?
+8. Werben: Link, Einzel-Link, nachträglich melden oder Angabe? Limit und Zeitraum? Frist?
