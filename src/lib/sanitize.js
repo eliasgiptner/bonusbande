@@ -64,6 +64,7 @@ function item(a) {
   }
   if (a.doneSent) o.doneSent = true;
   if (a.refAsked) o.refAsked = true;
+  if (a.sp === "ja" || a.sp === "nein") o.sp = a.sp;
   if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {
     o.buddy = { u: uuid(a.buddy.u), name: str(a.buddy.name, 110), amt: int(a.buddy.amt, 0, 10000000), st: int(a.buddy.st, 0, 3), t: int(a.buddy.t, 0, 9e15) };
   }
@@ -110,6 +111,7 @@ export function sanitizeState(s) {
   if (s._sync && typeof s._sync === "object" && UUID.test(String(s._sync.uid || ""))) {
     out._sync = { uid: s._sync.uid, version: int(s._sync.version, 0, 9e15), dirty: !!s._sync.dirty };
   }
+  if (date(s.spAsk)) out.spAsk = date(s.spAsk);
   if (s.exportedAt) out.exportedAt = int(s.exportedAt, 0, 9e15);
   return out;
 }

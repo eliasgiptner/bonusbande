@@ -22,3 +22,32 @@ describe("Prämio unterstützen", () => {
     expect(BigInt(n) % 97n).toBe(1n);
   });
 });
+
+import { offeneSpenden, spendeFaellig } from "../../src/lib/spende.js";
+import { sanitizeState } from "../../src/lib/sanitize.js";
+
+describe("Halbjährliche Erinnerung", () => {
+  const it3 = (amount, sp, recv) => ({ stage: 3, amount, sp, recv });
+  it("zählt nur Prämien ohne Spende", () => {
+    const o = offeneSpenden([it3(300, "nein"), it3(200, "ja"), it3(150, "nein"), { stage: 2, amount: 500, sp: "nein" }, it3(100)]);
+    expect([o.n, o.sum, o.betrag]).toEqual([2, 450, 4.5]);
+  });
+  it("fragt erst ab 400 € und 6 Monate nach der ersten Prämie ohne Spende", () => {
+    const l = [it3(250, "nein", "2026-03-10"), it3(200, "nein", "2026-05-01")];
+    expect(spendeFaellig(l, "", "2026-09-09")).toBe(null);
+    expect(spendeFaellig(l, "", "2026-09-10").sum).toBe(450);
+    expect(spendeFaellig(l.slice(0, 1), "", "2027-01-01")).toBe(null);
+  });
+  it("fragt nach einer Erinnerung erst wieder in 6 Monaten", () => {
+    const l = [it3(500, "nein", "2025-01-01")];
+    expect(spendeFaellig(l, "2026-12-05", "2027-06-04")).toBe(null);
+    expect(spendeFaellig(l, "2026-12-05", "2027-06-05").n).toBe(1);
+  });
+  it("Merker überstehen das Speichern", () => {
+    const s = sanitizeState({ spAsk: "2026-12-05", items: [{ id: "a", stage: 3, sp: "nein" }, { id: "b", sp: "hack" }] });
+    expect(s.spAsk).toBe("2026-12-05");
+    expect(s.items[0].sp).toBe("nein");
+    expect(s.items[1].sp).toBeUndefined();
+    expect(sanitizeState({ spAsk: "<b>" }).spAsk).toBeUndefined();
+  });
+});
