@@ -14,6 +14,7 @@
      txt   Hinweis bzw. bei "sonst" die Bedingung selbst
      opt   true: freiwillig (z. B. Zusatzprämie), blockiert das Weiterschieben nicht
      amt   Teilprämie in €
+     w     nur in der eigenen Aktion: zusätzliche Bedingung für die Prämie des Werbers (blockiert nichts)
    Leer heißt immer: steht nicht in den Bedingungen. Gleich aufgebaut wie die Prüfung in
    supabase/migrations/0009_bedingungen.sql. */
 import { addM, iso, fmt, eur } from "./util.js";
@@ -59,6 +60,7 @@ export function normPart(p) {
   if (dateOk(p.bis)) o.bis = p.bis;
   const tx = String(p.txt || "").trim().slice(0, 200); if (tx) o.txt = tx;
   if (p.opt) o.opt = true;
+  if (p.w) o.w = true;
   const am = int(p.amt, 0, 100000); if (am) o.amt = am;
   if (p.t === "sonst" && !o.txt) return null;
   return o;
@@ -104,7 +106,7 @@ export function partDue(p, opened) {
 }
 /** Fortschritt: pd[i] = wie oft Baustein i erledigt ist. */
 export function partsState(parts, pd) {
-  const req = parts.map((p, i) => ({ p, i })).filter((x) => !x.p.opt);
+  const req = parts.map((p, i) => ({ p, i })).filter((x) => !x.p.opt && !x.p.w);
   const doneN = (x) => Math.min(Number((pd || [])[x.i]) || 0, x.p.n);
   const units = req.reduce((s, x) => s + x.p.n, 0), got = req.reduce((s, x) => s + doneN(x), 0);
   const full = req.filter((x) => doneN(x) >= x.p.n).length;
@@ -135,7 +137,7 @@ export function partReminders(parts, pd, opened, today, fallback) {
   parts.forEach((p, i) => {
     const done = Math.min(Number((pd || [])[i]) || 0, p.n), left = p.n - done;
     if (left <= 0) return;
-    const opt = p.opt ? " (freiwillig)" : "";
+    const opt = p.w ? " (für deinen Werber)" : p.opt ? " (freiwillig)" : "";
     const due = partDue(p, opened);
     if (p.mon) {
       const start = iso(addM(opened, (p.ab_m || 1) - 1));

@@ -18,3 +18,4 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 ## Ideen
 
 - [ ] Push-Benachrichtigungen auch für die einzelnen Bedingungen (der Kalender zeigt sie schon, `partReminders` in `src/lib/parts.js`). Bisher erinnert `push_due_reminders` (Migration 0005) nur an die Frist der ganzen Aktion.
+- [ ] Werber-Prämie je Aktion recherchieren und eintragen (`ref_bonus`, `ref_when`, `ref_parts`, `ref_days`, siehe `docs/ANGEBOTE.md`). Ohne diese Angaben zeigt die App beim Werber nur den Stand der geworbenen Person, ohne Datum.
