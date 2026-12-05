@@ -152,7 +152,28 @@ try {
   await page.reload(); await page.click('nav [data-v="todo"]');
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").open) === expIso, "Schon gestartete Aktion ohne Frist bekommt sie nachträglich");
 
-  ok(await page.locator("#p-todo .wfold summary").count() === 1 && (await page.textContent("#p-todo")).includes("Konto eröffnen"), "Aktionen-Tab: Überschriften und aufklappbares Warten");
+  console.log("Kalender: Erinnerungen für Bedingungen");
+  {
+    const t = new Date(), p2 = (n) => String(n).padStart(2, "0"), di = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+    const today = di(t), d20 = di(new Date(t.getFullYear(), t.getMonth(), 20)), rem = d20 > today ? d20 : today;
+    const fr = new Date(t); fr.setMonth(fr.getMonth() + 4);
+    await page.evaluate(([today, frist]) => {
+      const st = JSON.parse(localStorage.getItem("praemien-planer-v2"));
+      const a = JSON.parse(JSON.stringify(st.items.find((x) => x.bank === "Testbank")));
+      Object.assign(a, { id: "e2e-bed", bank: "Bedingungsbank", stage: 1, open: today, opened: today, frist,
+        parts: [{ t: "geld", n: 3, mon: true, min: 1500 }], pd: [0] });
+      st.items.push(a); localStorage.setItem("praemien-planer-v2", JSON.stringify(st));
+    }, [today, di(fr)]);
+    await page.reload(); await page.click('nav [data-v="cal"]');
+    await page.click(`#p-cal [data-a="day"][data-v="${rem}"]`);
+    const cal = await page.textContent("#p-cal");
+    ok(cal.includes("Geldeingang ab 1.500 € (1 von 3)"), `Erinnerung für die Bedingung steht im Kalender (${rem})`);
+    if (rem === today) ok(!cal.includes("Eröffnung abschließen"), "Eröffnungs-Termin verschwindet nach der Eröffnung");
+    await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((x) => x.id !== "e2e-bed"); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
+    await page.reload(); await page.click('nav [data-v="todo"]');
+  }
+
+  ok(await page.locator("#p-todo .wfold summary").count() === 1 &&(await page.textContent("#p-todo")).includes("Konto eröffnen"), "Aktionen-Tab: Überschriften und aufklappbares Warten");
   ok(await page.locator("#p-todo .grp .muted").count() === 0, "Keine leeren Kacheln");
   console.log("Eigene Aktion ohne Pool");
   await page.click('#p-todo [data-a="menu"]');

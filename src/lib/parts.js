@@ -110,3 +110,53 @@ export function partsState(parts, pd) {
   const full = req.filter((x) => doneN(x) >= x.p.n).length;
   return { req: req.length, full, open: req.length - full, frac: units ? got / units : 1 };
 }
+
+/* Kurzform für Erinnerungen, z. B. "Geldeingang ab 1.500 €" */
+function shortLabel(p) {
+  const T = TYPES[p.t];
+  if (p.t === "sonst") return p.txt || "";
+  if (isCheck(p)) return p.t === "guthaben" ? "Guthaben" + (p.min ? " von mindestens " + eur(p.min) : "") + " halten" : T[0];
+  const amt = p.min ? " ab " + eur(p.min) : p.sum ? " von zusammen " + eur(p.sum) : "";
+  const k = p.mon ? (p.je > 1 ? p.je : 1) : p.n;
+  return (k > 1 ? k + " " + T[1] : T[0]) + amt;
+}
+
+/**
+ * Erinnerungen für die einzelnen Bedingungen, solange sie noch offen sind.
+ * Baustein "je Monat": eine Erinnerung in jedem noch offenen Monat (am 20., frühestens ab Beginn des Zeitraums
+ * und ab heute), damit es nicht erst am letzten Tag auffällt. Sonst eine Erinnerung 2 Tage vor dem
+ * letzten Tag des Bausteins (bzw. `fallback`, die Frist der ganzen Aktion).
+ * @returns [{date:"JJJJ-MM-TT", label, i}]
+ */
+export function partReminders(parts, pd, opened, today, fallback) {
+  const r = [];
+  if (!Array.isArray(parts) || !opened) return r;
+  const minus2 = (s) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() - 2); return iso(d); };
+  parts.forEach((p, i) => {
+    const done = Math.min(Number((pd || [])[i]) || 0, p.n), left = p.n - done;
+    if (left <= 0) return;
+    const opt = p.opt ? " (freiwillig)" : "";
+    const due = partDue(p, opened);
+    if (p.mon) {
+      const start = iso(addM(opened, (p.ab_m || 1) - 1));
+      let from = start > today ? start : today;
+      let m = new Date(from + "T00:00:00"); m.setDate(1);
+      for (let k = 0; k < left; k++) {
+        const y = m.getFullYear(), mo = m.getMonth();
+        let d = iso(new Date(y, mo, 20));
+        if (d < from) d = from;
+        if (due && d > due) break;
+        r.push({ date: d, label: shortLabel(p) + " (" + (done + k + 1) + " von " + p.n + ")" + opt, i });
+        m = new Date(y, mo + 1, 1); from = iso(m);
+      }
+      return;
+    }
+    const last = due || fallback || "";
+    if (!last) return;
+    let d = minus2(last);
+    if (d < today) d = today;
+    if (d > last) d = last;
+    r.push({ date: d, label: shortLabel(p) + (left < p.n ? " (noch " + left + ")" : "") + ", spätestens " + fmt(last) + opt, i });
+  });
+  return r.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.i - b.i));
+}
