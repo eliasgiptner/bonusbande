@@ -2,11 +2,11 @@ import { describe, it, expect } from "vitest";
 import { spendeBetrag, paypalLink, SPENDE_IBAN } from "../../src/lib/spende.js";
 
 describe("Prämio unterstützen", () => {
-  it("rechnet 3 % der Prämie auf den Cent", () => {
-    expect(spendeBetrag(300)).toBe(9);
-    expect(spendeBetrag(125)).toBe(3.75);
-    expect(spendeBetrag(50)).toBe(1.5);
-    expect(spendeBetrag("100")).toBe(3);
+  it("rechnet 1 % der Prämie auf den Cent", () => {
+    expect(spendeBetrag(300)).toBe(3);
+    expect(spendeBetrag(125)).toBe(1.25);
+    expect(spendeBetrag(50)).toBe(0.5);
+    expect(spendeBetrag("100")).toBe(1);
     expect(spendeBetrag(0)).toBe(0);
     expect(spendeBetrag(-5)).toBe(0);
     expect(spendeBetrag("viel")).toBe(0);

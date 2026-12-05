@@ -847,9 +847,9 @@ var tot=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){ret
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+esc(a.bank)+' hat dir '+eur(a.amount)+' gebracht. Insgesamt hast du mit Prämio schon '+eur(tot)+' gesammelt.'+(a.poolId&&currentUser()?' Das bringt dir 3 Punkte im Ranking.':'')+'</p></div>';
 var sp=spendeBox(a);h+=sp;
 h+='<div class="btns"><button class="btn" data-a="close">'+(sp?'Diesmal nicht':'Fertig')+'</button></div>';sheet(h);}
-/* 3 % der Prämie für Prämio: Betrag ausgerechnet, PayPal-Link mit Betrag, sonst Überweisung */
+/* 1 % der Prämie für Prämio: Betrag ausgerechnet, PayPal-Link mit Betrag, sonst Überweisung */
 function spendeBox(a){var b=spendeBetrag(a.amount);if(!b)return'';var kv=function(k,v){return'<div class="kv"><span>'+k+'</span><span>'+v+'</span></div>';};var bt=b.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
-return sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 3 % deiner Prämie an den Entwickler weiter: <b>'+esc(bt)+'</b>. Das ist freiwillig.</p>'+
+return sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 1 % deiner Prämie an den Entwickler weiter: <b>'+esc(bt)+'</b>. Das ist freiwillig.</p>'+
 '<a class="btn pri" style="display:block;text-align:center" id="paypal" href="'+esc(paypalLink(b))+'" target="_blank" rel="noopener noreferrer">'+esc(bt)+' mit PayPal senden</a>'+
 '<div class="grp" style="margin-top:12px">'+kv("Oder per Überweisung an",esc(OWNER.name))+kv("IBAN",'<button class="inl" data-a="copy" data-v="'+esc(SPENDE_IBAN.replace(/ /g,""))+'" aria-label="IBAN kopieren"><b>'+esc(SPENDE_IBAN)+'</b> · Kopieren</button>')+kv("Betrag",esc(bt))+kv("Verwendungszweck","Prämio")+'</div>'+
 '<p class="note">Das Geld geht direkt an '+esc(OWNER.name)+', den Entwickler von Prämio. Es ist keine steuerlich absetzbare Spende.</p>';}
