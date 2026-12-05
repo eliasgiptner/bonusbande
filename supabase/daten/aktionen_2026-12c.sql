@@ -9,6 +9,8 @@
 --                       haben.“ „… nicht mit anderen Prämien, Boni oder sonstigen Aktionen kombinierbar.“ Basiskonten
 --                       ausgenommen. blauorange „für alle von 18 bis 29 Jahren“, Kontoführung unter 30 kostenlos;
 --                       Girokonto 3,95 € im Monat. Beide mit Kreditkarte („Bonität vorausgesetzt“).
+--                       Geldeingänge: „Ab dem 2. Monat nach der Kontoeröffnung … (Beispiel: … am 27. Mai eröffnet …
+--                       ab Juli“), daher ab_m 3; bis_m 6 endet etwas vor Ende des 5. Zählmonats (lieber zu früh).
 --   UmweltBank          umweltbank.de/konto-karte/praemie/ (Bedingungen Stand 19.10.2026): 100 € aufs Girokonto, dazu
 --                       50 € Spende an den NABU; ausgeschlossen, wer in den letzten 6 Monaten ein Girokonto dort hatte.
 --                       Konto in den ersten 12 Monaten kostenlos, danach 4,90 €; Kreditkarte wird ausgegeben.
@@ -27,19 +29,19 @@ select v.bank, v.amount, v.cond, 0, '', v.link, v.until::date, 18, v.max_age, v.
   false, v.scope, v.product, 'geld', v.note, v.via, v.combo, v.link, '2026-12-05'
 from (values
   ('Berliner Volksbank', 300,
-   'Girokonto blauorange online eröffnen (18 bis 29 Jahre). Ab dem 2. Monat 5 Monate lang je mindestens 400 € Geldeingang in einer Zahlung. In den ersten 4 Wochen Werbung per Telefon und E-Mail zustimmen und bis zum Bonus nicht widerrufen.',
+   'Girokonto blauorange online eröffnen (18 bis 29 Jahre). Ab dem 2. Monat nach der Eröffnung (Beispiel der Bank: Eröffnung am 27. Mai, gezählt wird ab Juli) 5 Monate lang je mindestens 400 € Geldeingang in einer Zahlung. In den ersten 4 Wochen Werbung per Telefon und E-Mail zustimmen und bis zum Bonus nicht widerrufen.',
    'https://www.berliner-volksbank.de/privatkunden/girokonto-karten/kostenloses-girokonto.html', '2026-12-16', 29, 24, true,
    6, 8,
-   '[{"t":"geld","n":5,"mon":true,"min":400,"ab_m":2,"bis_m":6,"txt":"Jeweils in einer Zahlung, nicht aufgeteilt."},
+   '[{"t":"geld","n":5,"mon":true,"min":400,"ab_m":3,"bis_m":6,"txt":"Jeweils in einer Zahlung, nicht aufgeteilt."},
      {"t":"einw","n":1,"bis_m":1,"txt":"Telefon und E-Mail, in den ersten 4 Wochen; bis zum Bonus nicht widerrufen."}]',
    null::numeric, 30, null,
    'alle', 'Girokonto blauorange (kein Basiskonto, kein P-Konto in den ersten 6 Monaten)',
    'Spätestens im 8. Monat aufs neue Girokonto', 'online', false),
   ('Berliner Volksbank', 200,
-   'Girokonto online eröffnen. Ab dem 2. Monat 5 Monate lang je mindestens 700 € Geldeingang in einer Zahlung. In den ersten 4 Wochen Werbung per Telefon und E-Mail zustimmen und bis zum Bonus nicht widerrufen.',
+   'Girokonto online eröffnen. Ab dem 2. Monat nach der Eröffnung (Beispiel der Bank: Eröffnung am 27. Mai, gezählt wird ab Juli) 5 Monate lang je mindestens 700 € Geldeingang in einer Zahlung. In den ersten 4 Wochen Werbung per Telefon und E-Mail zustimmen und bis zum Bonus nicht widerrufen.',
    'https://www.berliner-volksbank.de/privatkunden/girokonto-karten/girokonto.html', '2027-01-28', 0, 24, true,
    6, 8,
-   '[{"t":"geld","n":5,"mon":true,"min":700,"ab_m":2,"bis_m":6,"txt":"Jeweils in einer Zahlung, nicht aufgeteilt."},
+   '[{"t":"geld","n":5,"mon":true,"min":700,"ab_m":3,"bis_m":6,"txt":"Jeweils in einer Zahlung, nicht aufgeteilt."},
      {"t":"einw","n":1,"bis_m":1,"txt":"Telefon und E-Mail, in den ersten 4 Wochen; bis zum Bonus nicht widerrufen."}]',
    3.95, null, null,
    'alle', 'Girokonto (kein Basiskonto, kein P-Konto in den ersten 6 Monaten)',
