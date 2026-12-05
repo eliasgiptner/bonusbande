@@ -23,7 +23,7 @@ So gehst du vor, Stufe für Stufe:
    - [Verbraucherzentrale](https://www.verbraucherzentrale.de): allgemeine Regeln, z. B. zu Gebühren
 
    Bedingungen dafür: Der Artikel nennt einen Stand, der zum Aktionszeitraum passt (nicht älter als die Aktion). Am besten bestätigen **zwei** dieser Quellen dieselbe Angabe. Widersprechen sie sich oder der Bank, gilt die Bank, sonst bleibt die Angabe leer. Im SQL-Kommentar steht „laut Finanztip, Stand …“ mit Link, und im Pull Request steht, welche Angaben nicht von der Bank selbst stammen.
-3. **Nur Hinweise, kein Beleg:** Deal- und Vergleichsseiten wie [mydealz](https://www.mydealz.de), [konto.org](https://www.konto.org), [mobiflip](https://www.mobiflip.de), [Check24](https://www.check24.de) und [Verivox](https://www.verivox.de). Gut, um **neue Aktionen zu finden**, danach Stufe 1 oder 2 prüfen. Achtung: Prämien, die es nur über ein Vergleichsportal gibt, sind keine Bankprämie und kommen nicht in die App (oder nur mit klarem Hinweis in `cond`).
+3. **Nur Hinweise, kein Beleg:** Deal- und Vergleichsseiten wie [mydealz](https://www.mydealz.de), [konto.org](https://www.konto.org), [mobiflip](https://www.mobiflip.de), [Check24](https://www.check24.de) und [Verivox](https://www.verivox.de) und [mystipendium](https://www.mystipendium.de/geld/girokonto-praemie) (Vergleichsportal mit Partnerlinks; zählt Werbeprämien in die „Prämie“ mit ein, z. B. „1.760 €“). Gut, um **neue Aktionen zu finden**, danach Stufe 1 oder 2 prüfen. Achtung: Prämien, die es nur über ein Vergleichsportal gibt, sind keine Bankprämie und kommen nicht in die App (oder nur mit klarem Hinweis in `cond`).
 
 Nie aus dem Gedächtnis eintragen. Das Abrufdatum steht immer dabei.
 
