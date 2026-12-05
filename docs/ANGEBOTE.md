@@ -4,11 +4,28 @@ Anleitung für Menschen und für Claude. Ziel: Egal wie eine Bank ihre Aktion ge
 
 ## Grundregeln
 
-- Nur aus den **offiziellen Bedingungen der Bank** (Teilnahmebedingungen, Produktseite, Preis- und Leistungsverzeichnis). Vergleichsportale und Deal-Seiten taugen als Hinweis, nicht als Beleg.
+- Erste Wahl sind die **offiziellen Bedingungen der Bank** (Teilnahmebedingungen, Produktseite, Preis- und Leistungsverzeichnis). Lässt sich die Bank-Seite nicht abrufen, gelten die **seriösen Quellen** aus dem nächsten Abschnitt.
 - Was nicht in den Bedingungen steht, bleibt **leer** (`null`). Die App kennzeichnet es dann als „geschätzt“ bzw. lässt den Werber es selbst einstellen. Nie raten.
 - Quelle (Link) und Abrufdatum als Kommentar in die SQL-Datei schreiben.
 - Neue Daten kommen als **neue Datei** in `supabase/daten/` (z. B. `aktionen_2027-01.sql`), die mehrfach laufen kann. Der Projektinhaber führt sie im SQL Editor aus. In `docs/OFFEN.md` eintragen.
 - Passt etwas nirgends hinein: in den Freitext der Bedingung (`cond`) schreiben und im Pull Request erwähnen, statt es wegzulassen.
+
+## Quellen
+
+So gehst du vor, Stufe für Stufe:
+
+1. **Bank:** Teilnahmebedingungen, Produktseite oder Preis- und Leistungsverzeichnis (PDFs lassen sich mit `pdftotext` lesen). Wenn erreichbar, immer zuerst.
+2. **Seriöse Quellen**, wenn die Bank-Seite nicht abrufbar ist (z. B. ING und Consorsbank blocken automatische Abrufe) oder Angaben fehlen:
+   - [Finanztip](https://www.finanztip.de): gemeinnützig getragen, unabhängig
+   - [Finanzfluss](https://www.finanzfluss.de)
+   - [Biallo](https://www.biallo.de): spezialisiert auf Konditionen, aktuelle News zu Prämien
+   - [Stiftung Warentest](https://www.test.de): Kontovergleiche, teils hinter Bezahlschranke
+   - [Verbraucherzentrale](https://www.verbraucherzentrale.de): allgemeine Regeln, z. B. zu Gebühren
+
+   Bedingungen dafür: Der Artikel nennt einen Stand, der zum Aktionszeitraum passt (nicht älter als die Aktion). Am besten bestätigen **zwei** dieser Quellen dieselbe Angabe. Widersprechen sie sich oder der Bank, gilt die Bank, sonst bleibt die Angabe leer. Im SQL-Kommentar steht „laut Finanztip, Stand …“ mit Link, und im Pull Request steht, welche Angaben nicht von der Bank selbst stammen.
+3. **Nur Hinweise, kein Beleg:** Deal- und Vergleichsseiten wie [mydealz](https://www.mydealz.de), [konto.org](https://www.konto.org), [mobiflip](https://www.mobiflip.de), [Check24](https://www.check24.de) und [Verivox](https://www.verivox.de). Gut, um **neue Aktionen zu finden**, danach Stufe 1 oder 2 prüfen. Achtung: Prämien, die es nur über ein Vergleichsportal gibt, sind keine Bankprämie und kommen nicht in die App (oder nur mit klarem Hinweis in `cond`).
+
+Nie aus dem Gedächtnis eintragen. Das Abrufdatum steht immer dabei.
 
 ## 1. Die Aktion (Tabelle `offers`)
 
@@ -93,6 +110,7 @@ Fehlt eine Bank in `bank_info`, stellt jeder Werber Art und Limit unter Konto �
 
 Für jede Aktion beantworten (steht es nicht da: leer lassen):
 
+0. Läuft die Aktion noch (Enddatum), und gibt es neue? Suche: Biallo-News, mydealz, konto.org, dann Stufe 1/2 prüfen.
 1. Wer gilt als Neukunde (wie viele Monate kein Konto)?
 2. Bis wann beantragen bzw. eröffnen?
 3. Welche Bedingungen, wie oft, ab welchem Betrag, in welchem Zeitraum? Welche Eingänge zählen nicht?
