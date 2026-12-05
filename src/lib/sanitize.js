@@ -40,6 +40,19 @@ function item(a) {
     ref: uuid(a.ref), refUser: uuid(a.refUser), refName: str(a.refName, 110), refCode: str(a.refCode, 300),
   };
   if (!o.ref) { o.refUser = ""; o.refName = ""; o.refCode = ""; }
+  /* Eröffnet/gekündigt am und welche Daten nur geschätzt sind (Fristen) */
+  if (date(a.opened)) o.opened = date(a.opened);
+  if (date(a.cancelled)) o.cancelled = date(a.cancelled);
+  if (a.est && typeof a.est === "object") {
+    const est = {}; ["open", "frist", "payout", "cancel"].forEach((k) => { if (a.est[k]) est[k] = 1; });
+    if (Object.keys(est).length) o.est = est;
+  }
+  /* Werbe-Art des gewählten Werbers */
+  if (o.ref) {
+    if (["link", "einzeln", "nachtraeglich", "angabe"].includes(a.refKind)) o.refKind = a.refKind;
+    if (a.refNote) o.refNote = str(a.refNote, 400);
+    if (a.refClaim !== "" && a.refClaim != null) o.refClaim = int(a.refClaim, 0, 24);
+  }
   if (a.doneSent) o.doneSent = true;
   if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {
     o.buddy = { u: uuid(a.buddy.u), name: str(a.buddy.name, 110), amt: int(a.buddy.amt, 0, 10000000), st: int(a.buddy.st, 0, 3), t: int(a.buddy.t, 0, 9e15) };
