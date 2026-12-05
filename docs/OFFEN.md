@@ -14,3 +14,7 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 
 - [ ] Authentication → Email: Mindestlänge Passwort 8
 - [ ] Eigenen E-Mail-Versand (SMTP, z. B. Resend) einrichten, damit „Passwort vergessen“ bei allen ankommt
+
+## Ideen
+
+- [ ] Push-Benachrichtigungen auch für die einzelnen Bedingungen (der Kalender zeigt sie schon, `partReminders` in `src/lib/parts.js`). Bisher erinnert `push_due_reminders` (Migration 0005) nur an die Frist der ganzen Aktion.

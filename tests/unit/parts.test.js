@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { sanitizeState } from "../../src/lib/sanitize.js";
-import { normPart, normParts, partLabel, partWhen, partDue, partsState, MAX_PARTS } from "../../src/lib/parts.js";
+import { normPart, normParts, partLabel, partWhen, partDue, partsState, partReminders, MAX_PARTS } from "../../src/lib/parts.js";
 
 describe("Bedingungs-Bausteine", () => {
   it("säubert Bausteine und verwirft Unbekanntes", () => {
@@ -54,5 +54,47 @@ describe("Gespeicherter Stand", () => {
     expect([a.refKind, a.refNote, a.refClaim]).toEqual(["nachtraeglich", "Name", 3]);
     expect(a.parts).toEqual([{ t: "geld", n: 2 }, { t: "login", n: 1 }]);
     expect(a.pd).toEqual([2, 1]);
+  });
+});
+
+describe("Erinnerungen für Bedingungen", () => {
+  const geld3 = { t: "geld", n: 3, mon: true, folge: true, min: 1500, bis_m: 4 };
+
+  it("erinnert bei 'je Monat' in jedem offenen Monat am 20.", () => {
+    const r = partReminders([geld3], [0], "2026-12-03", "2026-12-05", "2027-04-03");
+    expect(r.map((x) => x.date)).toEqual(["2026-12-20", "2027-01-20", "2027-02-20"]);
+    expect(r[0].label).toBe("Geldeingang ab 1.500 € (1 von 3)");
+    expect(r[2].label).toBe("Geldeingang ab 1.500 € (3 von 3)");
+  });
+
+  it("zählt Geschafftes mit und lässt erledigte Bausteine weg", () => {
+    const r = partReminders([geld3, { t: "login", n: 1 }], [2, 1], "2026-10-03", "2026-12-05");
+    expect(r).toHaveLength(1);
+    expect(r[0]).toMatchObject({ date: "2026-12-20", label: "Geldeingang ab 1.500 € (3 von 3)", i: 0 });
+  });
+
+  it("nimmt heute, wenn der 20. schon vorbei ist, und beginnt nicht vor ab_m", () => {
+    expect(partReminders([geld3], [0], "2026-11-01", "2026-12-25")[0].date).toBe("2026-12-25");
+    const r = partReminders([{ t: "geld", n: 1, mon: true, ab_m: 3 }], [0], "2026-12-03", "2026-12-05");
+    expect(r[0].date).toBe("2027-02-20");
+  });
+
+  it("hört am letzten Tag des Bausteins auf", () => {
+    const r = partReminders([{ t: "geld", n: 6, mon: true, bis_m: 2 }], [0], "2026-12-03", "2026-12-05");
+    expect(r.map((x) => x.date)).toEqual(["2026-12-20", "2027-01-20"]);
+  });
+
+  it("erinnert sonst 2 Tage vor dem letzten Tag, ersatzweise vor der Frist der Aktion", () => {
+    const r = partReminders([{ t: "karte", n: 5, bis_m: 2 }], [2], "2026-12-03", "2026-12-05");
+    expect(r).toEqual([{ date: "2027-02-01", label: "5 Kartenzahlungen (noch 3), spätestens 03.02.2027", i: 0 }]);
+    const f = partReminders([{ t: "login", n: 1, opt: true }], [0], "2026-12-03", "2026-12-05", "2027-03-01");
+    expect(f[0].date).toBe("2027-02-27");
+    expect(f[0].label).toMatch(/\(freiwillig\)$/);
+    expect(partReminders([{ t: "login", n: 1 }], [0], "2026-12-03", "2026-12-05")).toEqual([]);
+  });
+
+  it("verkraftet fehlende Angaben", () => {
+    expect(partReminders(null, null, "2026-12-03", "2026-12-05")).toEqual([]);
+    expect(partReminders([geld3], undefined, "", "2026-12-05")).toEqual([]);
   });
 });
