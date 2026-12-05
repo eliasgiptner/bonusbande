@@ -19,7 +19,7 @@ psql -q -d postgres -c "drop database if exists praemio_bundle" -c "create datab
 for f in supabase/test/stub_auth.sql supabase/migrations/*.sql; do
   grep -qxF "$f" supabase/ausfuehren.txt || psql -q -v ON_ERROR_STOP=1 -d praemio_bundle -f "$f" 2>&1 | grep -v NOTICE || true
 done
-for f in supabase/daten/aktionen_2026-12.sql supabase/daten/aktionen_2026-12b.sql; do psql -q -v ON_ERROR_STOP=1 -d praemio_bundle -o /dev/null -f "$f" 2>&1 | grep -v NOTICE || true; done
+for f in supabase/daten/aktionen_2026-12.sql supabase/daten/aktionen_2026-12b.sql supabase/daten/aktionen_2026-12c.sql supabase/daten/aktionen_2026-12d.sql; do psql -q -v ON_ERROR_STOP=1 -d praemio_bundle -o /dev/null -f "$f" 2>&1 | grep -v NOTICE || true; done
 out=$(node supabase/test/sammeldatei.mjs praemio_bundle 2>&1)
 echo "$out"; echo "$out" | grep -q '^ok' || fail=1
 [ $fail = 0 ] && echo "Alle Datenbank-Prüfungen bestanden." || { echo "Datenbank-Prüfungen fehlgeschlagen."; exit 1; }

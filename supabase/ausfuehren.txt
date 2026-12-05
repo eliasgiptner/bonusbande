@@ -4,3 +4,4 @@
 # Ist alles gelaufen? Die Zeilen löschen und "npm run sql" laufen lassen.
 supabase/migrations/0012_werbelink_ab_eroeffnung.sql
 supabase/migrations/0013_werber_praemie.sql
+supabase/daten/werber_praemien_2026-12.sql

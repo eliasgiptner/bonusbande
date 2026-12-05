@@ -18,4 +18,4 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 ## Ideen
 
 - [ ] Push-Benachrichtigungen auch für die einzelnen Bedingungen (der Kalender zeigt sie schon, `partReminders` in `src/lib/parts.js`). Bisher erinnert `push_due_reminders` (Migration 0005) nur an die Frist der ganzen Aktion.
-- [ ] Werber-Prämie je Aktion recherchieren und eintragen (`ref_bonus`, `ref_when`, `ref_parts`, `ref_days`, siehe `docs/ANGEBOTE.md`). Ohne diese Angaben zeigt die App beim Werber nur den Stand der geworbenen Person, ohne Datum.
+- [ ] Werber-Prämie nachtragen, wo sie noch fehlt: ING, comdirect, Consorsbank (Bank-Seiten blocken oder widersprechen sich), Wann-Angaben für 1822direkt und BBVA. Die anderen Aktionen stehen in `supabase/daten/werber_praemien_2026-12.sql`.
