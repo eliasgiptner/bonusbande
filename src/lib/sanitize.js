@@ -64,6 +64,7 @@ function item(a) {
   }
   if (a.doneSent) o.doneSent = true;
   if (a.refAsked) o.refAsked = true;
+  if (a.keep) o.keep = true;
   if (a.sp === "ja" || a.sp === "nein") o.sp = a.sp;
   if (date(a.refOk)) o.refOk = date(a.refOk);
   if (a.buddy && typeof a.buddy === "object" && uuid(a.buddy.u)) {

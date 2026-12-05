@@ -124,6 +124,7 @@ Vorlage: `supabase/daten/werbe_arten.sql`. Gilt für die Bank, nicht für eine e
 - `claim_months`: Frist in Monaten nach der Eröffnung, bis wann gemeldet bzw. der Code eingegeben sein muss.
 - `ref_note`: ein Satz für die geworbene Person, z. B. welche Angaben der Werber braucht.
 - `source`, `checked_at`: Link zu den Bedingungen und Prüfdatum.
+- `cancel_url`: offizielle Seite der Bank, auf der steht, wie man das Konto kündigt (oder das Formular dafür). Die App zeigt sie bei „Bis zur Kündigungsmöglichkeit warten“. Gibt es keine eigene Seite, leer lassen. Vorlage: `supabase/daten/kuendigen_2026-12.sql`.
 
 Fehlt eine Bank in `bank_info`, stellt jeder Werber Art und Limit unter Konto → Deine Banken selbst ein, auch wie viele er schon außerhalb der App geworben hat.
 

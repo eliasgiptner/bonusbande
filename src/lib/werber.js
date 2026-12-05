@@ -29,3 +29,38 @@ export function refDue(refOk, refDays) {
 }
 
 export const REF_WHEN = { eroeffnung: "nach der Eröffnung", bedingungen: "wenn die Bedingungen erfüllt sind", praemie: "wenn die Prämie da ist" };
+
+/* ---------- Werben pausieren vor der Kündigung (Migration 0014) ----------
+   Wer über mich eröffnet, braucht Zeit: eröffnen, Bedingungen erfüllen, dann zahlt die Bank mich aus.
+   Kündige ich vorher, bekomme ich nichts. Darum nimmt die App meinen Link so viele Tage vor „Kündigen ab“
+   aus der Auswahl. */
+const known = (v) => v !== "" && v !== null && v !== undefined && !isNaN(Number(v));
+/** Tage, die eine geworbene Person bis zur Werber-Prämie braucht (größter Wert der Aktionen dieser Bank). */
+export function pauseLead(offers) {
+  const one = (o) => {
+    const cond = o.refWhen === "eroeffnung" ? 0 : (known(o.condM) && Number(o.condM) > 0 ? Number(o.condM) : 3) * 30;
+    return 14 + cond + (known(o.refDays) ? Number(o.refDays) : 56);
+  };
+  const l = (offers || []).filter(Boolean).map(one);
+  return l.length ? Math.max(...l) : one({});
+}
+function minusDays(d, n) { const x = new Date(d + "T00:00:00"); x.setDate(x.getDate() - n); return iso(x); }
+/** Ab wann mein Werben für diese Bank pausiert ("" = gar nicht).
+    items: meine Aktionen dieser Bank, lead: pauseLead(...).
+    Läuft ein Konto noch: „Kündigen ab“ minus lead, außer ich behalte es (keep) oder kenne das Datum nicht.
+    Ist alles gekündigt: ab dem Kündigungstag. */
+export function pauseDate(items, lead) {
+  const opened = (items || []).filter((a) => (Number(a.stage) || 0) >= 1);
+  const live = opened.filter((a) => a.stage < 4);
+  if (live.length) {
+    if (live.some((a) => a.keep || !a.cancel)) return "";
+    return live.map((a) => minusDays(a.cancel, lead)).sort().pop();
+  }
+  const gone = opened.map((a) => a.cancelled || a.cancel).filter(Boolean).sort();
+  return gone.length ? gone.pop() : "";
+}
+/** Werbungen, deren Werber-Prämie noch aussteht (für den Hinweis beim Kündigen). got(x): schon erhalten? */
+export function openReferrals(referrals, bankKeyOf, bank, got, today) {
+  const k = bankKeyOf(bank), yearAgo = minusDays(today, 365);
+  return (referrals || []).filter((x) => bankKeyOf(x.bank) === k && !got(x) && (x.opened || x.at || "") >= yearAgo);
+}

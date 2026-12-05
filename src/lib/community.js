@@ -20,6 +20,7 @@ export const C = {
   bankRefs: {},    // bankKey -> {id, bank, code, …}: meine Werbelinks je Bank (Portfolio)
   bankInfo: {},    // bankKey -> Werbe-Regel der Bank vom Prämio-Team (0008)
   referrals: [],   // Wer mich als Werber gewählt hat (0008)
+  pauses: {},      // bankKey -> {id, bank, from}: ab wann mein Werben pausiert (0014)
   admin: false,
   loaded: false,   // true, sobald einmal aus der Cloud geladen wurde
 };
@@ -43,7 +44,7 @@ function writeCache() {
   } catch (e) { /* voll oder privat: egal */ }
 }
 export function clearCache() {
-  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.referrals = []; C.admin = false;
+  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.referrals = []; C.pauses = {}; C.admin = false;
   try { localStorage.removeItem(CACHE); } catch (e) {}
 }
 export function initCache() { readCache(); }
@@ -156,6 +157,7 @@ export async function loadPublic() {
   ]);
   /* Werbe-Arten (0008): fehlt die Tabelle noch, arbeitet die App wie bisher mit einem Link je Bank */
   HAS_KINDS = !bi.error;
+  HAS_CANCELURL = !!(bi.data && bi.data.length && "cancel_url" in bi.data[0]);
   C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
   if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; HAS_DETAILS = "promo_code" in rows[0]; HAS_REFBONUS = "ref_bonus" in rows[0]; }
@@ -181,6 +183,7 @@ export async function loadMine() {
   C.myRefs = {}; check(rf).forEach((x) => { C.myRefs[x.offer_id] = { id: x.id, code: x.code, fromBank: !!x.from_bank }; });
   C.admin = !!(check(pr) || {}).is_admin;
   await loadBankRefs(u);
+  await loadPauses(u);
   try { await loadReferrals(); } catch (e) { console.warn(e); }
   C.loaded = true;
   writeCache();
@@ -280,7 +283,7 @@ export let HAS_KINDS = false;
 export const KINDS = ["link", "einzeln", "nachtraeglich", "angabe"];
 export const PERIODS = ["monat", "quartal", "jahr", "gesamt"];
 function bankInfoFromDb(x) {
-  return { id: x.id, bank: x.bank, kind: x.ref_kind || "", max: x.ref_max ?? null, period: x.ref_period || "jahr", claimM: x.claim_months ?? null, note: x.ref_note || "", source: x.source || "", checked: x.checked_at || "" };
+  return { id: x.id, bank: x.bank, kind: x.ref_kind || "", max: x.ref_max ?? null, period: x.ref_period || "jahr", claimM: x.claim_months ?? null, note: x.ref_note || "", source: x.source || "", checked: x.checked_at || "", cancelUrl: x.cancel_url || "" };
 }
 /** Gilt für mich bei dieser Bank: Regel des Prämio-Teams, sonst meine eigene Angabe. */
 export function bankRule(bank) {
@@ -300,6 +303,7 @@ export async function saveBankInfo(f) {
     ref_period: PERIODS.includes(f.period) ? f.period : "jahr", claim_months: n(f.claimM, 24),
     ref_note: String(f.note || "").trim().slice(0, 400), source: String(f.source || "").trim().slice(0, 500), checked_at: new Date().toISOString().slice(0, 10),
   };
+  if (HAS_CANCELURL) row.cancel_url = String(f.cancelUrl || "").trim().slice(0, 500);
   const old = C.bankInfo[bankKey(row.bank)];
   if (old && old.id) check(await sb.from("bank_info").update(row).eq("id", old.id));
   else check(await sb.from("bank_info").insert(row));
@@ -387,6 +391,25 @@ async function loadBankRefs(u) {
     const b = C.bankRefs[bankKey(x.bank)];
     if (b) b.codes.push({ id: x.id, code: x.code, to: x.given_to ? names[x.given_to] || "Jemand" : "", at: String(x.given_at || "").slice(0, 10) });
   });
+}
+/* ---------- Werben pausieren (Migration 0014) ----------
+   Fehlt die Tabelle noch, pausiert nichts. */
+export let HAS_PAUSE = false;
+export let HAS_CANCELURL = false;
+async function loadPauses(u) {
+  const r = await sb.from("ref_pauses").select("id, bank, pause_from").eq("user_id", u.id);
+  HAS_PAUSE = !r.error;
+  C.pauses = {}; (r.data || []).forEach((x) => { C.pauses[bankKey(x.bank)] = { id: x.id, bank: x.bank, from: String(x.pause_from).slice(0, 10) }; });
+}
+/** Ab diesem Tag (ISO) meine Links für diese Bank niemandem mehr anbieten; "" hebt die Pause auf. */
+export async function setPause(bank, from) {
+  const u = currentUser();
+  if (!HAS_PAUSE || !u) return;
+  const k = bankKey(bank), old = C.pauses[k];
+  if (!from) { if (old) { check(await sb.from("ref_pauses").delete().eq("id", old.id)); delete C.pauses[k]; } }
+  else if (old) { if (old.from !== from) { check(await sb.from("ref_pauses").update({ pause_from: from }).eq("id", old.id)); old.from = from; } }
+  else { const row = check(await sb.from("ref_pauses").insert({ bank: bankName(bank).slice(0, 80), pause_from: from }).select("id").single()); C.pauses[k] = { id: row.id, bank, from }; }
+  writeCache();
 }
 /** Werbelink für eine Bank speichern (neu oder ändern). f: {code, own_kind, own_max, own_period, ext_used} */
 export async function saveBankRef(bank, f) {

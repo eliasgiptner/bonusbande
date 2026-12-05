@@ -342,6 +342,41 @@ try {
     await openTab(A.page, "acc");
     const acc = await A.page.textContent("#p-acc");
     ok(acc.includes("Deine Werbungen") && acc.includes("Ben") && acc.includes("erwartet am " + dueTxt), `Anna sieht, wann ihre Werber-Prämie kommt (${dueTxt})`);
+    /* Werben pausieren: Kündigen ab in 12 Monaten, Werber-Prämie 10 Tage nach der Eröffnung → 24 Tage vorher raus */
+    const ann = await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank"));
+    const pz = new Date(ann.cancel + "T00:00:00"); pz.setDate(pz.getDate() - 24);
+    const pzIso = iso(pz), pzTxt = String(pz.getDate()).padStart(2, "0") + "." + String(pz.getMonth() + 1).padStart(2, "0") + "." + pz.getFullYear();
+    const pause = () => fake.sql("select to_char(pause_from, 'YYYY-MM-DD') d from public.ref_pauses r join public.profiles p on p.id = r.user_id where p.first_name = 'Anna' and r.bank = 'Testbank'");
+    let pr = [];
+    for (let i = 0; i < 40 && !(pr.length && pr[0].d === pzIso); i++) { pr = (await pause()).rows; if (!(pr.length && pr[0].d === pzIso)) await new Promise((r) => setTimeout(r, 100)); }
+    ok(pr.length === 1 && pr[0].d === pzIso, `Werbelink pausiert rechtzeitig vor „Kündigen ab“ (${pzIso})`);
+    await fake.sql("insert into public.bank_info (bank, cancel_url) values ('Testbank', 'https://bank.example/kuendigen')");
+    await syncNow(A.page);
+    await openTab(A.page, "todo");
+    await A.page.click("#p-todo .wfold summary").catch(() => {});
+    await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
+    let st = await sheetText(A.page);
+    ok(st.includes("Ab " + pzTxt + " sehen deine Freunde deinen Werbelink"), "Aktion sagt, ab wann der Werbelink pausiert");
+    ok(await A.page.locator('#sheet a[href="https://bank.example/kuendigen"]').count() === 1 && st.includes("kündigst du hier"), "Link zur Kündigungsseite der Bank");
+    await A.page.click('#sheet [data-a="keep"]');
+    let gonePause = false;
+    for (let i = 0; i < 40 && !gonePause; i++) { gonePause = (await pause()).rows.length === 0; if (!gonePause) await new Promise((r) => setTimeout(r, 100)); }
+    ok(gonePause && (await sheetText(A.page)).includes("Du behältst dein Konto"), "„Ich behalte das Konto“ hebt die Pause auf");
+    await A.page.click('#sheet [data-a="keep"]');
+    pr = [];
+    for (let i = 0; i < 40 && !pr.length; i++) { pr = (await pause()).rows; if (!pr.length) await new Promise((r) => setTimeout(r, 100)); }
+    ok(pr.length === 1, "„Ich kündige doch“ pausiert wieder");
+    /* Kündigen, obwohl Bens Werbung noch läuft: Hinweis */
+    await A.page.click('#sheet [data-a="close"]').catch(() => {});
+    await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
+    await swipe(A.page, "Testbank", 1);
+    await A.page.waitForSelector('#sheet [data-a="cancelok"]');
+    st = await sheetText(A.page);
+    ok(st.includes("Noch nicht kündigen?") && st.includes("Ben") && st.includes("Prämie erwartet am " + dueTxt), "Hinweis beim Kündigen: Über dich wurde vor kurzem geworben");
+    await A.page.click('#sheet [data-a="close"]');
+    await A.page.waitForSelector("#ov.hide", { state: "attached" });
+    ok((await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").stage)) === 3, "„Noch warten“: Konto bleibt offen");
+    await openTab(A.page, "acc");
     await A.page.click('#p-acc [data-a="wpgot"]');
     ok(await A.page.inputValue('#sheet [data-f="wamt"]') === "25", "Betrag aus den Bedingungen ist vorausgefüllt");
     await A.page.click('#sheet [data-a="wpsave"]');
