@@ -344,7 +344,7 @@ try {
   ok(await page.locator('#p-acc [data-a="profedit"], #p-acc [data-a="zinstoggle"], #p-acc [data-a="rmphoto"]').count() === 0, "Konto-Tab ist aufgeräumt: Daten und Einstellungen stecken im Profil-Knopf");
   await page.click('#p-acc [data-a="settings"]');
   await page.waitForSelector('#sheet [data-a="zinstoggle"]');
-  ok(await page.locator('#sheet [data-a="profedit"]').count() === 1 && await page.locator('#sheet [data-a="export"]').count() === 1, "Profil und Einstellungen: Angaben, Backup, Einstellungen");
+  ok(await page.locator('#sheet [data-a="profedit"]').count() === 1 && await page.locator('#sheet [data-a="export"]').count() === 0, "Profil und Einstellungen: Angaben und Einstellungen, kein Backup mehr");
   await page.waitForFunction(() => /Konto/.test(document.getElementById("pushs").textContent));
   ok(true, "Benachrichtigungen ohne Konto: Hinweis aufs Konto");
   await page.click('#sheet [data-a="zinstoggle"]');
