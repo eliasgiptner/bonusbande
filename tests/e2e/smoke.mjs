@@ -130,6 +130,21 @@ try {
   await page.waitForSelector("#ov.hide", { state: "attached" });
   ok(await page.evaluate(() => getComputedStyle(document.body).position) === "static", "Nach dem Schließen ist die Seite wieder frei");
 
+  console.log("Zum Aktualisieren ziehen");
+  {
+    const cdp = await ctx.newCDPSession(page);
+    const t = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 200, y }] });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await t("touchStart", 200); for (let y = 210; y <= 260; y += 10) await t("touchMove", y); await t("touchEnd", 260);
+    await page.waitForTimeout(200);
+    ok(!(await page.textContent("#toast")).includes("Aktualisiert"), "Kurz ziehen aktualisiert nicht");
+    await t("touchStart", 200); for (let y = 210; y <= 400; y += 15) await t("touchMove", y); await t("touchEnd", 400);
+    await page.waitForFunction(() => document.getElementById("toast").textContent.includes("Aktualisiert"));
+    ok(true, "Weit nach unten ziehen aktualisiert und zeigt „Aktualisiert“");
+    await page.waitForFunction(() => getComputedStyle(document.getElementById("ptr")).opacity === "0");
+    ok(true, "Anzeige verschwindet danach wieder");
+  }
+
   console.log("Aktion aus dem Pool starten");
   await page.click('nav [data-v="todo"]');
   const before = await page.locator("#p-todo .it").count();
