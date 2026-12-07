@@ -17,4 +17,4 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 ## Ideen
 
 - [ ] Push-Benachrichtigungen auch für die einzelnen Bedingungen (der Kalender zeigt sie schon, `partReminders` in `src/lib/parts.js`). Bisher erinnert `push_due_reminders` (Migration 0005) nur an die Frist der ganzen Aktion.
-- [ ] Werber-Prämie nachtragen, wo sie noch fehlt: ING, comdirect, Consorsbank (Bank-Seiten blocken oder widersprechen sich; comdirect laut Teilnahmebedingungen: Wunschprämie aus dem Prämienshop, Sonderaktion 75 € bis 15.12.2026, sonst 20 € Geldprämie, Stand 07.12.2026), Wann-Angaben für 1822direkt und BBVA. Die anderen Aktionen stehen in `supabase/daten/werber_praemien_2026-12.sql`.
+- [ ] Werber-Prämie: Wann-Angaben für 1822direkt und BBVA fehlen noch (Seiten nennen es nicht bzw. blocken). ING, comdirect und Consorsbank stehen in `supabase/daten/werber_praemien_2026-12b.sql`, die anderen in `werber_praemien_2026-12.sql`.
