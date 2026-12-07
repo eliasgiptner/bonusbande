@@ -118,11 +118,14 @@ try {
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
   ok(!st.users && !st.pool && !st.refs && !st.chats && st.items.length === 0, "Keine erfundenen Personen, Aktionen oder Chats im Speicher");
 
+  ok(await page.locator("#p-cal .cta.pri").count() === 1 && await page.locator("#p-cal .cta svg").count() === 0, "„Weitermachen“ ist hervorgehoben, ohne Pfeil");
   await page.click('#p-cal .cta');
   await page.waitForSelector('#sheet [data-a="offers"]');
   ok(true, "Ohne Aktionen führt „Weitermachen“ zu „Aktion hinzufügen“");
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Offenes Blatt hält die Seite dahinter fest");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "static", "Nach dem Schließen ist die Seite wieder frei");
 
   console.log("Aktion aus dem Pool starten");
   await page.click('nav [data-v="todo"]');
@@ -379,6 +382,18 @@ try {
     return l ? (await fetch(l.href)).json() : null;
   });
   ok(manifest && manifest.name === "Prämio" && manifest.icons.length >= 3, "Manifest zum Installieren vorhanden");
+
+  console.log("Zwei Aktionen derselben Bank");
+  await fake.sql(`insert into public.offers (bank, amount, cond, status, product) values
+    ('Doppelbank', 300, 'x', 'ok', 'Junges Konto (18 bis 29)'), ('Doppelbank', 200, 'y', 'ok', 'Girokonto (kein Basiskonto)')`);
+  await page.reload();
+  await page.click('nav [data-v="todo"]');
+  await page.click('#p-todo [data-a="menu"]');
+  await page.click('#sheet [data-a="offers"]');
+  await page.waitForSelector('#sheet [data-a="offer"]:has-text("Doppelbank")');
+  const prods = await page.locator('#sheet [data-a="offer"]:has-text("Doppelbank") .prod').allTextContents();
+  ok(prods.length === 2 && prods.includes("Junges Konto") && prods.includes("Girokonto"), "Liste nennt das Konto, wenn eine Bank zwei Aktionen hat");
+  ok(await page.locator('#sheet [data-a="offer"]:has-text("Kartenbank") .prod').count() === 0, "Bei nur einer Aktion kein Kontoname");
 
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
 } catch (e) {
