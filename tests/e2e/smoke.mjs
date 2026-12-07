@@ -89,6 +89,7 @@ try {
   await page.fill("#obbd", "2000-01-01");
   await page.click('[data-a="obnext"]');
   ok((await page.textContent(".obh")).includes("Deine Banken"), "Einrichtung fragt nach den Banken");
+  ok(await page.evaluate(() => { const b = document.querySelector('[data-a="obhadd"]'), i = b.querySelector("svg"); return Math.abs(i.getBoundingClientRect().top + 8 - (b.getBoundingClientRect().top + b.offsetHeight / 2)) < 6; }), "Plus steht im Knopf „Bank hinzufügen“ neben dem Text");
   await page.click('[data-a="obhadd"]');
   ok((await page.textContent("#obherr")).includes("Banknamen"), "Ohne Banknamen wird nichts hinzugefügt");
   await page.fill("#obhb", "ing diba");
@@ -110,9 +111,11 @@ try {
   ok((await page.textContent("#obhl")).includes("Gekündigt am 01.03.2026"), "Kündigungsdatum wird angezeigt");
   for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
   ok((await page.textContent("#ob")).includes("Ohne Konto geht das noch nicht"), "Freunde-Schritt erklärt, dass ein Konto nötig ist");
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Während der Einrichtung ist die Seite dahinter festgehalten");
   await page.click('[data-a="obdone"]');
   await page.waitForSelector("#ob", { state: "detached" });
   ok(true, "Einrichtung abgeschlossen");
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "static", "Nach der Einrichtung ist die Seite wieder frei");
 
   console.log("Keine Beispieldaten mehr");
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
