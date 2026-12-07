@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { sanitizeState } from "../../src/lib/sanitize.js";
-import { normPart, normParts, partLabel, partWhen, partDue, partsState, partReminders, MAX_PARTS } from "../../src/lib/parts.js";
+import { normPart, normParts, partLabel, partWhen, partDue, partsState, partReminders, pushReminders, MAX_PUSH_REM, MAX_PARTS } from "../../src/lib/parts.js";
 
 describe("Bedingungs-Bausteine", () => {
   it("säubert Bausteine und verwirft Unbekanntes", () => {
@@ -96,5 +96,27 @@ describe("Erinnerungen für Bedingungen", () => {
   it("verkraftet fehlende Angaben", () => {
     expect(partReminders(null, null, "2026-12-03", "2026-12-05")).toEqual([]);
     expect(partReminders([geld3], undefined, "", "2026-12-05")).toEqual([]);
+  });
+});
+
+describe("Push-Erinnerungen für Bedingungen", () => {
+  const geld3 = { t: "geld", n: 3, mon: true, min: 1500, bis_m: 4 };
+  const a = { id: "a1", bank: "DKB", stage: 1, parts: [geld3], pd: [1], opened: "2026-11-03", frist: "2027-03-03" };
+
+  it("nimmt nur Aktionen im Schritt Bedingungen und gibt Tag, Bank, Text und Schlüssel", () => {
+    const r = pushReminders([a, { ...a, id: "a2", stage: 2 }, { ...a, id: "a3", parts: [] }], "2026-12-05");
+    expect(r).toEqual([
+      { d: "2026-12-20", b: "DKB", t: "Geldeingang ab 1.500 € (2 von 3)", id: "a1:0:1" },
+      { d: "2027-01-20", b: "DKB", t: "Geldeingang ab 1.500 € (3 von 3)", id: "a1:0:2" },
+    ]);
+  });
+
+  it("sortiert nach Datum, begrenzt die Menge und verträgt Unsinn", () => {
+    const many = Array.from({ length: 60 }, (_, k) => ({ ...a, id: "x" + k }));
+    const r = pushReminders(many, "2026-12-05");
+    expect(r).toHaveLength(MAX_PUSH_REM);
+    expect(r.every((x, k) => !k || r[k - 1].d <= x.d)).toBe(true);
+    expect(pushReminders(null, "2026-12-05")).toEqual([]);
+    expect(pushReminders([null, { stage: 1 }], "2026-12-05")).toEqual([]);
   });
 });
