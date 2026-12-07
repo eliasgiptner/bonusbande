@@ -66,7 +66,7 @@ Vorlage: `supabase/daten/aktionen_2026-12.sql` und `aktionen_fristen.sql`.
 | `ref_bonus` | Werber-Prämie in € (was bekommt, wer jemanden wirbt). Leer = steht nicht da |
 | `ref_when` | Wann die Werber-Prämie fällig wird: `eroeffnung` (geworbene Person hat eröffnet), `bedingungen` (hat ihre Bedingungen erfüllt), `praemie` (hat ihre Prämie bekommen) |
 | `ref_parts` | Nur Bausteine, die die geworbene Person **zusätzlich** zu ihren eigenen erfüllen muss, damit der Werber seine Prämie bekommt. Decken ihre eigenen Bedingungen das schon ab: leer lassen |
-| `ref_days` | So viele Tage nach `ref_when` (und `ref_parts`) zahlt die Bank die Werber-Prämie. Die App erinnert den Werber einen Tag danach. Nur aus den Bedingungen, sonst leer |
+| `ref_days` | So viele Tage nach `ref_when` (und `ref_parts`) zahlt die Bank die Werber-Prämie. Die App fragt den Werber einen Tag danach, ob sie da ist (bis zu dreimal, alle drei Tage). Nur aus den Bedingungen, sonst leer |
 | `source`, `checked_at` | Quelle (https) und Prüfdatum der Aktion, wird in der App angezeigt |
 
 ## 2. Bedingungs-Bausteine (Spalte `offers.parts`)

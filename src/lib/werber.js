@@ -28,6 +28,21 @@ export function refDue(refOk, refDays) {
   return iso(d);
 }
 
+/* Ist die Werber-Prämie da? Prämio fragt am Tag refDue, und solange niemand „ist da“ sagt,
+   noch zweimal: jeweils drei Tage nach dem letzten „noch nicht“. ask = {n: so oft „noch nicht“, last: Datum}.
+   Gleiche Regel wie push_due_reminders (Migration 0016). */
+export const WP_ASKS = 3;
+export function wpAskDate(due, ask) {
+  if (!due) return "";
+  const n = Math.max(0, Number(ask && ask.n) || 0);
+  if (n >= WP_ASKS) return "";
+  if (!n || !ask.last) return due;
+  const d = new Date(ask.last + "T00:00:00");
+  d.setDate(d.getDate() + 3);
+  const nx = iso(d);
+  return nx > due ? nx : due;
+}
+
 export const REF_WHEN = { eroeffnung: "nach der Eröffnung", bedingungen: "wenn die Bedingungen erfüllt sind", praemie: "wenn die Prämie da ist" };
 
 /* ---------- Werben pausieren vor der Kündigung (Migration 0014) ----------

@@ -67,3 +67,28 @@ describe("Selbst eingetragene Prämien", () => {
     expect(d._sync).toBeUndefined();
   });
 });
+
+import { wpAskDate, WP_ASKS } from "../../src/lib/werber.js";
+describe("Nachfragen zur Werber-Prämie", () => {
+  const due = "2026-12-04";
+  it("fragt zuerst am erwarteten Tag", () => {
+    expect(wpAskDate(due, undefined)).toBe(due);
+    expect(wpAskDate(due, { n: 0, last: "" })).toBe(due);
+    expect(wpAskDate("", undefined)).toBe("");
+  });
+  it("nach „noch nicht“ drei Tage später, insgesamt höchstens dreimal", () => {
+    expect(wpAskDate(due, { n: 1, last: "2026-12-04" })).toBe("2026-12-07");
+    expect(wpAskDate(due, { n: 2, last: "2026-12-09" })).toBe("2026-12-12");
+    expect(wpAskDate(due, { n: WP_ASKS, last: "2026-12-12" })).toBe("");
+    expect(WP_ASKS).toBe(3);
+  });
+  it("fragt nie vor dem erwarteten Tag, auch wenn sich das Datum verschiebt", () => {
+    expect(wpAskDate("2026-12-20", { n: 1, last: "2026-12-04" })).toBe("2026-12-20");
+  });
+  it("Antworten gehen mit ins Konto und werden geprüft", () => {
+    expect(PRIVATE_KEYS).toContain("wpAsk");
+    const s = sanitizeState({ wpAsk: { "r-a-b": { n: "9", last: "2026-12-04", x: 1 }, "<b>": { n: 1 }, "r-c": null } });
+    expect(s.wpAsk).toEqual({ "r-a-b": { n: 3, last: "2026-12-04" } });
+    expect(sanitizeState({ wpAsk: [1] }).wpAsk).toBeUndefined();
+  });
+});
