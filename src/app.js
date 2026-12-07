@@ -11,7 +11,7 @@ import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
 import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
 import { spendeBetrag, paypalLink, SPENDE_IBAN, spendeFaellig } from "./lib/spende.js";
-import { withRefParts, refMet, refDue, REF_WHEN, pauseLead, pauseDate, openReferrals } from "./lib/werber.js";
+import { withRefParts, refMet, refDue, REF_WHEN, pauseLead, pauseDate, openReferrals, wpAskDate, WP_ASKS } from "./lib/werber.js";
 var C=CM.C;
 
 /* Spruch beim Start */
@@ -970,6 +970,21 @@ gotSheet(w,"Werber-Prämie erhalten");}
 function gotSheet(w,title){var b=C.admin?0:spendeBetrag(w.amount),h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">'+title+'</h1><p style="color:var(--mu);margin:0">'+eur(w.amount)+' von '+esc(w.bank)+'. Mit Prämio hast du schon '+eur(verdient().sum)+' verdient.</p></div>';
 if(b){w.sp="nein";save();h+=sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 1 % an den Entwickler weiter: <b>'+esc(eurC(b))+'</b>. Das ist freiwillig.</p>'+spendeWege(b,w.id);}
 h+='<div class="btns"><button class="btn" data-a="close">'+(b?'Diesmal nicht':'Fertig')+'</button></div>';sheet(h);}
+/* Ist die Werber-Prämie da? Beim Öffnen fragen (Regel: wpAskDate, gleich wie die Push-Nachricht aus Migration 0016).
+   Ja: eintragen (Betrag aus den Bedingungen, sonst kurz nachfragen). Nein: in drei Tagen wieder, höchstens dreimal. */
+var WPSEEN={};
+function wpErinnerung(){if(!S.profile.onboarded||!currentUser()||!document.getElementById("ov").classList.contains("hide"))return false;
+var x=(C.referrals||[]).filter(function(r){var k=wpKey(r),d=wpAskDate(refDue(r.refOk,r.refDays),(S.wpAsk||{})[k]);return !WPSEEN[k]&&!wpById(k)&&d&&d<=todayIso;})[0];if(!x)return false;
+var k=wpKey(x);WPSEEN[k]=1;
+var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Ist deine Werber-Prämie da?</h1><p style="color:var(--mu);margin:0">Du hast '+esc(x.name)+' für '+esc(x.bank)+' geworben. Deine Werber-Prämie'+(known(x.refBonus)&&Number(x.refBonus)>0?' von <b style="color:var(--ink)">'+eur(x.refBonus)+'</b>':'')+' sollte jetzt auf deinem Konto sein.</p></div>';
+h+='<div class="btns"><button class="btn" data-a="wpnein" data-v="'+esc(k)+'">Noch nicht</button><button class="btn pri" data-a="wpja" data-v="'+esc(k)+'">Ja, ist da</button></div>';sheet(h);return true;}
+function wpJa(k){var x=(C.referrals||[]).filter(function(r){return wpKey(r)===k;})[0];if(!x){closeSheet();return;}
+if(!(known(x.refBonus)&&Number(x.refBonus)>0)){openWp(k);return;}
+var w=wpById(k);if(w){closeSheet();return;}
+S.wp=S.wp||[];w={id:k,sp:"",bank:String(x.bank||"").slice(0,60),name:String(x.name||"").slice(0,60),amount:Number(x.refBonus),recv:todayIso};S.wp.push(w);
+if(S.wpAsk)delete S.wpAsk[k];save();render();confetti();gotSheet(w,"Werber-Prämie eingetragen");}
+function wpNein(k){S.wpAsk=S.wpAsk||{};var a=S.wpAsk[k]||{n:0,last:""};a={n:Math.min(WP_ASKS,(Number(a.n)||0)+1),last:todayIso};S.wpAsk[k]=a;save();closeSheet();render();
+toast(a.n<WP_ASKS?"Okay, ich frag in drei Tagen nochmal.":"Okay, ich frag nicht mehr. Kommt sie noch, trag sie im Konto unter „Werber-Prämien“ ein.");}
 /* Eigene Prämien von außerhalb der App liegen in S.pr: {id, bank, amount, recv, sp} */
 function openPr(id){var w=prById(id);
 var h=H(w?"Prämie ändern":"Prämie eintragen")+'<p class="note" style="margin-top:-8px">Zum Beispiel eine Prämie von einer Aktion, die du nicht über Prämio gemacht hast. Sie zählt zur Freigrenze und zu deinem Verdienst.</p>'+bankFld("Bank","pbank","z. B. DKB",w?w.bank:"");
@@ -1000,6 +1015,7 @@ function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function
 var h='';
 rs.forEach(function(x){var k=wpKey(x),w=wpById(k),d=refDue(x.refOk,x.refDays),st;
 if(w)st='<span class="okt">Werber-Prämie erhalten: '+eur(w.amount)+'</span>';
+else if(d&&d<=todayIso&&!wpAskDate(d,(S.wpAsk||{})[k]))st='Werber-Prämie noch nicht da. Frag am besten bei '+esc(x.bank)+' nach';
 else if(d)st='Werber-Prämie'+(known(x.refBonus)?' ('+eur(x.refBonus)+')':'')+' erwartet am <b>'+fmt(d)+'</b>';
 else if(x.refOk)st='Hat alles für deine Werber-Prämie erfüllt';
 else if(x.status==="done")st='Hat die eigene Prämie bekommen';
@@ -1007,7 +1023,7 @@ else if(x.opened)st='Konto eröffnet am '+fmt(x.opened);else st='Hat dich als We
 h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+' · '+esc(x.bank)+'</div><div class="s">'+st+'</div></div>'+(w?'<button class="pill" data-a="wpgot" data-v="'+esc(k)+'">Ändern</button>':(x.refOk||x.status==="done"||x.opened)?'<button class="pill ac" data-a="wpgot" data-v="'+esc(k)+'">Ist da</button>':'')+'</div>';});
 man.forEach(function(w){h+='<button class="it" data-a="wpgot" data-v="'+esc(w.id)+'"><span class="ico ac" style="width:36px;height:36px">'+ic("link",16)+'</span><div class="m"><div class="t">'+esc(w.bank)+(w.name?' · '+esc(w.name):'')+'</div><div class="s"><span class="okt">Werber-Prämie '+eur(w.amount)+'</span> am '+fmt(w.recv)+'</div></div></button>';});
 h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button>';
-return h+'<p class="note kno">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>';}
+return h+'<p class="note kno">Sobald die geworbene Person alles erfüllt hat, rechnet Prämio aus, wann deine Werber-Prämie kommen sollte. Am Tag danach fragt Prämio dich, ob sie da ist: per Benachrichtigung und beim Öffnen der App. Sagst du ja, trägt Prämio sie ein. Sonst fragt Prämio noch zweimal, jeweils drei Tage später.</p>';}
 /* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
 function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;
 if(CM.HAS_KINDS&&C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();
@@ -1079,7 +1095,7 @@ var p=normParts([{t:q("pt"),n:q("pn"),min:q("pmin"),sum:q("psum"),fremd:q("pfrem
 if(!p){er.textContent=q("pt")==="sonst"?"Bei „Sonstiges“ bitte die Bedingung als Hinweis eintragen.":"Bitte die Angaben prüfen.";return;}
 L.push(p);er.textContent="";["pn","pje","pmin","psum","pab","pbis","pdate","ptxt","pamt"].forEach(function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');if(e)e.value="";});["pmon","pfolge","popt","pfremd"].forEach(function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');if(e)e.checked=false;});renderSubParts();},
 pdel:function(v){SUBP.splice(Number(v),1);renderSubParts();},
-wpgot:function(v){openWp(v);},wpnew:function(){openWp("");},wpsave:function(v){saveWp(v);},
+wpgot:function(v){openWp(v);},wpja:function(v){wpJa(v);},wpnein:function(v){wpNein(v);},wpnew:function(){openWp("");},wpsave:function(v){saveWp(v);},
 prgot:function(v){openPr(v);},prnew:function(){openPr("");},prsave:function(v){savePr(v);},
 prdel:function(v){S.pr=(S.pr||[]).filter(function(w){return w.id!==v;});save();closeSheet();render();},
 wpdel:function(v){S.wp=(S.wp||[]).filter(function(w){return w.id!==v;});save();closeSheet();render();},
@@ -1322,7 +1338,7 @@ async function doDelete(){try{await pushSub().then(function(x){if(x)return x.uns
 /* Community-Daten (Pool, Zinsen, Freunde, Ranking) neu laden. Höchstens einmal pro halbe Minute. */
 var COMM_AT=0,COMM_BUSY=false;
 async function syncCommunity(force){if(COMM_BUSY||!navigator.onLine)return;if(!force&&Date.now()-COMM_AT<30000)return;COMM_BUSY=true;
-try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();if(QADM){QADM=false;if(C.admin)openAdmin();}}
+try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();setTimeout(wpErinnerung,1200);if(QADM){QADM=false;if(C.admin)openAdmin();}}
 catch(e){console.warn("Community",e);}finally{COMM_BUSY=false;}}
 function adminDo(fn,msg){fn().then(function(){toast(msg);return CM.loadPublic();}).then(openAdmin).catch(function(e){toast(niceError(e));});}
 /* Text teilen (Handy: Teilen-Menü), sonst in die Zwischenablage */

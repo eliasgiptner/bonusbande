@@ -131,6 +131,16 @@ export function sanitizeState(s) {
       return o;
     });
   if (pr.length) out.pr = pr;
+  /* Nachfragen zur Werber-Prämie: {id: {n: so oft „noch nicht da“, last: zuletzt am}} */
+  if (s.wpAsk && typeof s.wpAsk === "object" && !Array.isArray(s.wpAsk)) {
+    const wa = {};
+    Object.keys(s.wpAsk).slice(0, 500).forEach((k) => {
+      const a = s.wpAsk[k];
+      if (!WPID.test(k) || !a || typeof a !== "object") return;
+      wa[k] = { n: int(a.n, 0, 3), last: date(a.last) };
+    });
+    if (Object.keys(wa).length) out.wpAsk = wa;
+  }
   if (s.exportedAt) out.exportedAt = int(s.exportedAt, 0, 9e15);
   return out;
 }

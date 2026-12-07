@@ -396,6 +396,44 @@ try {
     await A.page.click('#sheet [data-a="close"]');
     await A.page.waitForSelector("#ov.hide", { state: "attached" });
     ok((await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").stage)) === 3, "„Noch warten“: Konto bleibt offen");
+    console.log("Nachfrage zur Werber-Prämie");
+    {
+      const LS = () => A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
+      const synced = () => A.page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("praemien-planer-v2")); return s._sync && !s._sync.dirty; });
+      await fake.sql("update public.ref_uses u set ref_ok_at = current_date - 11 from public.profiles p where p.id = u.user_id and p.first_name = 'Ben'");
+      await syncNow(A.page);
+      await A.page.waitForSelector('#sheet [data-a="wpnein"]', { timeout: 8000 });
+      let st = await sheetText(A.page);
+      ok(st.includes("Ist deine Werber-Prämie da?") && st.includes("Ben") && st.includes("Testbank") && st.includes("25 €"), "Beim Öffnen fragt Prämio, ob die Werber-Prämie da ist");
+      await A.page.click('#sheet [data-a="wpnein"]');
+      ok(await toastHas(A.page, "in drei Tagen"), "„Noch nicht“: Prämio fragt in drei Tagen nochmal");
+      const ask = Object.values((await LS()).wpAsk || {});
+      ok(ask.length === 1 && ask[0].n === 1 && ask[0].last === iso(new Date()), "Antwort „noch nicht“ ist gemerkt");
+      await synced();
+      ok((await fake.sql("select 1 from public.user_state where (data->'wpAsk') is not null")).rows.length === 1, "Antwort ist im Konto gespeichert (für die Benachrichtigungen)");
+      await syncNow(A.page); await A.page.waitForTimeout(2000);
+      ok(await A.page.locator("#ov.hide").count() === 1, "Am selben Tag fragt Prämio nicht nochmal");
+      /* Drei Tage später: wieder fragen. Ja trägt die Werber-Prämie mit dem Betrag aus den Bedingungen ein. */
+      await A.page.evaluate(() => { const s = JSON.parse(localStorage.getItem("praemien-planer-v2")); const k = Object.keys(s.wpAsk)[0]; const d = new Date(); d.setDate(d.getDate() - 3); s.wpAsk[k].last = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); localStorage.setItem("praemien-planer-v2", JSON.stringify(s)); });
+      await syncNow(A.page);
+      await A.page.waitForSelector('#sheet [data-a="wpja"]', { timeout: 8000 });
+      ok(true, "Drei Tage nach „noch nicht“ fragt Prämio wieder");
+      await A.page.click('#sheet [data-a="wpja"]');
+      await A.page.waitForSelector('#sheet [data-a="close"]');
+      ok((await sheetText(A.page)).includes("Werber-Prämie eingetragen"), "„Ja, ist da“: Prämio trägt die Werber-Prämie ein");
+      let s2 = await LS();
+      ok((s2.wp || []).length === 1 && s2.wp[0].amount === 25 && s2.wp[0].recv === iso(new Date()) && !Object.keys(s2.wpAsk || {}).length, "Betrag aus den Bedingungen und heutiges Datum gespeichert");
+      await A.page.click('#sheet [data-a="close"]');
+      await A.page.waitForSelector("#ov.hide", { state: "attached" });
+      /* Für den Ablauf unten wieder löschen */
+      await openTab(A.page, "acc");
+      await A.page.click('#p-acc [data-fold="wb"] summary');
+      await A.page.click('#p-acc [data-a="wpgot"]');
+      await A.page.click('#sheet [data-a="wpdel"]'); await A.page.click('#sheet [data-a="wpdel"]');
+      await A.page.waitForSelector("#ov.hide", { state: "attached" });
+      ok(!((await LS()).wp || []).length, "Werber-Prämie lässt sich wieder löschen");
+      await A.page.click('#p-acc [data-fold="wb"] summary');
+    }
     await openTab(A.page, "acc");
     const gotOf = async () => Number((await A.page.textContent("#p-acc .bw .bh b")).replace(/[^\d,]/g, "").replace(",", "."));
     const got0 = await gotOf();
