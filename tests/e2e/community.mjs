@@ -758,7 +758,7 @@ try {
   await B.page.waitForSelector("#ob:not(.hide) #aem", { timeout: 10000 });
   ok(true, "Ben ist gelöscht und abgemeldet");
   const left = await fake.sql("select (select count(*) from public.friendships) f, (select count(*) from public.messages m join public.profiles p on p.id = m.user_id where p.first_name = 'Ben') m, (select count(*) from public.offers where bank = 'Neue Bank' and created_by is null) o");
-  ok(left.rows[0].f === "0" && left.rows[0].m === "0" && left.rows[0].o === "1", "Freundschaft und Beiträge weg, gemeldete Aktion bleibt ohne Namen");
+  ok(left.rows[0].f === 0 && left.rows[0].m === 0 && left.rows[0].o === 1, "Freundschaft und Beiträge weg, gemeldete Aktion bleibt ohne Namen");
   await syncNow(A.page);
   await openTab(A.page, "com");
   ok(!(await A.page.textContent("#p-com")).includes("Ben"), "Ben ist aus Annas Ranking verschwunden");

@@ -1,4 +1,4 @@
-/* Rauchtest: gebaute App starten und die wichtigsten Wege ohne Konto durchklicken.
+/* Rauchtest: gebaute App starten, Konto anlegen und die wichtigsten Wege durchklicken.
    Läuft gegen den lokalen Supabase-Nachbau (tests/e2e/fake-supabase.mjs) mit einer
    echten Postgres-Datenbank. Aufruf: npm run test:e2e */
 import { createRequire } from "node:module";
@@ -25,6 +25,8 @@ await new Promise((res, rej) => {
 
 const errors = [];
 let failed = false;
+/* Warten, bis die App alles ins Konto hochgeladen hat, bevor der Test den Speicher von Hand ändert */
+async function idle(page) { await page.waitForFunction(() => { try { const s = JSON.parse(localStorage.getItem("praemien-planer-v2")); return !!(s._sync && !s._sync.dirty); } catch (e) { return false; } }); }
 function ok(cond, msg) { console.log((cond ? "  ✓ " : "  ✗ ") + msg); if (!cond) failed = true; }
 
 /* In der Aktionsliste wischen: dir 1 = nach rechts (weiter), -1 = nach links (zurück) */
@@ -55,10 +57,13 @@ try {
   ok((await page.getAttribute('#sheet a[href^="mailto:"]', "href")).includes("subject="), "Hilfe beim Anmelden: E-Mail ans Team ohne Konto");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
+  ok(!(await page.textContent("#ob")).includes("ohne Konto") && await page.locator('#ob [data-a="obnext"]').count() === 0, "Ohne Konto geht es nicht weiter");
   console.log("Einführung");
-  await page.click('[data-a="obnext"]');
+  await page.fill("#aem", "smoke@example.com");
+  await page.fill("#apw", "Test-Passwort-123");
+  await page.click("#abtn");
   await page.waitForSelector("#ob:not(.hide) .obh");
-  ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Ohne Konto weiter: Einführung beginnt mit Willkommen");
+  ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Nach dem Registrieren: Einführung beginnt mit Willkommen");
   ok((await page.textContent(".innote")).includes("Bitte lies jede Seite"), "Erste Seite: Hinweis, alles zu lesen");
   await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 3, "Zweite Seite erklärt die drei Schritte");
@@ -88,7 +93,8 @@ try {
   ok((await page.textContent("#oberr")).includes("ab 18"), "Unter 18 geht es nicht weiter");
   await page.fill("#obbd", "2000-01-01");
   await page.click('[data-a="obnext"]');
-  ok((await page.textContent(".obh")).includes("Deine Banken"), "Einrichtung fragt nach den Banken");
+  await page.waitForFunction(() => /Deine Banken/.test(document.querySelector(".obh").textContent));
+  ok(true, "Einrichtung fragt nach den Banken");
   ok(await page.evaluate(() => { const b = document.querySelector('[data-a="obhadd"]'), i = b.querySelector("svg"); return Math.abs(i.getBoundingClientRect().top + 8 - (b.getBoundingClientRect().top + b.offsetHeight / 2)) < 6; }), "Plus steht im Knopf „Bank hinzufügen“ neben dem Text");
   await page.click('[data-a="obhadd"]');
   ok((await page.textContent("#obherr")).includes("Banknamen"), "Ohne Banknamen wird nichts hinzugefügt");
@@ -110,7 +116,7 @@ try {
   ok(await page.locator("#obhl .it").count() === 2, "Zwei Banken eingetragen");
   ok((await page.textContent("#obhl")).includes("Gekündigt am 01.03.2026"), "Kündigungsdatum wird angezeigt");
   for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
-  ok((await page.textContent("#ob")).includes("Ohne Konto geht das noch nicht"), "Freunde-Schritt erklärt, dass ein Konto nötig ist");
+  ok(await page.locator("#ob #obq").count() === 1, "Freunde-Schritt: Suche nach Namen");
   ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Während der Einrichtung ist die Seite dahinter festgehalten");
   await page.click('[data-a="obdone"]');
   await page.waitForSelector("#ob", { state: "detached" });
@@ -169,6 +175,7 @@ try {
   ok(tb.open === expIso, `Frist zum Eröffnen: 2 Tage vor Ende der Aktion (${tb.open})`);
   ok((await page.textContent("#p-todo")).includes("Antrag abschließen bis"), "Frist steht in der Liste (und damit im Kalender)");
   /* Vorher gestartete Aktionen ohne Frist bekommen sie nachträglich */
+  await idle(page);
   await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items.find((a) => a.bank === "Testbank").open = ""; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
   await page.reload(); await page.click('nav [data-v="todo"]');
   ok(await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").open) === expIso, "Schon gestartete Aktion ohne Frist bekommt sie nachträglich");
@@ -178,6 +185,7 @@ try {
     const t = new Date(), p2 = (n) => String(n).padStart(2, "0"), di = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
     const today = di(t), d20 = di(new Date(t.getFullYear(), t.getMonth(), 20)), rem = d20 > today ? d20 : today;
     const fr = new Date(t); fr.setMonth(fr.getMonth() + 4);
+    await idle(page);
     await page.evaluate(([today, frist]) => {
       const st = JSON.parse(localStorage.getItem("praemien-planer-v2"));
       const a = JSON.parse(JSON.stringify(st.items.find((x) => x.bank === "Testbank")));
@@ -190,12 +198,14 @@ try {
     const cal = await page.textContent("#p-cal");
     ok(cal.includes("Geldeingang ab 1.500 € (1 von 3)"), `Erinnerung für die Bedingung steht im Kalender (${rem})`);
     if (rem === today) ok(!cal.includes("Eröffnung abschließen"), "Eröffnungs-Termin verschwindet nach der Eröffnung");
+    await idle(page);
     await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((x) => x.id !== "e2e-bed"); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
     await page.reload(); await page.click('nav [data-v="todo"]');
   }
 
   console.log("Prämio unterstützen: nach der Prämie");
   {
+    await idle(page);
     await page.evaluate(() => {
       const st = JSON.parse(localStorage.getItem("praemien-planer-v2"));
       st.items.push({ id: "sp0", bank: "Spendbank C", amount: 150, stage: 2, opened: "2026-01-01" });
@@ -210,6 +220,7 @@ try {
     await page.click('#sheet [data-a="close"]');
     const sp0 = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.id === "sp0"));
     ok(sp0.sp === "nein", "Nicht gespendet wird gemerkt");
+    await idle(page);
     await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((a) => a.id !== "sp0"); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
   }
 
@@ -217,6 +228,7 @@ try {
   {
     const old = new Date(); old.setMonth(old.getMonth() - 7);
     const recv = old.getFullYear() + "-" + String(old.getMonth() + 1).padStart(2, "0") + "-" + String(old.getDate()).padStart(2, "0");
+    await idle(page);
     await page.evaluate((recv) => {
       const st = JSON.parse(localStorage.getItem("praemien-planer-v2"));
       st.items.push({ id: "sp1", bank: "Spendbank A", amount: 300, stage: 3, recv, sp: "nein" }, { id: "sp2", bank: "Spendbank B", amount: 150, stage: 4, recv, sp: "nein" });
@@ -232,12 +244,14 @@ try {
     ok(st.spAsk && st.items.filter((a) => a.sp === "nein").length === 2, "Wieder nicht gespendet: bleibt gemerkt, nächste Erinnerung in 6 Monaten");
     await page.reload(); await page.waitForTimeout(3000);
     ok(await page.locator("#ov.hide").count() === 1, "Kein zweites Mal direkt danach");
+    await idle(page);
     await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); delete st.spAsk; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
     await page.reload();
     await page.waitForSelector('#sheet [data-a="spja"][data-close]', { timeout: 8000 });
     await page.click('#sheet [data-a="spja"][data-close]');
     st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
     ok(st.items.filter((a) => a.sp === "ja").length === 2, "„Hab ich überwiesen“ zählt für alle diese Aktionen");
+    await idle(page);
     await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((a) => !/^sp\d/.test(a.id)); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
     await page.reload(); await page.click('nav [data-v="todo"]');
   }
@@ -335,7 +349,7 @@ try {
     ok(await page.locator(`#p-${t}:not(.hide)`).count() === 1, `Tab ${t} öffnet`);
   }
   await page.click('nav [data-v="com"]');
-  ok(await page.locator('#p-com [data-a="login"]').count() === 1, "Community ohne Konto bittet ums Anmelden");
+  ok(await page.locator('#p-com [data-a="login"]').count() === 0, "Community mit Konto: kein Anmelde-Hinweis");
   await page.click('nav [data-v="acc"]');
   ok(await page.locator('#p-acc [data-a="admin"]').count() === 0, "Kein Admin-Bereich für normale Nutzer");
   await page.click('#p-acc [data-a="legal"][data-v="datenschutz"]');
@@ -345,8 +359,8 @@ try {
   await page.click('#p-acc [data-a="settings"]');
   await page.waitForSelector('#sheet [data-a="zinstoggle"]');
   ok(await page.locator('#sheet [data-a="profedit"]').count() === 1 && await page.locator('#sheet [data-a="export"]').count() === 0, "Profil und Einstellungen: Angaben und Einstellungen, kein Backup mehr");
-  await page.waitForFunction(() => /Konto/.test(document.getElementById("pushs").textContent));
-  ok(true, "Benachrichtigungen ohne Konto: Hinweis aufs Konto");
+  await page.waitForFunction(() => !/Fristen, Antworten/.test(document.getElementById("pushs").textContent));
+  ok(!/brauchst du ein Konto/.test(await page.textContent("#pushs")), "Benachrichtigungen: Stand wird angezeigt, kein Hinweis aufs Konto");
   await page.click('#sheet [data-a="zinstoggle"]');
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
@@ -358,10 +372,13 @@ try {
   await page.reload();
   const keys = await page.evaluate(() => Object.keys(localStorage));
   ok(keys.some((k) => k.startsWith("praemien-planer-v2-kaputt-")), "Beschädigte Daten werden beiseitegelegt statt überschrieben");
+  await page.waitForSelector("#ob", { state: "detached" });
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.length > 0), "Mit Konto: Daten kommen danach aus der Cloud zurück");
 
   console.log("Alter Prototyp-Stand wird aufgeräumt");
+  await idle(page);
   await page.evaluate(() => localStorage.setItem("praemien-planer-v2", JSON.stringify({
-    v: 2, seedV: 8, profile: { onboarded: true, first: "Alt", last: "Stand", name: "Alt Stand", history: [], helped: {} },
+    _sync: JSON.parse(localStorage.getItem("praemien-planer-v2"))._sync, v: 2, seedV: 8, profile: { onboarded: true, first: "Alt", last: "Stand", name: "Alt Stand", history: [], helped: {} },
     items: [{ id: "x1", poolId: "p1", ref: "r1", bank: "1822direkt", amount: 200, stage: 1, cond: "x" }],
     pool: [{ id: "p1" }], users: [{ id: "u1", name: "Lena K." }], refs: [{ id: "r1" }], chats: { p1: [] }, pub: {}, tg: [], adminMsgs: [], motm: {},
   })));
@@ -370,6 +387,7 @@ try {
   ok(!up.users && !up.pool && !up.refs && up.items.length === 1 && up.items[0].poolId === "" && up.items[0].ref === "", "Beispieldaten entfernt, eigene Aktion behalten");
 
   console.log("Deine Banken zeigt nur offene oder gesperrte Banken");
+  await idle(page);
   await page.evaluate(() => {
     const d = JSON.parse(localStorage.getItem("praemien-planer-v2")), m = new Date(); m.setMonth(m.getMonth() - 1);
     d.profile.history = [{ bank: "Altbank", closed: "2015-01-01" }, { bank: "Offenbank", closed: "" }, { bank: "Sperrbank", closed: m.toISOString().slice(0, 10) }];
@@ -407,6 +425,7 @@ try {
   await fake.sql(`insert into public.offers (bank, amount, cond, status, product, max_age) values
     ('Doppelbank', 300, 'x', 'ok', 'Junges Konto (18 bis 29)', 29), ('Doppelbank', 200, 'y', 'ok', 'Girokonto (kein Basiskonto)', 0),
     ('Altbank', 300, 'x', 'ok', 'Junges Konto (18 bis 20)', 20), ('Altbank', 200, 'y', 'ok', 'Girokonto', 0)`);
+  await idle(page);
   await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.profile.birth = "2000-01-01"; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
   await page.reload();
   await page.click('nav [data-v="todo"]');
@@ -419,6 +438,30 @@ try {
   const alt = page.locator('#sheet [data-a="offer"]:has-text("Altbank")');
   ok(await alt.count() === 1 && /200/.test(await alt.locator(".amt").textContent()), "Zu alt für die höhere: die passende Aktion der Bank erscheint");
   ok(await page.locator('#sheet [data-a="offer"]:has-text("Kartenbank") .prod').count() === 0, "Bei nur einer Aktion kein Kontoname");
+
+  console.log("Bisher ohne Konto genutzt");
+  {
+    const c2 = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const p2 = await c2.newPage();
+    p2.on("pageerror", (e) => errors.push("ohne Konto: " + String(e)));
+    await p2.goto(URL0);
+    await p2.evaluate(() => localStorage.setItem("praemien-planer-v2", JSON.stringify({ v: 2, seedV: 9,
+      profile: { onboarded: true, first: "Lokal", last: "Nutzer", name: "Lokal Nutzer", birth: "1990-01-01", history: [] },
+      items: [{ id: "lok1", poolId: "", bank: "Lokalbank", amount: 50, stage: 1, cond: "x" }] })));
+    await p2.reload();
+    await p2.waitForSelector("#ob:not(.hide) #aem");
+    ok((await p2.textContent("#ob")).includes("nur noch mit Konto"), "Wer bisher ohne Konto war, muss sich anmelden");
+    await p2.fill("#aem", "lokal@example.com");
+    await p2.fill("#apw", "Test-Passwort-123");
+    await p2.click("#abtn");
+    await p2.waitForSelector("#ob", { state: "detached" });
+    ok(await p2.locator("#intro:not(.hide)").count() === 0, "Keine neue Einführung für bisherige Nutzer");
+    await p2.click('nav [data-v="todo"]');
+    ok((await p2.textContent("#p-todo")).includes("Lokalbank"), "Daten vom Gerät sind nach dem Anmelden noch da");
+    await idle(p2);
+    ok(true, "Daten vom Gerät sind ins Konto hochgeladen");
+    await c2.close();
+  }
 
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));
 } catch (e) {

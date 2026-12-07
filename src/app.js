@@ -1165,7 +1165,7 @@ decline:function(v){friendAct(function(){return CM.respondFriend(v,false);},"");
 invite:function(){shareText("Ich sammle Bankprämien mit Prämio und behalte damit alle Fristen im Blick. Komm dazu, dann sehen wir uns im Ranking und helfen uns mit Werbelinks: "+location.origin+"/","Einladung kopiert. Schick sie deinen Freunden.");},
 legal:function(v){openLegal(v);},
 obnext:function(){var P=S.profile;
-if(OB===0){startIntro("first");return;}
+if(OB===0){if(currentUser())startIntro("first");return;}
 if(OB===1){var f=document.getElementById("obf").value.trim().slice(0,50),l=document.getElementById("obl").value.trim().slice(0,50),bd=document.getElementById("obbd").value,er=document.getElementById("oberr"),e0=profErr(f,l,bd);if(e0){er.innerHTML=e0;return;}
 var bt=document.querySelector('#ob [data-a="obnext"]');bt.disabled=true;nameFree(f,l).then(function(ok){bt.disabled=false;if(!ok){er.innerHTML=nameTakenMsg(f,l);return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=bd;save();OB++;renderOb();});return;}
 if(OB===3)P.tax=OBD.tax||"";
@@ -1230,12 +1230,11 @@ var AUTHM="up",AUTHE="";
 function authHtml(ctx){var u=currentUser(),up=AUTHM==="up",ob=ctx==="ob";
 var top=ob?'<div class="obh">Willkommen bei Prämio</div>':H(u?"Konto":(up?"Konto erstellen":"Anmelden"));
 if(u)return top+'<p class="'+(ob?'obp':'note')+'">Angemeldet als <b style="color:var(--ink)">'+esc(u.email)+'</b>.</p>'+(ob?'<div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>':'');
-var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Später finden dich darüber auch deine Freunde.</p>';
+var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>'+(ob&&S.profile.onboarded?'Prämio gibt es jetzt nur noch mit Konto. Melde dich an oder erstell ein Konto, deine Daten auf diesem Gerät werden übernommen.':'Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Darüber finden dich auch deine Freunde.')+'</p>';
 h+='<div class="seg"><button data-a="authm" data-v="up" class="'+(up?'on':'')+'">Neu hier</button><button data-a="authm" data-v="in" class="'+(up?'':'on')+'">Ich habe ein Konto</button></div>';
 h+='<label for="aem">E-Mail</label><input id="aem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(AUTHE)+'"><label for="apw">Passwort</label><input id="apw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"'+(up?' placeholder="mindestens 8 Zeichen"':'')+'>';
 h+='<div style="text-align:right;margin-top:8px"><button class="inl" style="font-weight:500;font-size:14px" data-a="forgot">Passwort vergessen?</button></div>';
 h+='<p class="note" id="aerr" style="color:var(--no)" role="alert"></p>'+(ob?'<div class="obsp"></div>':'')+'<div class="btns"><button class="btn pri" id="abtn" data-a="auth" data-v="'+ctx+'">'+(up?'Konto erstellen':'Anmelden')+'</button></div>';
-if(ob)h+='<div style="text-align:center;margin-top:14px"><button class="inl" style="color:var(--mu);font-weight:500" data-a="obnext">Erst mal ohne Konto ausprobieren</button></div>';
 h+='<div style="text-align:center;margin-top:'+(ob?'10':'18')+'px"><button class="inl" style="color:var(--mu);font-weight:500;font-size:14px" data-a="authhelp">'+ic("help",15).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:5px"')+'Probleme beim Anmelden? Schreib uns</button></div>';
 return h;}
 /* Hilfe vor dem Anmelden: ohne Konto geht der Chat mit dem Team nicht, deshalb per E-Mail */
@@ -1255,7 +1254,7 @@ if(AUTHM==="up"&&pw.length<8){err.textContent="Das Passwort braucht mindestens 8
 b.disabled=true;b.textContent="Einen Moment …";err.textContent="";
 try{if(AUTHM==="up")await signUp(em,pw);else await signIn(em,pw);
 var r=await syncAfterLogin();CM.initCache();syncCommunity();
-if(ctx==="ob"){if(r==="remote"&&S.profile.onboarded){finishOb();toast("Willkommen zurück! Deine Daten sind da.");}else startIntro("first");}
+if(ctx==="ob"){if(S.profile.onboarded){finishOb();toast(r==="remote"?"Willkommen zurück! Deine Daten sind da.":"Angemeldet. Deine Daten sind jetzt in deinem Konto gesichert.");}else startIntro("first");}
 else{closeSheet();toast(r==="remote"?"Angemeldet. Deine Daten aus dem Konto sind jetzt da.":"Angemeldet. Deine Daten sind jetzt in deinem Konto gesichert.");pushProfile();}
 }catch(e){err.textContent=niceError(e);b.disabled=false;b.textContent=AUTHM==="up"?"Konto erstellen":"Anmelden";}}
 function finishOb(){var first=!S.profile.onboarded;S.profile.onboarded=true;save();if(first)confetti();var el=document.getElementById("ob");if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}buildNav();render();pushProfile();}
@@ -1346,6 +1345,8 @@ CM.initCache();
 initAuth(function(ev){if(ev==="SIGNED_OUT"&&S._sync&&S._sync.uid){CM.clearCache();wipeLocal();location.reload();}}).then(function(u){CM.initCache();if(document.getElementById("ov").classList.contains("hide"))render();syncCommunity(true);
 if(LINK_ERROR)setTimeout(function(){toast(niceError(LINK_ERROR));},800);
 if(RECOVERY||LINK_ERROR)try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+/* Ohne Konto geht es nicht mehr: Wer die App bisher ohne Konto genutzt hat, meldet sich an, die Daten werden übernommen */
+if(!u&&S.profile.onboarded&&!RECOVERY){var obE=document.getElementById("ob");if(obE&&obE.classList.contains("hide")){OB=0;OBD={};obE.classList.remove("hide");bindSwipe(obE);renderOb();}}
 if(u)return syncAfterLogin().then(function(r){
 /* Neues Gerät über den Mail-Link: Einrichtung überspringen, wenn das Konto schon ein Profil hat */
 if(S.profile.onboarded&&document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide"))finishOb();
