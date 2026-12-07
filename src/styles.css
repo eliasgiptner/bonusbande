@@ -405,6 +405,24 @@ input,select,textarea{background:var(--btn);border-color:var(--btnb);box-shadow:
 input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 4px var(--ring)}
 #toast{width:max-content;max-width:calc(100% - 40px);border-radius:20px;line-height:1.35;padding:12px 18px}
 .grp,.box,.cal,.pod{box-shadow:inset 0 1px 0 var(--hi),var(--sh)}
+/* Interaktive Knöpfe: federndes Drücken, Welle beim Tippen, „Weitermachen“ lädt zum Tippen ein */
+.btn,.cta,.pill,.add,.ch,.seg button,nav button{position:relative;overflow:hidden;-webkit-tap-highlight-color:transparent;transition:transform .35s cubic-bezier(.3,1.7,.5,1),box-shadow .25s,filter .2s,background .25s,color .25s}
+.add{overflow:visible}
+.btn:active,.cta:active,.pill:active,.ch:active,.seg button:active,nav button:active{transform:scale(.95);transition-duration:.08s}
+.add:active{transform:scale(.9);transition-duration:.08s}
+@media (hover:hover){.btn:not(:disabled):hover,.cta:not(:disabled):hover,.pill:hover{transform:translateY(-1px)}}
+.rip{position:absolute;border-radius:50%;background:currentColor;opacity:.16;transform:scale(0);animation:rip .6s cubic-bezier(.2,.7,.3,1) forwards;pointer-events:none}
+.btn.pri .rip,.pill.ac .rip{background:#fff;opacity:.3}
+@keyframes rip{to{transform:scale(1);opacity:0}}
+.cta.go{background:linear-gradient(var(--btn),var(--btn)) padding-box,linear-gradient(120deg,var(--ac2),var(--apr),var(--ok),var(--ac2)) border-box;border:1.5px solid transparent;background-size:100% 100%,300% 100%;animation:gob 6s linear infinite;justify-content:flex-start;padding:10px 12px 10px 10px;font-size:16px}
+@keyframes gob{to{background-position:0 0,300% 0}}
+.cta .gi{display:inline-flex}
+.cta.go .gi{width:38px;height:38px;border-radius:50%;align-items:center;justify-content:center;background:linear-gradient(180deg,var(--ac2),var(--ac));color:var(--acx);box-shadow:0 6px 14px -4px var(--acg);margin-right:4px}
+.cta.go .gi .i{animation:nudge 2.2s cubic-bezier(.4,0,.2,1) infinite}
+@keyframes nudge{0%,55%,100%{transform:none}70%{transform:translateX(4px)}85%{transform:translateX(-1px)}}
+.cta.go .gn{margin-left:auto!important;min-width:26px;height:26px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;background:linear-gradient(180deg,var(--ac2),var(--ac));color:var(--acx);font-size:13px;font-weight:700;animation:gpulse 2.2s ease-out infinite}
+@keyframes gpulse{0%{box-shadow:0 0 0 0 var(--ring)}70%,100%{box-shadow:0 0 0 9px transparent}}
+.cta.go:active .gi{transform:scale(.88)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* Farbideen: Apricot für „Bestes Gesamtangebot“, Treppchen im Ranking */

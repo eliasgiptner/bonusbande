@@ -195,7 +195,7 @@ h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.d
 h+='<div class="grp" style="margin-top:14px">';if(!list.length)h+='<div class="muted">An diesem Tag ist nichts zu tun</div>';
 list.forEach(function(e){h+='<button class="it" data-a="'+(e.act||'edit')+'" data-v="'+esc(e.a.id)+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+esc(e.label)+'</div></div>'+remLink(e.a,e.k,e)+'</button>';});
 h+='</div>';var td=todos();
-h+='<button class="cta" data-a="'+(td.length?'deck':'menu')+'">'+ic("arrow",19)+'Weitermachen'+(td.length?' <span class="tg ac" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
+h+='<button class="cta'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'menu')+'"><span class="gi">'+ic("arrow",19)+'</span>Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
 
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
@@ -1336,3 +1336,7 @@ setTimeout(function(){dst.classList.remove("wait");src.style.transition="opacity
 setTimeout(function(){sp.remove();},1050);}
 function ready(){var wait=Math.max(0,1300-(Date.now()-T0));setTimeout(dock,wait);}
 if(document.fonts&&document.fonts.ready)Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,2500);})]).then(ready);else ready();
+/* Knöpfe reagieren auf Berührung: Welle ab der Fingerstelle (bei „Bewegung reduzieren“ aus) */
+document.addEventListener("pointerdown",function(e){var b=e.target.closest&&e.target.closest(".btn,.cta,.pill,.ch,.seg button,nav button");if(!b||b.disabled||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+var r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2.2,w=document.createElement("span");w.className="rip";w.setAttribute("aria-hidden","true");w.style.width=w.style.height=d+"px";w.style.left=(e.clientX-r.left-d/2)+"px";w.style.top=(e.clientY-r.top-d/2)+"px";
+b.appendChild(w);setTimeout(function(){w.remove();},650);},{passive:true});
