@@ -95,6 +95,7 @@ try {
   await page.click('[data-a="obnext"]');
   await page.waitForFunction(() => /Deine Banken/.test(document.querySelector(".obh").textContent));
   ok(true, "Einrichtung fragt nach den Banken");
+  ok(await page.evaluate(() => { const b = document.querySelector('[data-a="obhadd"]'), i = b.querySelector("svg"); return Math.abs(i.getBoundingClientRect().top + 8 - (b.getBoundingClientRect().top + b.offsetHeight / 2)) < 6; }), "Plus steht im Knopf „Bank hinzufügen“ neben dem Text");
   await page.click('[data-a="obhadd"]');
   ok((await page.textContent("#obherr")).includes("Banknamen"), "Ohne Banknamen wird nichts hinzugefügt");
   await page.fill("#obhb", "ing diba");
@@ -116,19 +117,24 @@ try {
   ok((await page.textContent("#obhl")).includes("Gekündigt am 01.03.2026"), "Kündigungsdatum wird angezeigt");
   for (let i = 0; i < 4; i++) await page.click('[data-a="obnext"]');
   ok(await page.locator("#ob #obq").count() === 1, "Freunde-Schritt: Suche nach Namen");
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Während der Einrichtung ist die Seite dahinter festgehalten");
   await page.click('[data-a="obdone"]');
   await page.waitForSelector("#ob", { state: "detached" });
   ok(true, "Einrichtung abgeschlossen");
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "static", "Nach der Einrichtung ist die Seite wieder frei");
 
   console.log("Keine Beispieldaten mehr");
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
   ok(!st.users && !st.pool && !st.refs && !st.chats && st.items.length === 0, "Keine erfundenen Personen, Aktionen oder Chats im Speicher");
 
+  ok(await page.locator("#p-cal .cta.pri").count() === 1 && await page.locator("#p-cal .cta svg").count() === 0, "„Weitermachen“ ist hervorgehoben, ohne Pfeil");
   await page.click('#p-cal .cta');
   await page.waitForSelector('#sheet [data-a="offers"]');
   ok(true, "Ohne Aktionen führt „Weitermachen“ zu „Aktion hinzufügen“");
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Offenes Blatt hält die Seite dahinter fest");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
+  ok(await page.evaluate(() => getComputedStyle(document.body).position) === "static", "Nach dem Schließen ist die Seite wieder frei");
 
   console.log("Aktion aus dem Pool starten");
   await page.click('nav [data-v="todo"]');
@@ -397,6 +403,24 @@ try {
     return l ? (await fetch(l.href)).json() : null;
   });
   ok(manifest && manifest.name === "Prämio" && manifest.icons.length >= 3, "Manifest zum Installieren vorhanden");
+
+  console.log("Zwei Aktionen derselben Bank");
+  await fake.sql(`insert into public.offers (bank, amount, cond, status, product, max_age) values
+    ('Doppelbank', 300, 'x', 'ok', 'Junges Konto (18 bis 29)', 29), ('Doppelbank', 200, 'y', 'ok', 'Girokonto (kein Basiskonto)', 0),
+    ('Altbank', 300, 'x', 'ok', 'Junges Konto (18 bis 20)', 20), ('Altbank', 200, 'y', 'ok', 'Girokonto', 0)`);
+  await idle(page);
+  await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.profile.birth = "2000-01-01"; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
+  await page.reload();
+  await page.click('nav [data-v="todo"]');
+  await page.click('#p-todo [data-a="menu"]');
+  await page.click('#sheet [data-a="offers"]');
+  await page.waitForSelector('#sheet [data-a="offer"]:has-text("Doppelbank")');
+  const dop = page.locator('#sheet [data-a="offer"]:has-text("Doppelbank")');
+  ok(await dop.count() === 1 && /300/.test(await dop.locator(".amt").textContent()), "Pro Bank nur die höhere Aktion, wenn man für beide berechtigt ist");
+  ok((await dop.locator(".prod").textContent()) === "Junges Konto", "Liste nennt das Konto, wenn eine Bank mehrere Aktionen hat");
+  const alt = page.locator('#sheet [data-a="offer"]:has-text("Altbank")');
+  ok(await alt.count() === 1 && /200/.test(await alt.locator(".amt").textContent()), "Zu alt für die höhere: die passende Aktion der Bank erscheint");
+  ok(await page.locator('#sheet [data-a="offer"]:has-text("Kartenbank") .prod').count() === 0, "Bei nur einer Aktion kein Kontoname");
 
   console.log("Bisher ohne Konto genutzt");
   {
