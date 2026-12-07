@@ -23,6 +23,17 @@ describe("Wer darf mitmachen", () => {
     /* ohne Produktangabe zählt es ebenfalls */
     expect(checkEligibility({ ...base, lockScope: "konto" }, ctx([{ bank: "Postbank", closed: "" }])).ok).toBe(false);
   });
+  it("nur eine frühere Kreditkarte zählt: Girokonto allein schadet nicht", () => {
+    const o = { ...base, bank: "DKB", lockScope: "karte" };
+    const giro = checkEligibility(o, ctx([{ bank: "DKB", closed: "", prod: ["giro"] }]));
+    expect(giro.ok).toBe(true);
+    expect(giro.r.join(" ")).toContain("nur eine frühere Kreditkarte");
+    expect(checkEligibility(o, ctx([{ bank: "DKB", closed: "", prod: ["giro", "karte"] }])).ok).toBe(false);
+    expect(checkEligibility(o, ctx([{ bank: "DKB", closed: "2026-06-01", prod: ["karte"] }])).ok).toBe(false);
+    expect(checkEligibility(o, ctx([{ bank: "DKB", closed: "2025-06-01", prod: ["karte"] }])).ok).toBe(true);
+    /* ohne Produktangabe lieber vorsichtig: zählt */
+    expect(checkEligibility(o, ctx([{ bank: "DKB", closed: "" }])).ok).toBe(false);
+  });
   it("ausgeschlossene Schwesterbanken", () => {
     const o = { ...base, bank: "comdirect", lockBanks: "Commerzbank, Onvista" };
     expect(checkEligibility(o, ctx([{ bank: "Commerzbank", closed: "" }])).ok).toBe(false);
