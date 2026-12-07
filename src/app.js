@@ -345,16 +345,18 @@ if(x.stage>=3){if((x.recv||todayIso).slice(0,4)===Y)got+=v;}else{var py=(x.payou
 var taxT={yes:"Einkommen über Grundfreibetrag",no:"Einkommen unter Grundfreibetrag","":"Einkommen nicht angegeben"}[P.tax||""];
 var h='<div class="prof"><button class="pw pwb" data-a="photomenu" aria-label="Profilbild ändern">'+av(me(),96)+'<span class="camb">'+ic("cam",16,2)+'</span></button><div class="pn">'+esc(P.name||"Dein Profil")+'</div>';
 h+='<div class="pbtns"><button class="pill" data-a="settings">'+ic("acc",16)+'Profil und Einstellungen</button></div></div>';
-if(P.tax==="no"){h+=sec("Prämien "+Y)+'<div class="box"><div class="bh"><span>Erhalten in '+Y+'</span><b>'+eur(got)+'</b></div><div class="bc" style="margin-top:6px">Erwartet in '+Y+': '+eur(open)+'</div><div class="bc" style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">Die 256-€-Grenze ist ausgeblendet, weil dein Einkommen unter dem Grundfreibetrag liegt. Dann fällt keine Einkommensteuer an, auch nicht auf Prämien. Zähl die Prämien aber mit: Bringen sie dich über 12.348 €, wird es wieder relevant ;)</div></div>';}
-else{var G=256,tot=got+open,mx=Math.max(G,tot,1),pc=function(v){return(v/mx*100).toFixed(2)+'%';};
+/* Reihenfolge: Summe deiner Prämien, Freunde, dann die Freigrenze. Ohne Steuern (Einkommen unter dem Grundfreibetrag) fällt die Freigrenze ganz weg. */
+var top=h;h='';if(P.tax!=="no"){
+var G=256,tot=got+open,mx=Math.max(G,tot,1),pc=function(v){return(v/mx*100).toFixed(2)+'%';};
 h+=sec("Freigrenze "+Y)+'<div class="box">';
 h+='<div class="bw"><div class="bh"><span>Erhalten in '+Y+'</span><b>'+eur(got)+'</b></div><div class="bt"><div class="bs"><i style="width:'+pc(Math.min(got,G))+';background:var(--ac)"></i><i style="width:'+pc(Math.max(got-G,0))+';background:var(--wa)"></i></div><i class="bm" style="left:'+pc(G)+'"></i></div><div class="bc">'+(got<=G?'Noch '+eur(G-got)+' Luft bis zur Freigrenze.':'Freigrenze um '+eur(got-G)+' überschritten.')+'</div></div>';
 h+='<div class="bw"><div class="bh"><span>Erhalten + erwartet in '+Y+'</span><b>'+eur(tot)+'</b></div><div class="bt"><div class="bs"><i style="width:'+pc(Math.min(got,G))+';background:var(--ac)"></i><i style="width:'+pc(Math.max(got-G,0))+';background:var(--wa)"></i><i style="width:'+pc(Math.max(Math.min(tot,G)-got,0))+';background:var(--ac);opacity:.35"></i><i style="width:'+pc(Math.max(tot-Math.max(got,G),0))+';background:var(--wa);opacity:.35"></i></div><i class="bm" style="left:'+pc(G)+'"></i></div><div class="bc">'+(tot<=G?'Auch mit allen erwarteten Prämien bleibst du unter der Freigrenze.':'Kommen alle erwarteten Prämien, liegst du '+eur(tot-G)+' darüber.')+'</div></div>';
 var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-top:14px">'+lk.map(function(y){return'Für '+y+' erwartet: <b style="color:var(--ink)">'+eur(later[y])+'</b>, zählt zur Freigrenze '+y+'.';}).join('<br>')+'</div>';
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
+var fg=h;h=top+verdientHtml();
 var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
 h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+=verdientHtml();
+h+=fg;
 /* Werbe-Art „nachträglich melden“: Wen muss ich bei der Bank melden? */
 var tm=(C.referrals||[]).filter(function(x){return x.kind==="nachtraeglich"&&!x.reported;});
 if(tm.length){h+=sec("Zu melden",tm.length)+'<div class="grp">'+tm.map(function(x){var late=x.claimUntil&&x.claimUntil<todayIso;
