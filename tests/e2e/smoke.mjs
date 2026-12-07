@@ -332,6 +332,39 @@ try {
   await page.click('nav [data-v="zins"]');
   ok((await page.textContent("#p-zins")).includes("Zinsbank"), "Zinsen kommen aus der Datenbank");
 
+  console.log("Aktion nachtragen");
+  {
+    const iso = (d) => d.toISOString().slice(0, 10), past = new Date(); past.setMonth(past.getMonth() - 2); past.setDate(1);
+    const fut = new Date(); fut.setDate(fut.getDate() + 5);
+    await page.click('nav [data-v="todo"]');
+    await page.click('#p-todo [data-a="menu"]'); await page.click('#sheet [data-a="offers"]');
+    await page.locator('#sheet [data-a="offer"]', { hasText: "Kartenbank" }).click();
+    await page.click('#sheet [data-a="late"]');
+    await page.click('#sheet [data-a="latesave"]');
+    ok((await page.textContent("#sheet #err")).includes("Tag der Kontoeröffnung"), "Nachtragen ohne Datum: Hinweis");
+    await page.fill('#sheet [data-f="opened"]', iso(fut));
+    await page.click('#sheet [data-a="latesave"]');
+    ok((await page.textContent("#sheet #err")).includes("Zukunft"), "Nachtragen mit Datum in der Zukunft: Hinweis");
+    await page.fill('#sheet [data-f="opened"]', iso(past));
+    await page.click('#sheet [data-a="latest"][data-v="2"]');
+    await page.click('#sheet [data-a="latesave"]');
+    await page.waitForSelector("#ov.hide", { state: "attached" });
+    const it = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Kartenbank"));
+    ok(it && it.stage === 2 && it.opened === iso(past) && !!it.payout && it.sd === 5, "Nachgetragen: Phase, Eröffnungstag und nächster Termin gesetzt");
+    ok((await page.textContent("#toast")).includes("nachgetragen") && (await page.textContent("#p-todo")).includes("Kartenbank"), "Meldung und Aktion in der Liste");
+    await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("praemien-planer-v2")); d.items.find((a) => a.bank === "Kartenbank").stage = 1; d.items.find((a) => a.bank === "Kartenbank").frist = ""; localStorage.setItem("praemien-planer-v2", JSON.stringify(d)); });
+    await page.reload(); await page.click('nav [data-v="todo"]');
+    const f0 = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Kartenbank").frist);
+    const id = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Kartenbank").id);
+    await page.evaluate((v) => document.querySelector("#p-todo").insertAdjacentHTML("beforeend", '<button id="ed" data-a="editdata" data-v="' + v + '">e</button>'), id);
+    await page.click("#ed");
+    const later = new Date(past); later.setMonth(later.getMonth() + 1);
+    await page.fill('#sheet [data-f="opened"]', iso(later));
+    await page.click('#sheet [data-a="save"]');
+    const f1 = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Kartenbank").frist);
+    ok(!!f0 && !!f1 && f1 > f0, "Eröffnungstag im Bearbeiten geändert: berechnete Frist rückt mit");
+  }
+
   console.log("Kaputter Speicher");
   await page.evaluate(() => localStorage.setItem("praemien-planer-v2", "{kaputt"));
   await page.reload();

@@ -421,10 +421,16 @@ function fillOpenBy(){var ch=false;S.items.forEach(function(a){var po=a.poolId?o
    Steht dazu nichts in den Bedingungen, wird geschätzt und als „geschätzt“ markiert.
    Ein Datum, das schon da ist (z. B. selbst eingetragen), bleibt. */
 var STK=[null,"frist","payout","cancel"];
-function planStage(a){var k=STK[a.stage];if(!k||a[k])return false;var o=a.poolId?offer(a.poolId):null,op=a.opened||todayIso,r;
-if(k==="frist"){if(o&&!o.sn&&!o.condUntil&&!(Number(o.condM)>0))return false;/* Aktion ohne Bedingungen (z. B. nur eröffnen) */r=condDue(o,op,todayIso);}
-else if(k==="payout")r=payoutDue(o,op,todayIso);else r=cancelFrom(o,op,todayIso);
+function planStage(a,ref){var k=STK[a.stage];if(!k||a[k])return false;var r=stageDate(a,k,a.opened||todayIso,ref||todayIso);if(!r)return false;
 a[k]=r.d;a.est=a.est||{};if(r.est||!a.opened)a.est[k]=1;else delete a.est[k];return true;}
+/* ref = Bezugstag: sonst heute. Beim Nachtragen der Tag der Eröffnung, damit eine schon verpasste Frist auch so angezeigt wird. */
+function stageDate(a,k,op,ref){var o=a.poolId?offer(a.poolId):null;
+if(k==="frist"){if(o&&!o.sn&&!o.condUntil&&!(Number(o.condM)>0))return null;/* Aktion ohne Bedingungen (z. B. nur eröffnen) */return condDue(o,op,ref);}
+return k==="payout"?payoutDue(o,op,ref):cancelFrom(o,op,ref);}
+/* Eröffnungstag geändert: berechnete Frist der aktuellen Phase neu setzen. Selbst eingetragene Daten bleiben. */
+function replan(a,oldOp,typed){var k=STK[a.stage];if(!k||!a.opened||typed)return;
+var was=a[k]&&oldOp?stageDate(a,k,oldOp,todayIso):null;if(a[k]&&!isEst(a,k)&&!(was&&was.d===a[k]))return;
+a[k]="";planStage(a,a.opened<todayIso?a.opened:todayIso);}
 function isEst(a,k){return !!(a.est&&a.est[k]);}
 function render(){fillOpenBy();({todo:renderTodo,cal:renderCal,zins:renderZins,com:renderCom,acc:renderAcc})[tab]();}
 
@@ -519,9 +525,22 @@ h+=sec("Wer darf mitmachen")+'<div class="grp">'+kv("Alter",ageTxt(o))+kv("Neuku
 h+=sec("Was du tun musst")+'<div class="grp">'+kv("Bedingungen",esc(o.cond),1)+(o.parts&&o.parts.length?kv("Schritt für Schritt",partRows(o.parts,"").map(function(x){return'<div style="margin-top:6px">'+x+'</div>';}).join(""),1):o.sn?kv("Schritte",o.sn+' '+esc(o.su||'')):'')+fristRows(o,"cond")+'</div>';
 h+=sec("Was du bekommst")+'<div class="grp">'+kv("Prämie",esc(payTxt(o)))+fristRows(o,"pay")+feeRow(o)+'</div>';
 h+=sec("Wichtig beim Antrag")+'<div class="grp">'+(o.until?kv("Läuft bis",fmt(o.until)):'')+(o.code?kv("Aktionscode",'<button class="inl" data-a="copy" data-v="'+esc(o.code)+'" aria-label="Aktionscode kopieren"><b>'+esc(o.code)+'</b> · Kopieren</button>'):'')+(viaTxt(o)?kv("Eröffnen",esc(viaTxt(o))):'')+(o.refCombo===false?kv("Werben",'<span style="color:var(--wa)">Nicht mit Kunden werben Kunden kombinierbar</span>'):o.refCombo===true?kv("Werben","mit Werbelink kombinierbar"):'')+(o.refLimit?kv("Werbelimit","max. "+o.refLimit+" pro Werber"):'')+(werberTxt(o)?kv("Werber bekommt",esc(werberTxt(o))):'')+(lk?kv("Website",'<a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" style="display:inline-flex;gap:4px;align-items:center">Zur Bank '+ic("ext",14)+'</a>'):'')+srcRow(o)+'</div>';
-h+='<div class="btns"><button class="btn pri" data-a="choose" data-v="'+o.id+'"'+(c.ok?'':' disabled')+'>Aktion starten</button></div>';
+h+='<div class="btns"><button class="btn pri" data-a="choose" data-v="'+o.id+'"'+(c.ok?'':' disabled')+'>Aktion starten</button></div><button class="btn late" data-a="late" data-v="'+o.id+'">'+ic("cal",17,2)+'Schon eröffnet? Nachtragen</button>';
 h+='<div style="text-align:center;margin-top:10px">'+(C.admin?'<button class="inl" style="font-weight:500;margin-right:14px" data-a="offeredit" data-v="'+o.id+'">Bearbeiten (Admin)</button>':'')+'<button class="inl" style="color:var(--mu);font-weight:500" data-a="contact" data-v="'+o.id+'">Stimmt etwas nicht? Melden</button></div>';sheet(h);}
 
+/* Nachtragen: Aktion, bei der das Konto schon offen ist. Mit dem Eröffnungstag rechnet Prämio die nächsten Fristen. */
+function openLate(id){var o=offer(id);if(!o)return;
+var h=backBtn("offer","Zurück",id)+H("Nachtragen")+'<p class="note" style="margin:-6px 4px 14px">Du hast das Konto bei <b style="color:var(--ink)">'+esc(o.bank)+'</b> schon eröffnet? Trag ein, wann und wie weit du bist. Prämio rechnet daraus deine nächsten Termine.</p>';
+h+='<div class="box"><label for="lop">Konto eröffnet am</label><input id="lop" data-f="opened" type="date" max="'+todayIso+'" value="">';
+h+='<label>Wo stehst du gerade?</label><div class="chs lst">'+[1,2,3].map(function(i){return'<button class="ch'+(i===1?' on':'')+'" data-a="latest" data-v="'+i+'">'+esc(STAGES[i].t)+'</button>';}).join("")+'</div><input type="hidden" data-f="stage" value="1"></div>';
+h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns"><button class="btn" data-a="offer" data-v="'+id+'">Abbrechen</button><button class="btn pri" data-a="latesave" data-v="'+id+'">Nachtragen</button></div>';sheet(h);}
+function saveLate(id){var o=offer(id),v=vals(),er=document.getElementById("err"),st=Number(v.stage)||1;if(!o)return;
+if(!v.opened){er.textContent="Bitte wähl den Tag der Kontoeröffnung.";return;}
+if(v.opened>todayIso){er.textContent="Das Datum kann nicht in der Zukunft liegen.";return;}
+var it={parts:normParts(o.parts),pd:(o.parts||[]).map(function(){return 0;}),ref:"",sn:Number(o.sn)||0,sd:st>1?Number(o.sn)||0:0,su:o.su||"",id:"x"+Date.now(),poolId:id,bank:o.bank,amount:o.amount,cond:o.cond,stage:st,open:"",frist:"",payout:"",cancel:"",lock:Number(o.lock)||0,color:poolColor(o),opened:v.opened};
+planStage(it,v.opened);S.items.push(it);save();
+if(currentUser())CM.markOpened(id).catch(function(e){console.warn(e);});
+var k=STK[st],d=k&&it[k];closeSheet();show("todo");toast(o.bank+" nachgetragen."+(d?" "+STAGES[st].h+" "+fmt(d)+(isEst(it,k)?" (geschätzt)":"")+".":""));}
 /* Werber wählen: Links von Freunden und vom Prämio-Team, sortiert nach Ranking */
 var pickCtx=null;
 async function openPick(oid,iid){pickCtx={oid:oid,iid:iid||null};var o=offer(oid);if(!o)return iid?null:startOffer(oid,null);
@@ -831,6 +850,7 @@ var h=(id==="new"?backBtn("menu","Zurück"):backBtn("edit","Zurück",id))+H(id==
 if(lockd){var po=poolFields(a);h+='<div class="grp" id="lockd"><div class="kv"><span>Bank</span><span>'+esc(po.bank)+'</span></div><div class="kv"><span>Prämie</span><span>'+eur(po.amount)+'</span></div><div class="kv"><span>Bedingung</span><span>'+esc(po.cond)+'</span></div>'+(po.sn?'<div class="kv"><span>Schritte</span><span>'+po.sn+' '+esc(po.su||'')+'</span></div>':'')+'<div class="kv"><span>Neukunden-Sperre</span><span>'+(po.lock?po.lock+' Monate':'keine')+'</span></div></div><p class="note" style="margin:-4px 4px 10px">Diese Angaben kommen aus der geprüften Aktion und kann nur das Prämio-Team ändern. Stimmt etwas nicht? <button class="inl" data-a="contact" data-v="'+esc(a.poolId)+'">Melden</button></p>'+(a.parts&&a.parts.length?'':fld("Erledigt"+(po.sn?" (von "+po.sn+")":""),"sd","number","0",a.sd||0));}
 else h+=bankFld("Bank","bank","z. B. comdirect",a.bank)+fld("Prämie in €","amount","number","200",a.amount)+fld("Bedingung","cond","text","",a.cond)+'<div class="row" style="gap:8px"><div>'+fld("Erledigt","sd","number","0",a.sd||0)+'</div><div>'+fld("von","sn","number","5",a.sn||"")+'</div><div>'+fld("Einheit","su","text","Zahlungen",a.su)+'</div></div>';
 h+='<label>Phase</label><select data-f="stage">'+STAGES.map(function(s0,i){return'<option value="'+i+'"'+(Number(a.stage)===i?' selected':'')+'>'+s0.t+'</option>';}).join("")+'</select>';
+h+=fld("Konto eröffnet am","opened","date","",a.opened||"")+'<p class="note" style="margin-top:-4px">Ändern sich die berechneten Fristen dadurch, passt Prämio sie an. Selbst eingetragene Daten bleiben.</p>';
 h+=fld("Antrag abschließen bis","open","date","",a.open)+fld("Bedingungen erfüllen bis","frist","date","",a.frist)+fld("Prämie erwartet am","payout","date","",a.payout)+fld("Prämie erhalten am","recv","date","",a.recv)+fld("Kündigung möglich ab","cancel","date","",a.cancel)+(lockd?'':fld("Neukunden-Sperre nach Kündigung (Monate)","lock","number","12",a.lock));
 h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(id==="new"?'':'<button class="btn del" data-a="del" data-v="'+id+'" data-confirm="1">Löschen</button>')+'<button class="btn pri" data-a="save" data-v="'+id+'">Speichern</button></div>';sheet(h);}
 function openPanel(id,kind){var a=itemById(id);if(!a)return;var h=backBtn("edit","Zurück",id);
@@ -869,8 +889,9 @@ function saveForm(id){var v=vals(),cur=id==="new"?DRAFT:itemById(id);
 if(cur&&cur.poolId&&id!=="new"){var po=poolFields(cur);["bank","amount","cond","sn","su","lock"].forEach(function(k){v[k]=po[k];});v.sd=Math.min(num(v.sd),po.sn||num(v.sd));v.stage=Number(v.stage);}
 else{if(!String(v.bank||"").trim()){document.getElementById("err").textContent="Bitte trag eine Bank ein.";return;}
 v.sn=num(v.sn);v.sd=Math.min(num(v.sd),v.sn||num(v.sd));v.amount=num(v.amount);v.stage=Number(v.stage);v.lock=num(v.lock);v.bank=bankName(v.bank);}
+if(v.opened&&v.opened>todayIso){document.getElementById("err").textContent="Das Eröffnungsdatum kann nicht in der Zukunft liegen.";return;}
 if(id==="new"){if(!DRAFT)return;S.items.push(DRAFT);id=DRAFT.id;DRAFT=null;}
-var hit=null;S.items.forEach(function(a){if(a.id===id){if(a.stage<3&&v.stage>=3)hit=a;["frist","payout","cancel"].forEach(function(k){if(a.est&&v[k]!==undefined&&v[k]!==a[k])delete a.est[k];});for(var k in v)a[k]=v[k];}});save();closeSheet();if(hit)markDone(hit);}
+var hit=null;S.items.forEach(function(a){if(a.id===id){if(a.stage<3&&v.stage>=3)hit=a;var op0=a.opened||"",k0=STK[v.stage],typed=k0&&v[k0]!==undefined&&v[k0]!==(a[k0]||"");["frist","payout","cancel"].forEach(function(k){if(a.est&&v[k]!==undefined&&v[k]!==a[k])delete a.est[k];});for(var k in v)a[k]=v[k];if(!a.opened)delete a.opened;if(a.opened!==(op0||undefined)||!op0)replan(a,op0,typed);}});save();closeSheet();if(hit)markDone(hit);}
 /* Prämie erhalten: in der Community als geschafft melden und um freiwillige Unterstützung bitten */
 function markDone(a){if(a.doneSent)return;a.doneSent=true;save();
 if(a.poolId&&currentUser())CM.markCompleted(a.poolId).then(function(){return CM.loadMine();}).catch(function(e){console.warn(e);a.doneSent=false;save();});
@@ -1004,7 +1025,8 @@ var A={
 tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,close:closeSheet,admin:openAdmin,
 edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
 cseg:function(v){comSeg=v;renderCom();},
-choose:function(v){openPick(v,null);},
+choose:function(v){openPick(v,null);},late:function(v){openLate(v);},latesave:function(v){saveLate(v);},
+latest:function(v,b){document.querySelectorAll("#sheet .lst .ch").forEach(function(x){x.classList.toggle("on",x===b);});document.querySelector('#sheet [data-f="stage"]').value=v;},
 adv:function(v){var got=null,fin=null,op=null,a0=itemById(v);if(a0&&condOpen(a0)){toast("Erst alle Bedingungen erfüllen: "+(a0.sd||0)+" von "+a0.sn+" geschafft.");return;}if(a0&&a0.stage===3&&CANCELOK!==v&&cancelWarn(a0))return;CANCELOK=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===0){op=a;if(!a.opened)a.opened=todayIso;addRefParts(a);if(a.ref&&a.poolId)CM.refOpened(a.poolId,a.opened).catch(function(e){console.warn(e);});if(a.poolId&&currentUser())CM.markOpened(a.poolId).catch(function(e){console.warn(e);});}if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}if(a.stage===3)a.cancelled=todayIso;a.stage++;planStage(a);syncRefOk(a);if(a.stage===4)fin=a;}});save();render();
 if(got){markDone(got);return;}if(op&&askRef(op))return;if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 pstep:function(v){var p=v.split("|"),a=itemById(p[0]),i=Number(p[1]),d=Number(p[2]);if(!a||!a.parts||!a.parts[i])return;a.pd=a.parts.map(function(x,k){return Number((a.pd||[])[k])||0;});
