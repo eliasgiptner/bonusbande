@@ -399,6 +399,8 @@ try {
     await openTab(A.page, "acc");
     const gotOf = async () => Number((await A.page.textContent("#p-acc .bw .bh b")).replace(/[^\d,]/g, "").replace(",", "."));
     const got0 = await gotOf();
+    ok(!(await A.page.locator('#p-acc [data-a="wpgot"]').isVisible()), "„Deine Werbungen“ ist erst zugeklappt");
+    await A.page.click('#p-acc [data-fold="wb"] summary');
     await A.page.click('#p-acc [data-a="wpgot"]');
     ok(await A.page.inputValue('#sheet [data-f="wamt"]') === "25", "Betrag aus den Bedingungen ist vorausgefüllt");
     await A.page.click('#sheet [data-a="wpsave"]');
@@ -409,6 +411,33 @@ try {
     ok(wp.length === 1 && wp[0].amount === 25 && !wp[0].sp, "Werber-Prämie gespeichert");
     ok((await A.page.textContent("#p-acc")).includes("Mit Prämio verdient"), "Konto zeigt, was man mit Prämio verdient hat");
     ok(await gotOf() === got0 + 25, "Werber-Prämie zählt zu „Erhalten in “ (Freigrenze)");
+
+    console.log("Übersicht der eigenen Prämien");
+    await A.page.click('#p-acc [data-fold="pr"] summary');
+    const prs = A.page.locator('#p-acc [data-fold="pr"]');
+    ok(await prs.locator('[data-a="edit"]', { hasText: "Testbank" }).isVisible(), "„Deine Prämien“ klappt auf und zeigt die erhaltene Prämie aus der Aktion");
+    await prs.locator('[data-a="prnew"]').click();
+    await A.page.fill('#sheet [data-f="pbank"]', "Fremdbank");
+    await A.page.fill('#sheet [data-f="pamt"]', "40");
+    const fut = new Date(); fut.setDate(fut.getDate() + 5);
+    await A.page.fill('#sheet [data-f="precv"]', fut.toISOString().slice(0, 10));
+    await A.page.click('#sheet [data-a="prsave"]');
+    ok((await A.page.textContent("#err")).includes("Zukunft"), "Prämie mit Datum in der Zukunft geht nicht");
+    await A.page.fill('#sheet [data-f="precv"]', new Date().toISOString().slice(0, 10));
+    await A.page.click('#sheet [data-a="prsave"]');
+    await A.page.waitForSelector('#sheet [data-a="close"]');
+    ok((await sheetText(A.page)).includes("Prämie eingetragen"), "Eigene Prämie eingetragen");
+    await A.page.click('#sheet [data-a="close"]');
+    await A.page.waitForSelector("#ov.hide", { state: "attached" });
+    ok((await prs.textContent()).includes("Fremdbank") && (await prs.textContent()).includes("selbst eingetragen"), "Eingetragene Prämie steht in der Übersicht");
+    ok(await gotOf() === got0 + 65, "Eingetragene Prämie zählt zur Freigrenze");
+    await A.page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("praemien-planer-v2")); return s._sync && !s._sync.dirty; });
+    const cloud = await fake.sql("select data->'pr' pr, data->'wp' wp from public.user_state where data->'pr' is not null");
+    ok(cloud.rows.length === 1 && cloud.rows[0].pr[0].bank === "Fremdbank" && cloud.rows[0].wp[0].amount === 25, "Eingetragene Prämien und Werber-Prämien sind im Konto gespeichert");
+    await prs.locator('[data-a="prgot"]').click();
+    await A.page.click('#sheet [data-a="prdel"]'); await A.page.click('#sheet [data-a="prdel"]');
+    await A.page.waitForSelector("#ov.hide", { state: "attached" });
+    ok(await gotOf() === got0 + 25, "Eingetragene Prämie lässt sich löschen");
   }
 
   console.log("Werbelink-Portfolio");

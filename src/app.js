@@ -151,7 +151,7 @@ document.getElementById("nav").innerHTML=T.map(function(t){var dot=t[0]==="acc"&
 buildNav();
 
 /* ---------- Seite: Aktionen ---------- */
-var FOLD={wait:false,done:false};
+var FOLD={wait:false,done:false,pr:false,wb:false};
 /* Ab wann bei der Bank wieder Neukunde: Kündigung + Sperrfrist. null = Kündigungsdatum fehlt */
 function freeAt(a){var c=a.cancelled||a.cancel;return c?iso(addM(c,Number(a.lock)||0)):null;}
 function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?dd(dt):null,sub=dt?st.h+' '+fmt(dt)+(isEst(a,st.k)?' (geschätzt)':''):esc(a.cond);
@@ -341,7 +341,7 @@ function renderAcc(){var P=S.profile,a=age(P.birth),got=0,open=0;
 var Y=todayIso.slice(0,4),later={};S.items.forEach(function(x){var v=Number(x.amount)||0;
 if(x.stage>=3){if((x.recv||todayIso).slice(0,4)===Y)got+=v;}else{var py=(x.payout||todayIso).slice(0,4);if(py===Y)open+=v;else if(py>Y)later[py]=(later[py]||0)+v;}});
 /* Werber-Prämien zählen mit (auch sie fallen unter die 256-€-Freigrenze) */
-(S.wp||[]).forEach(function(w){if((w.recv||todayIso).slice(0,4)===Y)got+=Number(w.amount)||0;});
+(S.wp||[]).concat(S.pr||[]).forEach(function(w){if((w.recv||todayIso).slice(0,4)===Y)got+=Number(w.amount)||0;});
 var taxT={yes:"Einkommen über Grundfreibetrag",no:"Einkommen unter Grundfreibetrag","":"Einkommen nicht angegeben"}[P.tax||""];
 var h='<div class="prof"><button class="pw pwb" data-a="photomenu" aria-label="Profilbild ändern">'+av(me(),96)+'<span class="camb">'+ic("cam",16,2)+'</span></button><div class="pn">'+esc(P.name||"Dein Profil")+'</div>';
 h+='<div class="pbtns"><button class="pill" data-a="settings">'+ic("acc",16)+'Profil und Einstellungen</button></div></div>';
@@ -354,7 +354,7 @@ var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
 var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
 h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-if(currentUser()||(S.wp||[]).length)h+=werbungenHtml();
+h+=praemienHtml()+werbungenHtml()+verdientHtml();
 /* Werbe-Art „nachträglich melden“: Wen muss ich bei der Bank melden? */
 var tm=(C.referrals||[]).filter(function(x){return x.kind==="nachtraeglich"&&!x.reported;});
 if(tm.length){h+=sec("Zu melden",tm.length)+'<div class="grp">'+tm.map(function(x){var late=x.claimUntil&&x.claimUntil<todayIso;
@@ -952,8 +952,9 @@ var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico" style
 l.forEach(function(x){var due=refDue(x.refOk,x.refDays);h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+'</div><div class="s">'+(x.opened?'Eröffnet am '+fmt(x.opened):'Hat dich als Werber gewählt')+(due?' · Prämie erwartet am '+fmt(due):'')+'</div></div></div>';});
 h+='</div><div class="btns"><button class="btn" data-a="close">Noch warten</button><button class="btn pri" data-a="cancelok" data-v="'+a.id+'">Trotzdem gekündigt</button></div>';sheet(h);return true;}
 function wpById(id){return(S.wp||[]).filter(function(w){return w.id===id;})[0];}
+function prById(id){return(S.pr||[]).filter(function(w){return w.id===id;})[0];}
 /* Für die Spenden: erhaltene Werber-Prämien wie Aktionen mit erhaltener Prämie behandeln */
-function spendItems(){return S.items.concat((S.wp||[]).map(function(w){return{id:w.id,bank:"Werbung "+w.bank,amount:w.amount,stage:3,recv:w.recv,sp:w.sp};}));}
+function spendItems(){return S.items.concat((S.wp||[]).map(function(w){return{id:w.id,bank:"Werbung "+w.bank,amount:w.amount,stage:3,recv:w.recv,sp:w.sp};}),(S.pr||[]).map(function(w){return{id:w.id,bank:w.bank,amount:w.amount,stage:3,recv:w.recv,sp:w.sp};}));}
 function openWp(key){var x=(C.referrals||[]).filter(function(r){return wpKey(r)===key;})[0],w=wpById(key);
 var h=H(x?"Werber-Prämie für "+esc(x.name):"Werber-Prämie eintragen");
 if(x)h+='<p class="note" style="margin-top:-8px">'+esc(x.bank)+(known(x.refBonus)?' · laut Bedingungen '+eur(x.refBonus):'')+'</p>';
@@ -965,14 +966,37 @@ if(!bank){document.getElementById("err").textContent="Bitte trag die Bank ein.";
 S.wp=S.wp||[];var fresh=!w;if(!w){w={id:key||("w"+Date.now()),sp:""};S.wp.push(w);}
 w.bank=bank.slice(0,60);w.name=x?x.name:String(v.wname||"").trim().slice(0,60);w.amount=amt;w.recv=v.wrecv||todayIso;save();render();
 if(!fresh||w.sp==="ja"){closeSheet();toast("Gespeichert.");return;}
-var b=C.admin?0:spendeBetrag(w.amount),h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Werber-Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+eur(w.amount)+' von '+esc(w.bank)+'. Mit Prämio hast du schon '+eur(verdient().sum)+' verdient.</p></div>';
+gotSheet(w,"Werber-Prämie erhalten");}
+function gotSheet(w,title){var b=C.admin?0:spendeBetrag(w.amount),h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">'+title+'</h1><p style="color:var(--mu);margin:0">'+eur(w.amount)+' von '+esc(w.bank)+'. Mit Prämio hast du schon '+eur(verdient().sum)+' verdient.</p></div>';
 if(b){w.sp="nein";save();h+=sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 1 % an den Entwickler weiter: <b>'+esc(eurC(b))+'</b>. Das ist freiwillig.</p>'+spendeWege(b,w.id);}
 h+='<div class="btns"><button class="btn" data-a="close">'+(b?'Diesmal nicht':'Fertig')+'</button></div>';sheet(h);}
-/* Alles, was du mit Prämio bekommen hast: eigene Prämien und Werber-Prämien */
-function verdient(){var own=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){return n+(Number(x.amount)||0);},0),wp=(S.wp||[]).reduce(function(n,w){return n+(Number(w.amount)||0);},0);return{own:own,wp:wp,sum:own+wp};}
+/* Eigene Prämien von außerhalb der App liegen in S.pr: {id, bank, amount, recv, sp} */
+function openPr(id){var w=prById(id);
+var h=H(w?"Prämie ändern":"Prämie eintragen")+'<p class="note" style="margin-top:-8px">Zum Beispiel eine Prämie von einer Aktion, die du nicht über Prämio gemacht hast. Sie zählt zur Freigrenze und zu deinem Verdienst.</p>'+bankFld("Bank","pbank","z. B. DKB",w?w.bank:"");
+h+=fld("Betrag in €","pamt","number","50",w?w.amount:"")+fld("Erhalten am","precv","date","",w?w.recv:todayIso);
+h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(w?'<button class="btn" data-a="prdel" data-v="'+esc(w.id)+'" data-confirm="1"><span data-lbl>Löschen</span></button>':'')+'<button class="btn pri" data-a="prsave" data-v="'+esc(w?w.id:"")+'">Speichern</button></div>';sheet(h);}
+function savePr(id){var v=vals(),w=prById(id),amt=num(v.pamt),bank=bankName(String(v.pbank||"").trim());
+if(!bank){document.getElementById("err").textContent="Bitte trag die Bank ein.";return;}if(!(amt>0)){document.getElementById("err").textContent="Bitte trag den Betrag ein.";return;}
+if(v.precv&&v.precv>todayIso){document.getElementById("err").textContent="Das Datum liegt in der Zukunft. Trag die Prämie ein, wenn sie da ist.";return;}
+S.pr=S.pr||[];var fresh=!w;if(!w){w={id:"p"+Date.now(),sp:""};S.pr.push(w);}
+w.bank=bank.slice(0,60);w.amount=amt;w.recv=v.precv||todayIso;save();render();
+if(!fresh||w.sp==="ja"){closeSheet();toast("Gespeichert.");return;}
+gotSheet(w,"Prämie eingetragen");}
+/* Alles, was du mit Prämio bekommen hast: eigene Prämien (aus Aktionen und eingetragen) und Werber-Prämien */
+function sumAmt(l){return l.reduce(function(n,x){return n+(Number(x.amount)||0);},0);}
+function verdient(){var own=sumAmt(S.items.filter(function(x){return x.stage>=3;}))+sumAmt(S.pr||[]),wp=sumAmt(S.wp||[]);return{own:own,wp:wp,sum:own+wp};}
+/* Konto: ausklappbare Liste aller erhaltenen Prämien */
+function foldSec(key,title,right,body){return'<details class="wfold" data-fold="'+key+'"'+(FOLD[key]?' open':'')+'><summary class="sec"><span>'+title+' '+ic("chev",15)+'</span><span>'+right+'</span></summary>'+body+'</details>';}
+function praemienHtml(){var l=S.items.filter(function(x){return x.stage>=3;}).map(function(x){return{a:x,recv:x.recv||""};}).concat((S.pr||[]).map(function(w){return{w:w,recv:w.recv||""};}));
+l.sort(function(p,q){return q.recv<p.recv?-1:q.recv>p.recv?1:0;});
+var h='<div class="grp">';l.forEach(function(x){if(x.a){var a=x.a;h+='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color,36)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s"><span class="okt">'+eur(a.amount)+'</span>'+(a.recv?' am '+fmt(a.recv):'')+'</div></div></button>';}
+else{var w=x.w;h+='<button class="it" data-a="prgot" data-v="'+esc(w.id)+'">'+mono(w.bank,"",36)+'<div class="m"><div class="t">'+esc(w.bank)+'</div><div class="s"><span class="okt">'+eur(w.amount)+'</span> am '+fmt(w.recv)+' · selbst eingetragen</div></div></button>';}});
+h+='<button class="it" data-a="prnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Prämie eintragen</div><div class="s">Zum Beispiel von einer Aktion außerhalb der App</div></div></button></div>';
+return foldSec("pr","Deine Prämien",l.length?eur(sumAmt(l.map(function(x){return x.a||x.w;}))):"",h);}
+function verdientHtml(){var v=verdient();return v.sum?'<div class="grp" style="margin-top:12px"><div class="kv"><span>Eigene Prämien</span><span>'+eur(v.own)+'</span></div><div class="kv"><span>Werber-Prämien</span><span>'+eur(v.wp)+'</span></div><div class="kv"><span><b>Mit Prämio verdient</b></span><span><b>'+eur(v.sum)+'</b></span></div></div>':'';}
 /* Konto: Wen hast du geworben, und wann kommt deine Werber-Prämie? */
-function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return sec("Deine Werbungen")+'<div class="grp"><button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button></div>';
-var h=sec("Deine Werbungen",rs.length+man.length)+'<div class="grp">';
+function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return foldSec("wb","Deine Werbungen","",'<div class="grp"><button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button></div>');
+var h='<div class="grp">';
 rs.forEach(function(x){var k=wpKey(x),w=wpById(k),d=refDue(x.refOk,x.refDays),st;
 if(w)st='<span class="okt">Werber-Prämie erhalten: '+eur(w.amount)+'</span>';
 else if(d)st='Werber-Prämie'+(known(x.refBonus)?' ('+eur(x.refBonus)+')':'')+' erwartet am <b>'+fmt(d)+'</b>';
@@ -982,8 +1006,8 @@ else if(x.opened)st='Konto eröffnet am '+fmt(x.opened);else st='Hat dich als We
 h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+' · '+esc(x.bank)+'</div><div class="s">'+st+'</div></div>'+(w?'<button class="pill" data-a="wpgot" data-v="'+esc(k)+'">Ändern</button>':(x.refOk||x.status==="done"||x.opened)?'<button class="pill ac" data-a="wpgot" data-v="'+esc(k)+'">Ist da</button>':'')+'</div>';});
 man.forEach(function(w){h+='<button class="it" data-a="wpgot" data-v="'+esc(w.id)+'"><span class="ico ac" style="width:36px;height:36px">'+ic("link",16)+'</span><div class="m"><div class="t">'+esc(w.bank)+(w.name?' · '+esc(w.name):'')+'</div><div class="s"><span class="okt">Werber-Prämie '+eur(w.amount)+'</span> am '+fmt(w.recv)+'</div></div></button>';});
 h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button></div>';
-var v=verdient();if(v.sum)h+='<div class="grp" style="margin-top:12px"><div class="kv"><span>Eigene Prämien</span><span>'+eur(v.own)+'</span></div><div class="kv"><span>Werber-Prämien</span><span>'+eur(v.wp)+'</span></div><div class="kv"><span><b>Mit Prämio verdient</b></span><span><b>'+eur(v.sum)+'</b></span></div></div>';
-return h+'<p class="note">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>';}
+var wv=sumAmt(S.wp||[]);
+return foldSec("wb","Deine Werbungen",wv?eur(wv):String(rs.length+man.length),h+'<p class="note">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>');}
 /* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
 function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;
 if(CM.HAS_KINDS&&C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();
@@ -1056,6 +1080,8 @@ if(!p){er.textContent=q("pt")==="sonst"?"Bei „Sonstiges“ bitte die Bedingung
 L.push(p);er.textContent="";["pn","pje","pmin","psum","pab","pbis","pdate","ptxt","pamt"].forEach(function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');if(e)e.value="";});["pmon","pfolge","popt","pfremd"].forEach(function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');if(e)e.checked=false;});renderSubParts();},
 pdel:function(v){SUBP.splice(Number(v),1);renderSubParts();},
 wpgot:function(v){openWp(v);},wpnew:function(){openWp("");},wpsave:function(v){saveWp(v);},
+prgot:function(v){openPr(v);},prnew:function(){openPr("");},prsave:function(v){savePr(v);},
+prdel:function(v){S.pr=(S.pr||[]).filter(function(w){return w.id!==v;});save();closeSheet();render();},
 wpdel:function(v){S.wp=(S.wp||[]).filter(function(w){return w.id!==v;});save();closeSheet();render();},
 pwdel:function(v){SUBW.splice(Number(v),1);renderSubParts();},
 ratedel:function(v){adminDo(function(){return CM.deleteRate(v);},"Entfernt.");},
@@ -1121,7 +1147,7 @@ deckitem:function(v){FROMDECK=true;openForm(v);},
 dmove:function(v){var dk=document.getElementById("deck");if(!dk)return;var i=Math.max(0,Math.min(dk.children.length-1,deckIdx()+Number(v)));dk.children[i].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},
 bpanel:function(v){openPanel(v,"b");},
 mypanel:function(v){openPanel(v,"m");},
-spja:function(v,t){(v||"").split(",").forEach(function(id){var a=itemById(id)||wpById(id);if(a)a.sp="ja";});save();toast("Danke für deine Unterstützung!");if(t&&t.dataset.close)closeSheet();},
+spja:function(v,t){(v||"").split(",").forEach(function(id){var a=itemById(id)||wpById(id)||prById(id);if(a)a.sp="ja";});save();toast("Danke für deine Unterstützung!");if(t&&t.dataset.close)closeSheet();},
 spende:function(v){var a=itemById(v);if(!a)return;sheet(backBtn("edit","Zurück",v)+H("Prämio unterstützen")+spendeBox(a).replace(sec("Prämio unterstützen"),""));},
 editdata:function(v){openEdit(v);},
 forgot:function(){openForgot();},authhelp:function(){openAuthHelp();},
@@ -1267,6 +1293,7 @@ function backupLocal(why){try{localStorage.setItem(KEY+"-"+why+"-"+Date.now(),JS
 /* Zwei Stände zusammenführen: der aus der Cloud gewinnt, Aktionen, die nur hier existieren, bleiben erhalten */
 function mergeRemote(rem){var loc=pickPrivate(S),d=rem.data||{},added=0;applyRemote(rem);
 var ids={};S.items.forEach(function(i){ids[i.id]=1;});(loc.items||[]).forEach(function(i){if(!ids[i.id]){S.items.push(i);added++;}});
+["wp","pr"].forEach(function(k){var have={};(S[k]||[]).forEach(function(w){have[w.id]=1;});(loc[k]||[]).forEach(function(w){if(!have[w.id]){S[k]=S[k]||[];S[k].push(w);added++;}});});
 var hk={};S.profile.history.forEach(function(x){hk[(x.bank||"").toLowerCase()+"|"+x.closed]=1;});((loc.profile||{}).history||[]).forEach(function(x){if(!hk[(x.bank||"").toLowerCase()+"|"+x.closed]){S.profile.history.push(x);added++;}});
 if(added){S._sync.dirty=true;writeJSON(KEY,S);schedulePush();}return added;}
 function applyRemote(rem){var d=rem.data||{};PRIVATE_KEYS.forEach(function(k){if(d[k]!==undefined)S[k]=d[k];});

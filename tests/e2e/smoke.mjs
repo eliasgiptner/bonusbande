@@ -380,7 +380,9 @@ try {
   await page.click('nav [data-v="acc"]');
   const acc = await page.textContent("#p-acc");
   ok(acc.includes("Offenbank") && acc.includes("Sperrbank") && acc.includes("1822direkt"), "Offene Konten, gesperrte Banken und laufende Aktionen stehen da");
-  ok(!acc.includes("Altbank") && !acc.includes("Fertigbank"), "Banken, bei denen man wieder Neukunde ist, sind ausgeblendet");
+  const banks = await page.evaluate(() => { const h = [...document.querySelectorAll("#p-acc .sec")].find((e) => e.textContent.includes("Deine Banken")); return h && h.nextElementSibling ? h.nextElementSibling.textContent : ""; });
+  ok(banks.includes("Offenbank") && !banks.includes("Altbank") && !banks.includes("Fertigbank"), "Banken, bei denen man wieder Neukunde ist, sind ausgeblendet");
+  ok(!(await page.locator('#p-acc [data-fold="pr"] [data-a="edit"]').first().isVisible()) && (await page.textContent('#p-acc [data-fold="pr"]')).includes("Fertigbank"), "Abgeschlossene Aktion steht in „Deine Prämien“ (zugeklappt)");
 
   console.log("Offline");
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
