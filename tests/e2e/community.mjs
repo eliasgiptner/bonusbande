@@ -115,6 +115,19 @@ try {
   await B.page.fill('#sheet [data-f="bank"]', "Neue Bank");
   await B.page.fill('#sheet [data-f="amount"]', "120");
   await B.page.fill('#sheet [data-f="cond"]', "Girokonto mit 2 Geldeingängen");
+  await B.page.click('#sheet [data-a="dosubmit"]');
+  ok((await B.page.textContent("#err")).includes("Sperrfrist"), "Ohne Sperrfrist geht die Meldung nicht raus (leer hieß bisher: keine)");
+  await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  await B.page.click('#p-todo [data-a="menu"]');
+  await B.page.click('#sheet [data-a="submit"]');
+  ok(await B.page.locator("#subdraft").count() === 1 && await B.page.inputValue('#sheet [data-f="bank"]') === "Neue Bank" && await B.page.inputValue('#sheet [data-f="amount"]') === "120", "Aus Versehen geschlossen: Entwurf ist wieder da");
+  await B.page.fill('#sheet [data-f="lock"]', "12");
+  await B.page.fill('#sheet [data-f="minAge"]', "30");
+  await B.page.fill('#sheet [data-f="maxAge"]', "25");
+  await B.page.click('#sheet [data-a="dosubmit"]');
+  ok((await B.page.textContent("#err")).includes("Mindestalter"), "Mindestalter über Höchstalter wird abgelehnt");
+  await B.page.fill('#sheet [data-f="minAge"]', "18");
+  await B.page.fill('#sheet [data-f="maxAge"]', "");
   await B.page.fill('#sheet [data-f="link"]', "javascript:alert(1)");
   await B.page.click('#sheet [data-a="dosubmit"]');
   ok((await B.page.textContent("#err")).includes("https://"), "Gefährlicher Link wird abgelehnt");
@@ -131,6 +144,13 @@ try {
   await A.page.click('#p-acc [data-a="admin"]');
   await A.page.waitForSelector('#sheet [data-a="approve"]');
   ok((await sheetText(A.page)).includes("von Ben Beispiel"), "Anna sieht die Meldung mit Namen");
+  ok((await sheetText(A.page)).includes("Keine Quelle angegeben") && await A.page.locator('#sheet [data-a="offeredit"]').count() === 1, "Admin sieht fehlende Quelle und kann die Meldung bearbeiten");
+  await A.page.click('#sheet [data-a="offeredit"]');
+  ok(await A.page.inputValue('#sheet [data-f="bank"]') === "Neue Bank" && (await sheetText(A.page)).includes("Meldung bearbeiten"), "Bearbeiten öffnet die Meldung mit allen Angaben");
+  await A.page.fill('#sheet [data-f="source"]', "https://example.com/quelle");
+  await A.page.click('#sheet [data-a="dosubmit"]');
+  await A.page.waitForSelector('#sheet [data-a="approve"]');
+  ok((await sheetText(A.page)).includes("Quelle prüfen") && (await waitRow("select 1 from public.offers where bank = 'Neue Bank' and status = 'review' and source = 'https://example.com/quelle' and lock_months = 12")).length === 1, "Gespeichert, bleibt in Prüfung, zurück im Admin-Bereich");
   await A.page.click('#sheet [data-a="approve"]');
   ok(await toastHas(A.page, "Freigegeben"), "Anna gibt frei");
 
@@ -341,7 +361,7 @@ try {
     await syncNow(A.page);
     await openTab(A.page, "acc");
     const acc = await A.page.textContent("#p-acc");
-    ok(acc.includes("Deine Werbungen") && acc.includes("Ben") && acc.includes("erwartet am " + dueTxt), `Anna sieht, wann ihre Werber-Prämie kommt (${dueTxt})`);
+    ok(acc.includes("Werber-Prämien") && acc.includes("1 offen") && acc.includes("Ben") && acc.includes("erwartet am " + dueTxt), `Anna sieht, wann ihre Werber-Prämie kommt (${dueTxt})`);
     /* Werben pausieren: Kündigen ab in 12 Monaten, Werber-Prämie 10 Tage nach der Eröffnung → 24 Tage vorher raus */
     const ann = await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank"));
     const pz = new Date(ann.cancel + "T00:00:00"); pz.setDate(pz.getDate() - 24);
@@ -377,6 +397,10 @@ try {
     await A.page.waitForSelector("#ov.hide", { state: "attached" });
     ok((await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").stage)) === 3, "„Noch warten“: Konto bleibt offen");
     await openTab(A.page, "acc");
+    const gotOf = async () => Number((await A.page.textContent("#p-acc .bw .bh b")).replace(/[^\d,]/g, "").replace(",", "."));
+    const got0 = await gotOf();
+    ok(!(await A.page.locator('#p-acc [data-a="wpgot"]').isVisible()), "Werber-Prämien sind erst zugeklappt");
+    await A.page.click('#p-acc [data-fold="wb"] summary');
     await A.page.click('#p-acc [data-a="wpgot"]');
     ok(await A.page.inputValue('#sheet [data-f="wamt"]') === "25", "Betrag aus den Bedingungen ist vorausgefüllt");
     await A.page.click('#sheet [data-a="wpsave"]');
@@ -386,6 +410,35 @@ try {
     const wp = await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).wp || []);
     ok(wp.length === 1 && wp[0].amount === 25 && !wp[0].sp, "Werber-Prämie gespeichert");
     ok((await A.page.textContent("#p-acc")).includes("Mit Prämio verdient"), "Konto zeigt, was man mit Prämio verdient hat");
+    ok(await gotOf() === got0 + 25, "Werber-Prämie zählt zu „Erhalten in “ (Freigrenze)");
+
+    console.log("Übersicht der eigenen Prämien");
+    ok(await A.page.locator("#p-acc .grp.verd > details.kfold").count() === 2 && (await A.page.textContent("#p-acc .grp.verd .kv.tot")).includes("Mit Prämio verdient"), "Eigene Prämien und Werber-Prämien stecken aufklappbar in der Summen-Kachel");
+    await A.page.click('#p-acc [data-fold="pr"] summary');
+    const prs = A.page.locator('#p-acc [data-fold="pr"]');
+    ok(await prs.locator('[data-a="edit"]', { hasText: "Testbank" }).isVisible(), "„Deine Prämien“ klappt auf und zeigt die erhaltene Prämie aus der Aktion");
+    await prs.locator('[data-a="prnew"]').click();
+    await A.page.fill('#sheet [data-f="pbank"]', "Fremdbank");
+    await A.page.fill('#sheet [data-f="pamt"]', "40");
+    const fut = new Date(); fut.setDate(fut.getDate() + 5);
+    await A.page.fill('#sheet [data-f="precv"]', fut.toISOString().slice(0, 10));
+    await A.page.click('#sheet [data-a="prsave"]');
+    ok((await A.page.textContent("#err")).includes("Zukunft"), "Prämie mit Datum in der Zukunft geht nicht");
+    await A.page.fill('#sheet [data-f="precv"]', new Date().toISOString().slice(0, 10));
+    await A.page.click('#sheet [data-a="prsave"]');
+    await A.page.waitForSelector('#sheet [data-a="close"]');
+    ok((await sheetText(A.page)).includes("Prämie eingetragen"), "Eigene Prämie eingetragen");
+    await A.page.click('#sheet [data-a="close"]');
+    await A.page.waitForSelector("#ov.hide", { state: "attached" });
+    ok((await prs.textContent()).includes("Fremdbank") && (await prs.textContent()).includes("selbst eingetragen"), "Eingetragene Prämie steht in der Übersicht");
+    ok(await gotOf() === got0 + 65, "Eingetragene Prämie zählt zur Freigrenze");
+    await A.page.waitForFunction(() => { const s = JSON.parse(localStorage.getItem("praemien-planer-v2")); return s._sync && !s._sync.dirty; });
+    const cloud = await fake.sql("select data->'pr' pr, data->'wp' wp from public.user_state where data->'pr' is not null");
+    ok(cloud.rows.length === 1 && cloud.rows[0].pr[0].bank === "Fremdbank" && cloud.rows[0].wp[0].amount === 25, "Eingetragene Prämien und Werber-Prämien sind im Konto gespeichert");
+    await prs.locator('[data-a="prgot"]').click();
+    await A.page.click('#sheet [data-a="prdel"]'); await A.page.click('#sheet [data-a="prdel"]');
+    await A.page.waitForSelector("#ov.hide", { state: "attached" });
+    ok(await gotOf() === got0 + 25, "Eingetragene Prämie lässt sich löschen");
   }
 
   console.log("Werbelink-Portfolio");
@@ -630,6 +683,21 @@ try {
   await openTab(B.page, "acc");
   await B.page.click('#p-acc [data-a="settings"]');
   await B.page.waitForSelector('#sheet [data-a="zinstoggle"]');
+  ok(await B.page.locator('#sheet [data-a="export"], #sheet #import').count() === 0, "Kein Backup mehr zum Herunterladen oder Einspielen");
+  await B.page.click('#sheet [data-a="zinstoggle"]');
+  ok(await B.page.waitForFunction(() => /Wird gespeichert/.test(document.getElementById("synst").textContent), null, { timeout: 3000 }).then(() => true, () => false), "Nach einer Änderung: „Wird gespeichert …“ unter der E-Mail");
+  ok(await B.page.waitForFunction(() => document.getElementById("synst").textContent === "Mit deinem Konto abgeglichen", null, { timeout: 8000 }).then(() => true, () => false), "Danach wechselt es bei offenem Blatt auf „Mit deinem Konto abgeglichen“");
+  await B.page.click('#sheet [data-a="zinstoggle"]');
+
+  console.log("Neues Passwort zweimal");
+  await B.page.click('#sheet [data-a="newpw"]');
+  await B.page.fill("#npw", "Neues-Passwort-1");
+  await B.page.fill("#npw2", "Neues-Passwort-2");
+  await B.page.click("#nbtn");
+  ok((await B.page.textContent("#nerr")).includes("nicht gleich"), "Neues Passwort: Beide Eingaben müssen gleich sein");
+  await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  await B.page.click('#p-acc [data-a="settings"]');
+  await B.page.waitForSelector('#sheet [data-a="zinstoggle"]');
 
   console.log("Namen nur einmal");
   await B.page.click('#sheet [data-a="profedit"]');
@@ -691,7 +759,7 @@ try {
   await B.page.waitForSelector("#ob:not(.hide) #aem", { timeout: 10000 });
   ok(true, "Ben ist gelöscht und abgemeldet");
   const left = await fake.sql("select (select count(*) from public.friendships) f, (select count(*) from public.messages m join public.profiles p on p.id = m.user_id where p.first_name = 'Ben') m, (select count(*) from public.offers where bank = 'Neue Bank' and created_by is null) o");
-  ok(left.rows[0].f === "0" && left.rows[0].m === "0" && left.rows[0].o === "1", "Freundschaft und Beiträge weg, gemeldete Aktion bleibt ohne Namen");
+  ok(left.rows[0].f === 0 && left.rows[0].m === 0 && left.rows[0].o === 1, "Freundschaft und Beiträge weg, gemeldete Aktion bleibt ohne Namen");
   await syncNow(A.page);
   await openTab(A.page, "com");
   ok(!(await A.page.textContent("#p-com")).includes("Ben"), "Ben ist aus Annas Ranking verschwunden");
@@ -704,6 +772,7 @@ try {
   await A.page.click('#sheet [data-a="donewpw"]');
   ok((await A.page.textContent("#nerr")).includes("8 Zeichen"), "Zu kurzes Passwort wird abgelehnt");
   await A.page.fill("#npw", "Neues-Passwort-456");
+  await A.page.fill("#npw2", "Neues-Passwort-456");
   await A.page.click('#sheet [data-a="donewpw"]');
   ok(await toastHas(A.page, "Neues Passwort gespeichert"), "Passwort geändert");
 
@@ -725,6 +794,7 @@ try {
   ok(await c1.waitForSelector("#ob", { state: "detached", timeout: 3000 }).then(() => true, () => false), "Über den Mail-Link angemeldet, Einrichtung übersprungen");
   ok(!(await c1.evaluate(() => location.hash)).includes("access_token"), "Zugangsdaten verschwinden aus der Adresszeile");
   await c1.fill("#npw", "Wieder-Neu-789");
+  await c1.fill("#npw2", "Wieder-Neu-789");
   await c1.click('#sheet [data-a="donewpw"]');
   ok(await toastHas(c1, "Neues Passwort gespeichert"), "Neues Passwort über den Mail-Link festgelegt");
   const login = await c1.evaluate(async (api) => (await fetch(api + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "content-type": "application/json" },

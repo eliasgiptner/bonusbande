@@ -12,6 +12,8 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 /* Datumsspalten wie bei PostgREST als "JJJJ-MM-TT" liefern, nicht als JavaScript-Date */
 pg.types.setTypeParser(1082, (v) => v);
+/* Wie PostgREST: bigint kommt als Zahl, nicht als Text */
+pg.types.setTypeParser(20, (v) => Number(v));
 
 const ID = /^[a-z_][a-z0-9_]*$/;
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");

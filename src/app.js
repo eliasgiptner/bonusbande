@@ -3,7 +3,7 @@ import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd
 import { checkEligibility, ageTxt, schufaLevel } from "./lib/eligibility.js";
 import { FAQ, FAQ_QUELLEN, FAQ_STAND } from "./lib/faq.js";
 import { zinsCalc } from "./lib/zins.js";
-import { readJSON, writeJSON, keepBackup, validState, downloadJSON } from "./lib/storage.js";
+import { readJSON, writeJSON, keepBackup, validState } from "./lib/storage.js";
 import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
@@ -81,7 +81,7 @@ function myId(){var u=currentUser();return u?u.id:"";}
 function friends(){return C.people.filter(function(p){return p.rel==="friend";});}
 function person(id){if(!id||id==="me"||id===myId())return me();
 return C.people.filter(function(p){return p.id===id;})[0]||C.ranking.filter(function(p){return p.id===id;})[0]||{id:id,name:"Unbekannt"};}
-function offer(id){return id?C.pool.filter(function(o){return o.id===id;})[0]:null;}
+function offer(id){return id?C.pool.filter(function(o){return o.id===id;})[0]||(typeof ADM!=="undefined"?ADM.q:[]).filter(function(o){return o.id===id;})[0]:null;}
 function pool(){return C.pool.filter(function(o){return o.status==="ok"&&(!o.until||o.until>=todayIso);});}
 function poolColor(o){var i=0,s=String(o&&o.bank||"");for(var k=0;k<s.length;k++)i=(i*31+s.charCodeAt(k))>>>0;return COLORS[i%COLORS.length];}
 /* Ranking kommt fertig sortiert aus der Datenbank (ich + Freunde, laufender Monat) */
@@ -151,7 +151,7 @@ document.getElementById("nav").innerHTML=T.map(function(t){var dot=t[0]==="acc"&
 buildNav();
 
 /* ---------- Seite: Aktionen ---------- */
-var FOLD={wait:false,done:false};
+var FOLD={wait:false,done:false,pr:false,wb:false};
 /* Ab wann bei der Bank wieder Neukunde: Kündigung + Sperrfrist. null = Kündigungsdatum fehlt */
 function freeAt(a){var c=a.cancelled||a.cancel;return c?iso(addM(c,Number(a.lock)||0)):null;}
 function itemRow(a){var st=STAGES[a.stage],dt=st.k?a[st.k]:"",sd=a.sd||0,d0=dt?dd(dt):null,sub=dt?st.h+' '+fmt(dt)+(isEst(a,st.k)?' (geschätzt)':''):esc(a.cond);
@@ -195,7 +195,7 @@ h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.d
 h+='<div class="grp" style="margin-top:14px">';if(!list.length)h+='<div class="muted">An diesem Tag ist nichts zu tun</div>';
 list.forEach(function(e){h+='<button class="it" data-a="'+(e.act||'edit')+'" data-v="'+esc(e.a.id)+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+esc(e.label)+'</div></div>'+remLink(e.a,e.k,e)+'</button>';});
 h+='</div>';var td=todos();
-h+='<button class="cta'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'menu')+'"><span class="gi">'+ic("arrow",19)+'</span>Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
+h+='<button class="cta pri'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'menu')+'">Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
 
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
@@ -340,6 +340,8 @@ function brefKeep(){var v=vals();if(!BREF)return;if("bcode" in v)BREF.code=v.bco
 function renderAcc(){var P=S.profile,a=age(P.birth),got=0,open=0;
 var Y=todayIso.slice(0,4),later={};S.items.forEach(function(x){var v=Number(x.amount)||0;
 if(x.stage>=3){if((x.recv||todayIso).slice(0,4)===Y)got+=v;}else{var py=(x.payout||todayIso).slice(0,4);if(py===Y)open+=v;else if(py>Y)later[py]=(later[py]||0)+v;}});
+/* Werber-Prämien zählen mit (auch sie fallen unter die 256-€-Freigrenze) */
+(S.wp||[]).concat(S.pr||[]).forEach(function(w){if((w.recv||todayIso).slice(0,4)===Y)got+=Number(w.amount)||0;});
 var taxT={yes:"Einkommen über Grundfreibetrag",no:"Einkommen unter Grundfreibetrag","":"Einkommen nicht angegeben"}[P.tax||""];
 var h='<div class="prof"><button class="pw pwb" data-a="photomenu" aria-label="Profilbild ändern">'+av(me(),96)+'<span class="camb">'+ic("cam",16,2)+'</span></button><div class="pn">'+esc(P.name||"Dein Profil")+'</div>';
 h+='<div class="pbtns"><button class="pill" data-a="settings">'+ic("acc",16)+'Profil und Einstellungen</button></div></div>';
@@ -352,7 +354,7 @@ var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
 var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
 h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-if(currentUser()||(S.wp||[]).length)h+=werbungenHtml();
+h+=verdientHtml();
 /* Werbe-Art „nachträglich melden“: Wen muss ich bei der Bank melden? */
 var tm=(C.referrals||[]).filter(function(x){return x.kind==="nachtraeglich"&&!x.reported;});
 if(tm.length){h+=sec("Zu melden",tm.length)+'<div class="grp">'+tm.map(function(x){var late=x.claimUntil&&x.claimUntil<todayIso;
@@ -384,7 +386,6 @@ var taxT={yes:"Über dem Grundfreibetrag",no:"Unter dem Grundfreibetrag","":"Nic
 h+=sec("Deine Angaben")+'<div class="grp"><div class="kv"><span>Name</span><span>'+esc(P.name||"–")+'</span></div><div class="kv"><span>Geburtsdatum</span><span>'+(P.birth?fmt(P.birth)+(a!==null?' ('+a+' Jahre)':''):'fehlt')+'</span></div><div class="kv"><span>Einkommen</span><span>'+taxT+'</span></div><div class="kv"><span>Kapital</span><span>'+(P.cap?eur(P.cap)+(P.capVis==='friends'?' · Freunde sehen es':' · nur für dich'):'nicht angegeben')+'</span></div>'+
 '<button class="it" data-a="profedit"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Daten ändern</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
 h+=accountHtml();
-h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">'+(currentUser()?'Deine Daten sind in deinem Konto gesichert. Das Backup ist eine zusätzliche Kopie für dich.':'Ohne Konto liegen deine Daten nur auf diesem Gerät. Mach ab und zu ein Backup oder leg ein Konto an.')+'</p>';
 h+=sec("Einstellungen")+'<div class="grp"><button class="it" data-a="zinstoggle"><span class="ico">'+ic("trend")+'</span><div class="m"><div class="t">Zinshopping-Tab</div><div class="s">Tagesgeld-Zinsen vergleichen und mitrechnen</div></div><span class="sw'+(P.zins?" on":"")+'"><i></i></span></button>'+
 '<button class="it" data-a="pushtoggle" id="pushrow"><span class="ico">'+ic("bell")+'</span><div class="m"><div class="t">Benachrichtigungen</div><div class="s" id="pushs">Fristen, Antworten und Freundschaftsanfragen aufs Handy</div></div><span class="sw" id="pushsw"><i></i></span></button></div>';
 sheet(h,keep===true);pushShow();}
@@ -414,7 +415,7 @@ function setOpen(){return !!document.getElementById("setx")&&!document.getElemen
 function openPhoto(){var P=S.profile;sheet('<div style="text-align:center;padding:4px 0 14px">'+av(me(),88)+'</div>'+H("Profilbild")+'<div class="grp"><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit;cursor:pointer"><span class="ico ac">'+ic("cam")+'</span><div class="m"><div class="t">'+(P.photo?'Anderes Foto wählen':'Foto wählen')+'</div></div><input type="file" id="photo" accept="image/*" hidden></label>'+(P.photo?'<button class="it" data-a="rmphoto"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger">Profilbild entfernen</div></div></button>':'')+'</div>');}
 var tab="cal",DOCKED=false;
 function show(t){if(t==="zins"&&!S.profile.zins)t="cal";tab=t;["todo","cal","zins","com","acc"].forEach(function(x){document.getElementById("p-"+x).classList.toggle("hide",x!==t);});
-document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);}
+document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);LOCKY=0;if(document.documentElement.classList.contains("lock"))document.body.style.top="0px";}
 /* Schon gestartete Pool-Aktionen ohne Eröffnungs-Frist bekommen sie nachträglich (Ende der Aktion minus 2 Tage) */
 function fillOpenBy(){var ch=false;S.items.forEach(function(a){var po=a.poolId?offer(a.poolId):null;if(po&&po.parts&&po.parts.length&&!(a.parts&&a.parts.length)&&a.stage<=1){a.parts=normParts(po.parts);a.pd=a.parts.map(function(){return 0;});ch=true;}if(a.stage===0&&!a.open&&a.poolId){var o=offer(a.poolId),d=o?openBy(o.until,todayIso):"";if(d){a.open=d;ch=true;}}else if(planStage(a))ch=true;});if(ch)save();}
 /* Nach jedem Schritt die nächste Frist setzen, aus den Fristen der Aktion (0006_fristen.sql).
@@ -438,6 +439,10 @@ function render(){fillOpenBy();({todo:renderTodo,cal:renderCal,zins:renderZins,c
 function sheet(h,keep,full){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.classList.toggle("full",!!full);el.innerHTML='<div class="grab" aria-hidden="true"><i></i></div>'+h;ov.classList.remove("hide");el.style.transform="";
 el.classList.toggle("in",!was);el.scrollTop=keep?y:0;}
 var cur=null;
+/* Seite hinter dem Blatt festhalten. Nur overflow:hidden reicht auf dem iPhone nicht: Beim Tippen in ein
+   Textfeld schiebt Safari sonst die Seite dahinter, und der Cursor sitzt eine Zeile neben dem Text. */
+var LOCKY=0;function pageLock(on){var r=document.documentElement,b=document.body;if(on===r.classList.contains("lock"))return;
+if(on){LOCKY=window.scrollY||0;b.style.top=-LOCKY+"px";r.classList.add("lock");}else{r.classList.remove("lock");b.style.top="";window.scrollTo(0,LOCKY);}}
 function closeSheet(){document.getElementById("ov").classList.add("hide");cur=null;FROMDECK=false;render();}
 /* Sheet nach unten ziehen zum Schließen: am Griff immer, im Inhalt nur, wenn er ganz oben ist.
    Solange ein Sheet offen ist, bleibt die Seite dahinter stehen. */
@@ -456,7 +461,9 @@ el.addEventListener("touchend",end);el.addEventListener("touchcancel",end);
 el.addEventListener("mousedown",function(e){if(e.button===0&&e.target.closest(".grab")){start(e.clientX,e.clientY,e.target);e.preventDefault();}});
 window.addEventListener("mousemove",function(e){if(y0!=null&&grab)move(e.clientX,e.clientY,e);});window.addEventListener("mouseup",end);
 ov.addEventListener("touchmove",function(e){if(e.target===ov&&e.cancelable)e.preventDefault();},{passive:false});
-new MutationObserver(function(){document.documentElement.classList.toggle("lock",!ov.classList.contains("hide"));}).observe(ov,{attributes:true,attributeFilter:["class"]});})();
+/* Auch Einrichtung und Einführung (ganzer Bildschirm) halten die Seite dahinter fest */
+var open=function(id){var e=document.getElementById(id);return !!e&&!e.classList.contains("hide")&&!e.classList.contains("out");};
+new MutationObserver(function(){pageLock(open("ov")||open("ob")||open("intro"));}).observe(document.body,{attributes:true,attributeFilter:["class"],childList:true,subtree:true});})();
 function toast(m){var d=document.getElementById("toast");d.textContent=m;d.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){d.classList.add("hide");},2800);}
 function fld(l,k,t,ph,v){return'<label>'+l+'</label><input data-f="'+k+'" type="'+t+'" value="'+esc(v==null?"":v)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(t==="number"?' inputmode="decimal"':'')+'>';}
 function bankInp(at,v,ph){return'<div class="bwrap"><input '+at+' type="text" data-bank autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'+esc(ph)+'" value="'+esc(v==null?"":v)+'"><div class="bsug" aria-live="polite"></div></div>';}
@@ -483,7 +490,9 @@ var h=backBtn("menu","Zurück")+H("Aktion starten")+'<div class="grp">';
 if(!C.pool.length&&!navigator.onLine)h+='<div class="muted">Offline. Die Aktionen werden geladen, sobald du wieder online bist.</div>';
 else if(!pool().length)h+='<div class="muted">Noch keine Aktionen im Pool. Kennst du eine? Melde sie, das Prämio-Team prüft sie.</div>';
 else if(!list.length)h+='<div class="muted">Alle Aktionen laufen schon bei dir</div>';
-list.forEach(function(x){h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="s fee">'+esc(feeShort(x.o))+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
+/* Pro Bank nur die beste Aktion: Wer eine nimmt, ist für die anderen derselben Bank kein Neukunde mehr */
+var nb={},one={};list.forEach(function(x){var k=bankKey(x.o.bank);nb[k]=(nb[k]||0)+1;});list=list.filter(function(x){var k=bankKey(x.o.bank);if(one[k])return false;one[k]=1;return true;});
+list.forEach(function(x){var pr=nb[bankKey(x.o.bank)]>1&&x.o.product?x.o.product.replace(/\s*\(.*\)\s*$/,""):"";h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(pr?'<div class="s prod">'+esc(pr)+'</div>':'')+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="s fee">'+esc(feeShort(x.o))+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
 h+='</div><p class="note">Angaben aus der Community, vom Prämio-Team geprüft. Die Bedingungen der Bank gelten, prüf sie vor dem Start auf deren Website.</p><div class="btns"><button class="btn" data-a="submit">Bank fehlt? Aktion melden</button></div>';sheet(h);}
 
 /* Kontoführung: wann ist das Konto kostenlos? (0010_kontofuehrung.sql) */
@@ -602,18 +611,22 @@ if(o.payDate)r+='<div class="kv"><span>Prämie</span><span>bis '+fmt(o.payDate)+
 if(known(o.keepM))r+='<div class="kv"><span>Konto behalten</span><span>'+(Number(o.keepM)?'mindestens '+o.keepM+' Monate':'bis zur Prämie')+'</span></div>';return r;}
 function openSubmit(editId){var E=editId?offer(editId):null;if(!currentUser()){sheet(H("Prämienaktion melden")+needLogin("Um eine Aktion zu melden, brauchst du ein Konto. So kann das Prämio-Team bei Fragen nachhaken, und du bekommst die Ranking-Punkte."));return;}
 var o=E||{},z=function(v){return v?v:"";},z0=function(v){return known(v)?v:"";};
-var h=(E?backBtn("offer","Zurück",E.id)+H("Aktion bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Änderungen gelten sofort für alle.</p>':backBtn("menu","Zurück")+H("Prämienaktion melden")+'<p class="note" style="margin-top:-8px">'+(C.admin?'Admin: Die Aktion geht sofort für alle live.':'Das Prämio-Team prüft deine Angaben, bevor die Aktion für alle sichtbar wird. Freigegebene Aktionen bringen dir 3 Ranking-Punkte.')+'</p>');
-h+=bankFld("Bank","bank","z. B. DKB",o.bank)+fld("Prämie in €","amount","number","100",o.amount)+fld("Bedingungen","cond","text","z. B. 3 Monate Geldeingang ab 700 €",o.cond)+(o.sn?'<div class="row" style="gap:8px"><div>'+fld("Anzahl Schritte (alt, lieber Bausteine)","sn","number","5",z(o.sn))+'</div><div>'+fld("Was ist ein Schritt?","su","text","Kartenzahlungen",o.su)+'</div></div>':'')+fld("Link zur Aktion","link","url","https://",o.link)+fld("Aktion läuft bis","until","date","",o.until);
+var h=(E?(E.status==="review"?backBtn("admin","Admin-Bereich")+H("Meldung bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Nach dem Speichern noch freigeben.</p>':backBtn("offer","Zurück",E.id)+H("Aktion bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Änderungen gelten sofort für alle.</p>'):backBtn("menu","Zurück")+H("Prämienaktion melden")+'<p class="note" style="margin-top:-8px">'+(C.admin?'Admin: Die Aktion geht sofort für alle live.':'Das Prämio-Team prüft deine Angaben, bevor die Aktion für alle sichtbar wird. Freigegebene Aktionen bringen dir 3 Ranking-Punkte.')+'</p>');
+h+='<p class="note" style="margin:0 4px 6px">Mit * markiert: Pflicht.</p>'+(SUBDRAFT&&!E?'<div class="box" id="subdraft"><div class="s">Dein Entwurf von vorhin ist wieder da.</div><div class="btns" style="margin-top:8px"><button class="btn" data-a="subdrop">Verwerfen</button></div></div>':'')+bankFld("Bank *","bank","z. B. DKB",o.bank)+fld("Prämie in € *","amount","number","100",o.amount)+fld("Bedingungen *","cond","text","z. B. 3 Monate Geldeingang ab 700 €",o.cond)+(o.sn?'<div class="row" style="gap:8px"><div>'+fld("Anzahl Schritte (alt, lieber Bausteine)","sn","number","5",z(o.sn))+'</div><div>'+fld("Was ist ein Schritt?","su","text","Kartenzahlungen",o.su)+'</div></div>':'')+fld("Link zur Aktion","link","url","https://",o.link)+fld("Aktion läuft bis","until","date","",o.until);
 h+=sec("Fristen aus den Bedingungen")+'<p class="note" style="margin:-4px 4px 10px">Leer lassen, was nicht in den Bedingungen steht. Die App schätzt dann und zeigt das an.</p><div class="row" style="gap:8px"><div>'+fld("Bedingungen in (Monaten)","condM","number","z. B. 3",z0(o.condM))+'</div><div>'+fld("oder bis (Datum)","condUntil","date","",o.condUntil)+'</div></div><div class="row" style="gap:8px"><div>'+fld("Prämie nach (Monaten)","payM","number","z. B. 4",z0(o.payM))+'</div><div>'+fld("oder bis (Datum)","payDate","date","",o.payDate)+'</div></div>'+fld("Konto behalten (Monate, 0 = nur bis zur Prämie)","keepM","number","z. B. 12",z0(o.keepM));
 SUBP=normParts(o.parts);h+=sec("Bedingungen als Bausteine")+'<p class="note" style="margin:-4px 4px 10px">Freiwillig, aber hilfreich: Jede Bedingung einzeln, damit man sie in der App abhaken kann. Nur was in den Bedingungen steht, Unbekanntes leer lassen.</p><div id="sparts"></div>'+partForm();
 h+=sec("Kontoführung")+'<p class="note" style="margin:-4px 4px 10px">Wann ist das Konto kostenlos? Nur aus dem Preisverzeichnis bzw. der Seite der Bank, sonst leer lassen.</p><div class="row" style="gap:8px"><div>'+fld("Sonst € im Monat (0 = immer kostenlos)","fee","text","z. B. 4,90",known(o.fee)?String(o.fee).replace(".",","):"").replace('type="text"','type="text" inputmode="decimal"')+'</div><div>'+fld("Kostenlos ab Geldeingang €","freeIn","number","z. B. 700",z(o.freeIn))+'</div></div>'+fld("Kostenlos unter (Jahre)","freeAge","number","z. B. 28",z(o.freeAge))+'<label class="ckl"><input type="checkbox" data-f="freeEdu"'+(o.freeEdu?' checked':'')+'> Alter zählt nur in Schule, Ausbildung oder Studium</label>'+fld("Weitere Wege oder Einschränkungen","feeNote","text","z. B. oder 3 Zahlungen mit Apple Pay im Monat",o.feeNote);
 var sel=function(l,k,opts,v){return'<label>'+l+'</label><select data-f="'+k+'">'+opts.map(function(x){return'<option value="'+x[0]+'"'+(String(v)===x[0]?' selected':'')+'>'+esc(x[1])+'</option>';}).join("")+'</select>';},tri=function(v){return v===true?"ja":v===false?"nein":"";};
-h+=sec("Wer darf mitmachen")+'<p class="note" style="margin:-4px 4px 10px">Alter und Sperrfrist stehen weiter unten. Unbekanntes leer lassen.</p><label class="ckl"><input type="checkbox" data-f="lockNever"'+(o.lockNever?' checked':'')+'> Nur wer noch nie Kunde der Bank war</label>'+sel("Was zählt für die Sperrfrist?","lockScope",[["","steht nicht da"],["konto","nur ein früheres Girokonto"],["alle","jedes Produkt (auch Depot, Tagesgeld, Karte)"]],o.lockScope||"")+sel(esc("Kunden anderer Banken derselben Gruppe"+(siblings(o.bank).length?" ("+siblings(o.bank).join(", ")+")":" (z. B. comdirect bei der Commerzbank)")+"?"),"lockGroup",[["","steht nicht da"],["ja","ausgeschlossen"],["nein","dürfen mitmachen"]],tri(o.lockGroup))+fld("Auch ausgeschlossen: Kunden von","lockBanks","text","weitere Banken (Komma-Liste)",o.lockBanks)+sel("Wohnsitz in Deutschland nötig?","residentDe",[["","steht nicht da"],["ja","ja"]],tri(o.residentDe))+fld("Gilt für welches Konto?","product","text","z. B. Giro pur, Giro plus (nicht Basiskonto)",o.product);
+h+=sec("Wer darf mitmachen")+'<p class="note" style="margin:-4px 4px 10px">Unbekanntes leer lassen. Nur die Sperrfrist ist Pflicht.</p><div class="row" style="gap:8px"><div>'+fld("Mindestalter","minAge","number","18",E?z(o.minAge):18)+'</div><div>'+fld("Höchstalter","maxAge","number","keins",z(o.maxAge))+'</div></div>'+fld("Sperrfrist: so viele Monate kein Konto bei der Bank *","lock","number","z. B. 12 (0 = keine)",E?o.lock:"")+'<label class="ckl"><input type="checkbox" data-f="lockNever"'+(o.lockNever?' checked':'')+'> Nur wer noch nie Kunde der Bank war</label>'+sel("Was zählt für die Sperrfrist?","lockScope",[["","steht nicht da"],["konto","nur ein früheres Girokonto"],["alle","jedes Produkt (auch Depot, Tagesgeld, Karte)"]],o.lockScope||"")+sel(esc("Kunden anderer Banken derselben Gruppe"+(siblings(o.bank).length?" ("+siblings(o.bank).join(", ")+")":" (z. B. comdirect bei der Commerzbank)")+"?"),"lockGroup",[["","steht nicht da"],["ja","ausgeschlossen"],["nein","dürfen mitmachen"]],tri(o.lockGroup))+fld("Auch ausgeschlossen: Kunden von","lockBanks","text","weitere Banken (Komma-Liste)",o.lockBanks)+sel("Wohnsitz in Deutschland nötig?","residentDe",[["","steht nicht da"],["ja","ja"]],tri(o.residentDe))+fld("Gilt für welches Konto?","product","text","z. B. Giro pur, Giro plus (nicht Basiskonto)",o.product);
 h+=sec("Was du bekommst")+sel("Art der Prämie","payKind",[["","Geld"],["gutschein","Gutschein"],["punkte","Punkte"],["zins","Zinsbonus"],["sache","Sachprämie"]],o.payKind||"")+fld("Genauer (bei Gutschein, Punkten …)","payNote","text","z. B. Amazon-Gutschein",o.payNote)+'<p class="note" style="margin:4px 4px 0">Oben bei „Prämie in €“ immer den Wert in Euro eintragen.</p>';
 h+=sec("Wichtig beim Antrag")+fld("Aktionscode","code","text","nur wenn man ihn eingeben muss",o.code)+'<div class="row" style="gap:8px"><div>'+sel("Eröffnen","openVia",[["","egal / steht nicht da"],["online","nur online"],["filiale","nur in der Filiale"]],o.openVia||"")+'</div><div>'+sel("Legitimation","ident",[["","egal / steht nicht da"],["video","nur Video-Ident"],["post","nur Post-Ident"],["eid","nur Online-Ausweis"]],o.ident||"")+'</div></div>'+sel("Mit Kunden werben Kunden kombinierbar?","refCombo",[["","steht nicht da"],["ja","ja"],["nein","nein"]],tri(o.refCombo))+'<div class="row" style="gap:8px"><div>'+fld("Quelle (Link)","source","url","https://",o.source)+'</div><div>'+fld("Geprüft am","checked","date","",o.checked||(E?"":todayIso))+'</div></div>';
-SUBW=normParts(o.refParts);h+=sec("Werber-Prämie")+'<p class="note" style="margin:-4px 4px 10px">Was bekommt, wer jemanden wirbt, und wann? Nur was in den Bedingungen der Bank steht, sonst leer lassen. Die App erinnert den Werber dann am Tag nach der Auszahlung.</p><div class="row" style="gap:8px"><div>'+fld("Werber-Prämie in €","refBonus","number","z. B. 50",z0(o.refBonus))+'</div><div>'+fld("Auszahlung nach (Tagen)","refDays","number","z. B. 30",z0(o.refDays))+'</div></div>'+sel("Fällig, wenn die geworbene Person …","refWhen",[["","steht nicht da"],["eroeffnung","ihr Konto eröffnet hat"],["bedingungen","ihre Bedingungen erfüllt hat"],["praemie","ihre Prämie bekommen hat"]],o.refWhen||"")+'<p class="note" style="margin:4px 4px 6px">Muss die geworbene Person für die Werber-Prämie noch mehr tun als für ihre eigene? Dann diese Bedingungen oben im Baukasten mit „Nur zusätzlich für die Werber-Prämie“ hinzufügen.</p><div id="swparts"></div>';
-h+='<div class="row" style="gap:8px"><div>'+fld("Mindestalter","minAge","number","18",E?z(o.minAge):18)+'</div><div>'+fld("Höchstalter","maxAge","number","keins",z(o.maxAge))+'</div></div><div class="row" style="gap:8px"><div>'+fld("Sperre (Monate)","lock","number","12",E?o.lock:"")+'</div><div>'+fld("Werbelimit","refLimit","number","keins",z(o.refLimit))+'</div></div>';
-h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns"><button class="btn pri" id="subbtn" data-a="dosubmit"'+(E?' data-v="'+E.id+'"':'')+'>'+(E?'Speichern':'Zur Prüfung senden')+'</button></div>';sheet(h);renderSubParts();}
+SUBW=normParts(o.refParts);h+=sec("Werber-Prämie")+'<p class="note" style="margin:-4px 4px 10px">Was bekommt, wer jemanden wirbt, und wann? Nur was in den Bedingungen der Bank steht, sonst leer lassen. Die App erinnert den Werber dann am Tag nach der Auszahlung.</p><div class="row" style="gap:8px"><div>'+fld("Werber-Prämie in €","refBonus","number","z. B. 50",z0(o.refBonus))+'</div><div>'+fld("Auszahlung nach (Tagen)","refDays","number","z. B. 30",z0(o.refDays))+'</div></div>'+fld("Werbelimit (Personen je Werber)","refLimit","number","keins",z(o.refLimit))+sel("Fällig, wenn die geworbene Person …","refWhen",[["","steht nicht da"],["eroeffnung","ihr Konto eröffnet hat"],["bedingungen","ihre Bedingungen erfüllt hat"],["praemie","ihre Prämie bekommen hat"]],o.refWhen||"")+'<p class="note" style="margin:4px 4px 6px">Muss die geworbene Person für die Werber-Prämie noch mehr tun als für ihre eigene? Dann diese Bedingungen oben im Baukasten mit „Nur zusätzlich für die Werber-Prämie“ hinzufügen.</p><div id="swparts"></div>';
+h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns"><button class="btn pri" id="subbtn" data-a="dosubmit"'+(E?' data-v="'+E.id+'"':'')+'>'+(E?'Speichern':'Zur Prüfung senden')+'</button></div>';if(SUBDRAFT&&!E){SUBP=SUBDRAFT.p.slice();SUBW=SUBDRAFT.w.slice();}sheet(h);if(SUBDRAFT&&!E)fillDraft(SUBDRAFT);renderSubParts();}
+/* Entwurf beim Melden: Schließt sich das Blatt aus Versehen, ist beim nächsten Öffnen alles wieder da */
+var SUBDRAFT=null;
+function keepDraft(){var b=document.getElementById("subbtn");if(!b||b.dataset.v)return;var f=function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');return e?e.value.trim():"";};if(!f("bank")&&!f("amount")&&!f("cond")&&!SUBP.length&&!SUBW.length)return;var ck={};document.querySelectorAll('#sheet input[type="checkbox"][data-f]').forEach(function(e){ck[e.dataset.f]=e.checked;});SUBDRAFT={v:vals(),ck:ck,p:SUBP.slice(),w:SUBW.slice()};}
+function fillDraft(d){document.querySelectorAll("#sheet [data-f]").forEach(function(e){var k=e.dataset.f;if(e.type==="checkbox"){if(k in d.ck)e.checked=d.ck[k];}else if(k in d.v)e.value=d.v[k];});}
+document.getElementById("sheet").addEventListener("input",keepDraft);document.getElementById("sheet").addEventListener("change",keepDraft);
 /* Baukasten für Bedingungs-Bausteine (Melden und Bearbeiten). Die Liste liegt in SUBP. */
 var SUBP=[],SUBW=[];
 function partForm(){return'<div class="box"><div class="t">Baustein hinzufügen</div><label>Für wen?</label><select data-f="pfor"><option value="">Bedingung für die Prämie der Aktion</option><option value="w">Nur zusätzlich für die Werber-Prämie</option></select><label>Was?</label><select data-f="pt">'+Object.keys(PTYPES).map(function(k){return'<option value="'+k+'">'+esc(PTYPES[k][0])+'</option>';}).join("")+'</select>'+
@@ -622,10 +635,16 @@ function partForm(){return'<div class="box"><div class="t">Baustein hinzufügen<
 '<div class="row" style="gap:8px"><div>'+fld("Ab Monat","pab","number","z. B. 2")+'</div><div>'+fld("Innerhalb (Monate)","pbis","number","z. B. 3")+'</div></div>'+fld("oder bis (Datum)","pdate","date","")+
 fld("Hinweis bzw. Bedingung bei „Sonstiges“","ptxt","text","z. B. keine Eigenüberweisungen")+'<label class="ckl"><input type="checkbox" data-f="popt"> Freiwillig (Zusatzprämie)</label>'+fld("Teilprämie €","pamt","number","keine")+
 '<p class="note" id="perr" style="color:var(--no)"></p><div class="btns"><button class="btn" data-a="padd">Baustein hinzufügen</button></div></div>';}
-function renderSubParts(){var ew=document.getElementById("swparts");if(ew)ew.innerHTML=SUBW.length?'<div class="grp">'+partRows(SUBW,"").map(function(x,i){return'<div class="it flat"><div class="m">'+x+'</div><button class="nb" style="width:32px;height:32px" data-a="pwdel" data-v="'+i+'" aria-label="Baustein entfernen">'+ic("x",14)+'</button></div>';}).join("")+'</div>':'';
+function renderSubParts(){keepDraft();var ew=document.getElementById("swparts");if(ew)ew.innerHTML=SUBW.length?'<div class="grp">'+partRows(SUBW,"").map(function(x,i){return'<div class="it flat"><div class="m">'+x+'</div><button class="nb" style="width:32px;height:32px" data-a="pwdel" data-v="'+i+'" aria-label="Baustein entfernen">'+ic("x",14)+'</button></div>';}).join("")+'</div>':'';
 var el=document.getElementById("sparts");if(!el)return;
 el.innerHTML=SUBP.length?'<div class="grp">'+partRows(SUBP,"").map(function(x,i){return'<div class="it flat"><div class="m">'+x+'</div><button class="nb" style="width:32px;height:32px" data-a="pdel" data-v="'+i+'" aria-label="Baustein entfernen">'+ic("x",14)+'</button></div>';}).join("")+'</div>':'<div class="grp"><div class="muted">Noch keine Bausteine. Dann zählt die App nur die Schritte oben.</div></div>';}
-function offerVals(v){var e="";if(!v.bank.trim()||!v.cond.trim())e="Bitte mindestens Bank und Bedingungen eintragen.";
+function offerVals(v,isNew){var e="",n=function(x){return String(x==null?"":x).trim();};if(!v.bank.trim()||!v.cond.trim())e="Bitte mindestens Bank und Bedingungen eintragen.";
+else if(!(num(v.amount)>0))e="Bitte trag die Prämie in Euro ein (bei Gutschein oder Sachprämie den Wert).";
+else if(!n(v.lock)||!(Number(v.lock)>=0&&Number(v.lock)<=120))e="Bitte trag die Sperrfrist in Monaten ein (0 bis 120, 0 = keine). Sie steht in den Bedingungen, z. B. „in den letzten 12 Monaten kein Girokonto“.";
+else if(n(v.maxAge)&&num(v.maxAge)>0&&num(v.minAge)>num(v.maxAge))e="Das Mindestalter ist höher als das Höchstalter.";
+else if(isNew&&v.until&&v.until<todayIso)e="Das Enddatum liegt in der Vergangenheit. Läuft die Aktion noch?";
+else if(n(v.condM)&&v.condUntil)e="Bei „Bedingungen in“ bitte nur Monate oder ein Datum eintragen, nicht beides.";
+else if(n(v.payM)&&v.payDate)e="Bei „Prämie nach“ bitte nur Monate oder ein Datum eintragen, nicht beides.";
 else if(v.bank.trim().length>60)e="Der Bankname ist zu lang (höchstens 60 Zeichen).";
 else if(v.cond.trim().length>500)e="Die Bedingungen sind zu lang (höchstens 500 Zeichen).";
 else if(v.link.trim()&&!safe(v.link.trim()))e="Der Link muss mit https:// beginnen und darf keine Leerzeichen enthalten.";
@@ -635,11 +654,11 @@ else if(String(v.source||"").trim()&&!safe(String(v.source).trim()))e="Die Quell
 else if(/\s/.test(String(v.code||"").trim()))e="Der Aktionscode darf keine Leerzeichen enthalten.";
 else if(String(v.feeNote||"").trim().length>300)e="Der Hinweis zur Kontoführung ist zu lang (höchstens 300 Zeichen).";
 return e;}
-async function doSubmit(editId){var v=vals();v.bank=bankName(v.bank);var e=offerVals(v),b=document.getElementById("subbtn");if(e){document.getElementById("err").textContent=e;return;}
+async function doSubmit(editId){var v=vals();v.bank=bankName(v.bank);var e=offerVals(v,!editId),b=document.getElementById("subbtn");if(e){document.getElementById("err").textContent=e;return;}
 b.disabled=true;b.textContent="Wird gesendet …";
 var f={bank:v.bank,amount:num(v.amount),cond:v.cond,sn:num(v.sn),su:v.su,link:v.link,until:v.until,minAge:num(v.minAge),maxAge:num(v.maxAge),lock:num(v.lock),refLimit:num(v.refLimit),condM:v.condM,condUntil:v.condUntil,payM:v.payM,payDate:v.payDate,keepM:v.keepM,parts:SUBP.slice(),fee:v.fee,freeIn:v.freeIn,freeAge:v.freeAge,freeEdu:!!(document.querySelector('#sheet [data-f="freeEdu"]')||{}).checked,feeNote:v.feeNote,lockNever:!!(document.querySelector('#sheet [data-f="lockNever"]')||{}).checked,lockScope:v.lockScope,lockBanks:v.lockBanks,lockGroup:v.lockGroup,residentDe:v.residentDe,product:v.product,payKind:v.payKind||"geld",payNote:v.payNote,code:v.code,openVia:v.openVia,ident:v.ident,refCombo:v.refCombo,source:v.source,checked:v.checked,refBonus:v.refBonus,refWhen:v.refWhen,refDays:v.refDays,refParts:SUBW.slice()};
-if(editId){try{f.schufa=!!(offer(editId)||{}).schufa;await CM.updateOffer(editId,f);await CM.loadPublic();toast("Gespeichert.");openOffer(editId);}catch(x){document.getElementById("err").textContent=niceError(x);b.disabled=false;b.textContent="Speichern";}return;}
-var nx=null;try{nx=await CM.submitOffer(f);}
+if(editId){try{var rvw=(offer(editId)||{}).status==="review";f.schufa=!!(offer(editId)||{}).schufa;await CM.updateOffer(editId,f);await CM.loadPublic();toast("Gespeichert.");if(rvw)openAdmin();else openOffer(editId);}catch(x){document.getElementById("err").textContent=niceError(x);b.disabled=false;b.textContent="Speichern";}return;}
+var nx=null;try{nx=await CM.submitOffer(f);SUBDRAFT=null;}
 catch(x){document.getElementById("err").textContent=niceError(x);b.disabled=false;b.textContent="Zur Prüfung senden";return;}
 if(nx.status==="ok"){toast("Veröffentlicht. Die Aktion steht jetzt im Pool.");openOffer(nx.id);return;}
 sheet('<div style="text-align:center;padding:20px 8px"><span class="ico ac" style="width:64px;height:64px;margin:0 auto">'+ic("check",30,2.2)+'</span><h1 style="margin-top:16px">Eingereicht</h1><p style="color:var(--mu);margin:0">Deine Aktion bei <b style="color:var(--ink)">'+esc(v.bank.trim())+'</b> ist jetzt in Prüfung. Nach der Freigabe steht sie für alle im Aktions-Pool, und du bekommst Ranking-Punkte. Den Stand siehst du unter Konto.</p></div><div class="btns"><button class="btn" data-a="close">Fertig</button><button class="btn pri" data-a="startnew" data-v="'+nx.id+'">Selbst starten</button></div>');}
@@ -650,9 +669,15 @@ var ADM={q:[],m:[]};
 async function openAdmin(){if(!C.admin)return;sheet(H("Admin-Bereich")+'<div class="muted">Lädt …</div>');
 try{var r=await Promise.all([CM.adminQueue(),CM.openReports()]);ADM.q=r[0];ADM.m=r[1];}catch(e){sheet(H("Admin-Bereich")+'<p class="note">'+esc(niceError(e))+'</p>');return;}
 renderAdmin();}
+/* Weitere Angaben einer gemeldeten Aktion, damit man vor dem Freigeben alles sieht */
+function admMore(o){var sr=safe(o.source),x=[o.product?'Gilt für: '+esc(o.product):'',feeShort(o)?esc(feeShort(o)):'',
+o.condM?'Bedingungen in '+o.condM+' Mon.':o.condUntil?'Bedingungen bis '+fmt(o.condUntil):'',o.payM?'Prämie nach '+o.payM+' Mon.':o.payDate?'Prämie bis '+fmt(o.payDate):'',
+known(o.refBonus)?'Werber-Prämie '+eur(o.refBonus):'',o.code?'Aktionscode '+esc(o.code):'',o.checked?'geprüft am '+fmt(o.checked):''].filter(Boolean);
+return(x.length?'<div class="s" style="margin-top:6px">'+x.join(' · ')+'</div>':'')+(sr?'<a href="'+esc(sr)+'" target="_blank" rel="noopener noreferrer" class="s" style="color:var(--ac);display:inline-flex;gap:4px;align-items:center;margin-top:6px;margin-right:14px">Quelle prüfen '+ic("ext",13)+'</a>':'<div class="s" style="margin-top:6px;color:var(--wa)">Keine Quelle angegeben</div>')+
+'<button class="inl" style="display:block;margin-top:8px;font-weight:500" data-a="offeredit" data-v="'+o.id+'">Alle Angaben ansehen und bearbeiten</button>';}
 function renderAdmin(){var rv=ADM.q,h=H("Admin-Bereich")+sec("In Prüfung",rv.length);
 if(!rv.length)h+='<div class="grp"><div class="muted">Nichts zu prüfen</div></div>';
-rv.forEach(function(o){var lk=safe(o.link);h+='<div class="box"><div style="display:flex;gap:12px;align-items:center">'+mono(o.bank,"#6b7280")+'<div class="m" style="flex:1"><div class="t">'+esc(o.bank)+'</div><div class="s">von '+esc(o.byName)+'</div></div><span class="amt">'+eur(o.amount)+'</span></div><div style="margin-top:12px;font-size:14px">'+esc(o.cond)+'</div>'+(o.parts&&o.parts.length?'<div class="s" style="margin-top:8px">'+partRows(o.parts,"").join("")+'</div>':'')+'<div class="s" style="margin-top:4px">'+(o.sn?o.sn+' '+esc(o.su)+' · ':'')+'Alter '+ageTxt(o)+' · Sperre '+(o.lock||0)+' Monate'+(o.refLimit?' · Werbelimit '+o.refLimit:'')+(o.until?' · bis '+fmt(o.until):'')+'</div>'+(lk?'<a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" class="s" style="color:var(--ac);display:inline-flex;gap:4px;align-items:center;margin-top:6px">Link prüfen '+ic("ext",13)+'</a>':'<div class="s" style="margin-top:6px">Kein Link angegeben</div>')+'<div class="btns" style="margin-top:14px"><button class="btn del" data-a="reject" data-v="'+o.id+'">Ablehnen</button><button class="btn dark" data-a="approve" data-v="'+o.id+'">Freigeben</button></div></div>';});
+rv.forEach(function(o){var lk=safe(o.link);h+='<div class="box"><div style="display:flex;gap:12px;align-items:center">'+mono(o.bank,"#6b7280")+'<div class="m" style="flex:1"><div class="t">'+esc(o.bank)+'</div><div class="s">von '+esc(o.byName)+'</div></div><span class="amt">'+eur(o.amount)+'</span></div><div style="margin-top:12px;font-size:14px">'+esc(o.cond)+'</div>'+(o.parts&&o.parts.length?'<div class="s" style="margin-top:8px">'+partRows(o.parts,"").join("")+'</div>':'')+'<div class="s" style="margin-top:4px">'+(o.sn?o.sn+' '+esc(o.su)+' · ':'')+'Alter '+ageTxt(o)+' · Sperre '+(o.lock||0)+' Monate'+(o.refLimit?' · Werbelimit '+o.refLimit:'')+(o.until?' · bis '+fmt(o.until):'')+'</div>'+(lk?'<a href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer" class="s" style="color:var(--ac);display:inline-flex;gap:4px;align-items:center;margin-top:6px">Link prüfen '+ic("ext",13)+'</a>':'<div class="s" style="margin-top:6px">Kein Link angegeben</div>')+admMore(o)+'<div class="btns" style="margin-top:14px"><button class="btn del" data-a="reject" data-v="'+o.id+'">Ablehnen</button><button class="btn dark" data-a="approve" data-v="'+o.id+'">Freigeben</button></div></div>';});
 var msgs=ADM.m;h+=sec("Nachrichten an das Team",msgs.length);if(!msgs.length)h+='<div class="grp"><div class="muted">Keine offenen Nachrichten</div></div>';
 msgs.forEach(function(x){var o=x.oid?offer(x.oid):null;h+='<div class="box"><div style="display:flex;gap:12px;align-items:center">'+(o?mono(o.bank,"#6b7280",36):'<span class="ico" style="width:36px;height:36px">'+ic("mail",18)+'</span>')+'<div style="flex:1"><div class="t">'+esc(x.cat)+'</div><div class="s">'+(o?esc(o.bank):'Allgemein')+' · von '+esc(x.name)+' · '+when(x.t)+'</div></div></div><div style="margin-top:10px;font-size:14px;white-space:pre-wrap">'+esc(x.x)+'</div><div class="btns" style="margin-top:12px">'+(o?'<button class="btn" data-a="archive" data-v="'+o.id+'" data-confirm="1"><span data-lbl>Aktion archivieren</span></button>':'')+'<button class="btn dark" data-a="msgdone" data-v="'+x.id+'">Erledigt</button></div></div>';});
 if(CM.HAS_KINDS){var bis=Object.keys(C.bankInfo).map(function(k){return C.bankInfo[k];}).sort(function(x,y){return x.bank.localeCompare(y.bank);});
@@ -948,8 +973,9 @@ var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico" style
 l.forEach(function(x){var due=refDue(x.refOk,x.refDays);h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+'</div><div class="s">'+(x.opened?'Eröffnet am '+fmt(x.opened):'Hat dich als Werber gewählt')+(due?' · Prämie erwartet am '+fmt(due):'')+'</div></div></div>';});
 h+='</div><div class="btns"><button class="btn" data-a="close">Noch warten</button><button class="btn pri" data-a="cancelok" data-v="'+a.id+'">Trotzdem gekündigt</button></div>';sheet(h);return true;}
 function wpById(id){return(S.wp||[]).filter(function(w){return w.id===id;})[0];}
+function prById(id){return(S.pr||[]).filter(function(w){return w.id===id;})[0];}
 /* Für die Spenden: erhaltene Werber-Prämien wie Aktionen mit erhaltener Prämie behandeln */
-function spendItems(){return S.items.concat((S.wp||[]).map(function(w){return{id:w.id,bank:"Werbung "+w.bank,amount:w.amount,stage:3,recv:w.recv,sp:w.sp};}));}
+function spendItems(){return S.items.concat((S.wp||[]).map(function(w){return{id:w.id,bank:"Werbung "+w.bank,amount:w.amount,stage:3,recv:w.recv,sp:w.sp};}),(S.pr||[]).map(function(w){return{id:w.id,bank:w.bank,amount:w.amount,stage:3,recv:w.recv,sp:w.sp};}));}
 function openWp(key){var x=(C.referrals||[]).filter(function(r){return wpKey(r)===key;})[0],w=wpById(key);
 var h=H(x?"Werber-Prämie für "+esc(x.name):"Werber-Prämie eintragen");
 if(x)h+='<p class="note" style="margin-top:-8px">'+esc(x.bank)+(known(x.refBonus)?' · laut Bedingungen '+eur(x.refBonus):'')+'</p>';
@@ -961,14 +987,38 @@ if(!bank){document.getElementById("err").textContent="Bitte trag die Bank ein.";
 S.wp=S.wp||[];var fresh=!w;if(!w){w={id:key||("w"+Date.now()),sp:""};S.wp.push(w);}
 w.bank=bank.slice(0,60);w.name=x?x.name:String(v.wname||"").trim().slice(0,60);w.amount=amt;w.recv=v.wrecv||todayIso;save();render();
 if(!fresh||w.sp==="ja"){closeSheet();toast("Gespeichert.");return;}
-var b=C.admin?0:spendeBetrag(w.amount),h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">Werber-Prämie erhalten</h1><p style="color:var(--mu);margin:0">'+eur(w.amount)+' von '+esc(w.bank)+'. Mit Prämio hast du schon '+eur(verdient().sum)+' verdient.</p></div>';
+gotSheet(w,"Werber-Prämie erhalten");}
+function gotSheet(w,title){var b=C.admin?0:spendeBetrag(w.amount),h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("trophy",32,2)+'</span><h1 style="margin:16px 0 6px">'+title+'</h1><p style="color:var(--mu);margin:0">'+eur(w.amount)+' von '+esc(w.bank)+'. Mit Prämio hast du schon '+eur(verdient().sum)+' verdient.</p></div>';
 if(b){w.sp="nein";save();h+=sec("Prämio unterstützen")+'<p class="note" style="margin-top:0">Prämio ist kostenlos und ohne Werbung, hat aber laufende Kosten. Hat dir die App geholfen? Dann gib 1 % an den Entwickler weiter: <b>'+esc(eurC(b))+'</b>. Das ist freiwillig.</p>'+spendeWege(b,w.id);}
 h+='<div class="btns"><button class="btn" data-a="close">'+(b?'Diesmal nicht':'Fertig')+'</button></div>';sheet(h);}
-/* Alles, was du mit Prämio bekommen hast: eigene Prämien und Werber-Prämien */
-function verdient(){var own=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){return n+(Number(x.amount)||0);},0),wp=(S.wp||[]).reduce(function(n,w){return n+(Number(w.amount)||0);},0);return{own:own,wp:wp,sum:own+wp};}
+/* Eigene Prämien von außerhalb der App liegen in S.pr: {id, bank, amount, recv, sp} */
+function openPr(id){var w=prById(id);
+var h=H(w?"Prämie ändern":"Prämie eintragen")+'<p class="note" style="margin-top:-8px">Zum Beispiel eine Prämie von einer Aktion, die du nicht über Prämio gemacht hast. Sie zählt zur Freigrenze und zu deinem Verdienst.</p>'+bankFld("Bank","pbank","z. B. DKB",w?w.bank:"");
+h+=fld("Betrag in €","pamt","number","50",w?w.amount:"")+fld("Erhalten am","precv","date","",w?w.recv:todayIso);
+h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(w?'<button class="btn" data-a="prdel" data-v="'+esc(w.id)+'" data-confirm="1"><span data-lbl>Löschen</span></button>':'')+'<button class="btn pri" data-a="prsave" data-v="'+esc(w?w.id:"")+'">Speichern</button></div>';sheet(h);}
+function savePr(id){var v=vals(),w=prById(id),amt=num(v.pamt),bank=bankName(String(v.pbank||"").trim());
+if(!bank){document.getElementById("err").textContent="Bitte trag die Bank ein.";return;}if(!(amt>0)){document.getElementById("err").textContent="Bitte trag den Betrag ein.";return;}
+if(v.precv&&v.precv>todayIso){document.getElementById("err").textContent="Das Datum liegt in der Zukunft. Trag die Prämie ein, wenn sie da ist.";return;}
+S.pr=S.pr||[];var fresh=!w;if(!w){w={id:"p"+Date.now(),sp:""};S.pr.push(w);}
+w.bank=bank.slice(0,60);w.amount=amt;w.recv=v.precv||todayIso;save();render();
+if(!fresh||w.sp==="ja"){closeSheet();toast("Gespeichert.");return;}
+gotSheet(w,"Prämie eingetragen");}
+/* Alles, was du mit Prämio bekommen hast: eigene Prämien (aus Aktionen und eingetragen) und Werber-Prämien */
+function sumAmt(l){return l.reduce(function(n,x){return n+(Number(x.amount)||0);},0);}
+function verdient(){var own=sumAmt(S.items.filter(function(x){return x.stage>=3;}))+sumAmt(S.pr||[]),wp=sumAmt(S.wp||[]);return{own:own,wp:wp,sum:own+wp};}
+/* Konto: ausklappbare Liste aller erhaltenen Prämien */
+function foldRow(key,title,right,body){return'<details class="kfold" data-fold="'+key+'"'+(FOLD[key]?' open':'')+'><summary class="kv"><span>'+title+ic("chev",15)+'</span><span>'+right+'</span></summary><div class="kin">'+body+'</div></details>';}
+function praemienHtml(){var l=S.items.filter(function(x){return x.stage>=3;}).map(function(x){return{a:x,recv:x.recv||""};}).concat((S.pr||[]).map(function(w){return{w:w,recv:w.recv||""};}));
+l.sort(function(p,q){return q.recv<p.recv?-1:q.recv>p.recv?1:0;});
+var h='';l.forEach(function(x){if(x.a){var a=x.a;h+='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color,36)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s"><span class="okt">'+eur(a.amount)+'</span>'+(a.recv?' am '+fmt(a.recv):'')+'</div></div></button>';}
+else{var w=x.w;h+='<button class="it" data-a="prgot" data-v="'+esc(w.id)+'">'+mono(w.bank,"",36)+'<div class="m"><div class="t">'+esc(w.bank)+'</div><div class="s"><span class="okt">'+eur(w.amount)+'</span> am '+fmt(w.recv)+' · selbst eingetragen</div></div></button>';}});
+h+='<button class="it" data-a="prnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Prämie eintragen</div><div class="s">Zum Beispiel von einer Aktion außerhalb der App</div></div></button>';
+return h;}
+function verdientHtml(){var v=verdient(),wo=(C.referrals||[]).filter(function(x){return !wpById(wpKey(x));}).length;
+return sec("Deine Prämien")+'<div class="grp verd">'+foldRow("pr","Eigene Prämien",eur(v.own),praemienHtml())+foldRow("wb","Werber-Prämien"+(wo?' <span class="kn">'+wo+' offen</span>':''),eur(v.wp),werbungenHtml())+'<div class="kv tot"><span>Mit Prämio verdient</span><span>'+eur(v.sum)+'</span></div></div>';}
 /* Konto: Wen hast du geworben, und wann kommt deine Werber-Prämie? */
-function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return sec("Deine Werbungen")+'<div class="grp"><button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button></div>';
-var h=sec("Deine Werbungen",rs.length+man.length)+'<div class="grp">';
+function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return'<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button>';
+var h='';
 rs.forEach(function(x){var k=wpKey(x),w=wpById(k),d=refDue(x.refOk,x.refDays),st;
 if(w)st='<span class="okt">Werber-Prämie erhalten: '+eur(w.amount)+'</span>';
 else if(d)st='Werber-Prämie'+(known(x.refBonus)?' ('+eur(x.refBonus)+')':'')+' erwartet am <b>'+fmt(d)+'</b>';
@@ -977,9 +1027,8 @@ else if(x.status==="done")st='Hat die eigene Prämie bekommen';
 else if(x.opened)st='Konto eröffnet am '+fmt(x.opened);else st='Hat dich als Werber gewählt';
 h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+' · '+esc(x.bank)+'</div><div class="s">'+st+'</div></div>'+(w?'<button class="pill" data-a="wpgot" data-v="'+esc(k)+'">Ändern</button>':(x.refOk||x.status==="done"||x.opened)?'<button class="pill ac" data-a="wpgot" data-v="'+esc(k)+'">Ist da</button>':'')+'</div>';});
 man.forEach(function(w){h+='<button class="it" data-a="wpgot" data-v="'+esc(w.id)+'"><span class="ico ac" style="width:36px;height:36px">'+ic("link",16)+'</span><div class="m"><div class="t">'+esc(w.bank)+(w.name?' · '+esc(w.name):'')+'</div><div class="s"><span class="okt">Werber-Prämie '+eur(w.amount)+'</span> am '+fmt(w.recv)+'</div></div></button>';});
-h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button></div>';
-var v=verdient();if(v.sum)h+='<div class="grp" style="margin-top:12px"><div class="kv"><span>Eigene Prämien</span><span>'+eur(v.own)+'</span></div><div class="kv"><span>Werber-Prämien</span><span>'+eur(v.wp)+'</span></div><div class="kv"><span><b>Mit Prämio verdient</b></span><span><b>'+eur(v.sum)+'</b></span></div></div>';
-return h+'<p class="note">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>';}
+h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button>';
+return h+'<p class="note kno">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>';}
 /* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
 function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;
 if(CM.HAS_KINDS&&C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();
@@ -1022,7 +1071,7 @@ function catchUpDone(){if(!currentUser())return;S.items.forEach(function(a){if(a
 
 /* ---------- Aktionen ---------- */
 var A={
-tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,close:closeSheet,admin:openAdmin,
+tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,subdrop:function(){SUBDRAFT=null;SUBP=[];SUBW=[];openSubmit();},close:closeSheet,admin:openAdmin,
 edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
 cseg:function(v){comSeg=v;renderCom();},
 choose:function(v){openPick(v,null);},late:function(v){openLate(v);},latesave:function(v){saveLate(v);},
@@ -1053,6 +1102,8 @@ if(!p){er.textContent=q("pt")==="sonst"?"Bei „Sonstiges“ bitte die Bedingung
 L.push(p);er.textContent="";["pn","pje","pmin","psum","pab","pbis","pdate","ptxt","pamt"].forEach(function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');if(e)e.value="";});["pmon","pfolge","popt","pfremd"].forEach(function(k){var e=document.querySelector('#sheet [data-f="'+k+'"]');if(e)e.checked=false;});renderSubParts();},
 pdel:function(v){SUBP.splice(Number(v),1);renderSubParts();},
 wpgot:function(v){openWp(v);},wpnew:function(){openWp("");},wpsave:function(v){saveWp(v);},
+prgot:function(v){openPr(v);},prnew:function(){openPr("");},prsave:function(v){savePr(v);},
+prdel:function(v){S.pr=(S.pr||[]).filter(function(w){return w.id!==v;});save();closeSheet();render();},
 wpdel:function(v){S.wp=(S.wp||[]).filter(function(w){return w.id!==v;});save();closeSheet();render();},
 pwdel:function(v){SUBW.splice(Number(v),1);renderSubParts();},
 ratedel:function(v){adminDo(function(){return CM.deleteRate(v);},"Entfernt.");},
@@ -1118,7 +1169,7 @@ deckitem:function(v){FROMDECK=true;openForm(v);},
 dmove:function(v){var dk=document.getElementById("deck");if(!dk)return;var i=Math.max(0,Math.min(dk.children.length-1,deckIdx()+Number(v)));dk.children[i].scrollIntoView({behavior:"smooth",inline:"center",block:"nearest"});},
 bpanel:function(v){openPanel(v,"b");},
 mypanel:function(v){openPanel(v,"m");},
-spja:function(v,t){(v||"").split(",").forEach(function(id){var a=itemById(id)||wpById(id);if(a)a.sp="ja";});save();toast("Danke für deine Unterstützung!");if(t&&t.dataset.close)closeSheet();},
+spja:function(v,t){(v||"").split(",").forEach(function(id){var a=itemById(id)||wpById(id)||prById(id);if(a)a.sp="ja";});save();toast("Danke für deine Unterstützung!");if(t&&t.dataset.close)closeSheet();},
 spende:function(v){var a=itemById(v);if(!a)return;sheet(backBtn("edit","Zurück",v)+H("Prämio unterstützen")+spendeBox(a).replace(sec("Prämio unterstützen"),""));},
 editdata:function(v){openEdit(v);},
 forgot:function(){openForgot();},authhelp:function(){openAuthHelp();},
@@ -1136,7 +1187,7 @@ decline:function(v){friendAct(function(){return CM.respondFriend(v,false);},"");
 invite:function(){shareText("Ich sammle Bankprämien mit Prämio und behalte damit alle Fristen im Blick. Komm dazu, dann sehen wir uns im Ranking und helfen uns mit Werbelinks: "+location.origin+"/","Einladung kopiert. Schick sie deinen Freunden.");},
 legal:function(v){openLegal(v);},
 obnext:function(){var P=S.profile;
-if(OB===0){startIntro("first");return;}
+if(OB===0){if(currentUser())startIntro("first");return;}
 if(OB===1){var f=document.getElementById("obf").value.trim().slice(0,50),l=document.getElementById("obl").value.trim().slice(0,50),bd=document.getElementById("obbd").value,er=document.getElementById("oberr"),e0=profErr(f,l,bd);if(e0){er.innerHTML=e0;return;}
 var bt=document.querySelector('#ob [data-a="obnext"]');bt.disabled=true;nameFree(f,l).then(function(ok){bt.disabled=false;if(!ok){er.innerHTML=nameTakenMsg(f,l);return;}P.first=f;P.last=l;P.name=f+" "+l;P.birth=bd;save();OB++;renderOb();});return;}
 if(OB===3)P.tax=OBD.tax||"";
@@ -1167,7 +1218,7 @@ bpick:function(v,t){var w=t.closest(".bwrap"),i=w&&w.querySelector("input");if(!
 obhdel:function(v){S.profile.history.splice(Number(v),1);save();renderOb(true);},
 
 obchip:function(v){var el=document.getElementById("obcap");el.value=v;OBD.cap=v;obZinsPreview();},
-export:function(){S.exportedAt=Date.now();save();downloadJSON("praemio-backup-"+todayIso+".json",S);toast("Backup gespeichert.");},
+
 rmphoto:function(){S.profile.photo="";save();closeSheet();toast("Profilbild entfernt.");},
 settings:function(){openSettings();},photomenu:function(){openPhoto();}
 };
@@ -1193,8 +1244,6 @@ document.addEventListener("toggle",function(e){var f=e.target&&e.target.dataset&
 document.addEventListener("input",function(e){if(e.target.hasAttribute&&e.target.hasAttribute("data-bank"))bankSug(e.target);if(e.target.id==="obcap"){OBD.cap=e.target.value;}if(e.target.id==="zc"){S.profile.zcap=num(e.target.value);save();zinsResults(false);}if(e.target.id==="obq"){searchInto("obr",e.target.value);}if(e.target.id==="frq"){FRQ=e.target.value;var r=document.getElementById("frr");r.style.display=FRQ?"":"none";if(FRQ)searchInto("frr",FRQ);}});
 document.addEventListener("change",function(e){if(e.target.id==="zm"){S.profile.zmon=Number(e.target.value);save();zinsResults(true);}
 if(e.target.id==="bd"){S.profile.birth=e.target.value;save();renderAcc();}
-if(e.target.id==="import"&&e.target.files&&e.target.files[0]){var fr0=new FileReader();fr0.onload=function(){var st=null;try{st=JSON.parse(fr0.result);}catch(x){}
-if(!validState(st)){toast("Das ist keine gültige Prämio-Datei.");return;}keepBackup(KEY);S=upgrade(st);S.profile.onboarded=true;save();buildNav();closeSheet();toast("Backup eingespielt.");};fr0.readAsText(e.target.files[0]);e.target.value="";}
 if((e.target.id==="photo"||e.target.id==="obphoto")&&e.target.files&&e.target.files[0]){var obp=e.target.id==="obphoto";{var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){
 var c=document.createElement("canvas"),s=160,m=Math.min(img.width,img.height);c.width=c.height=s;
 c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();if(obp){var w=document.getElementById("obav");if(w)w.innerHTML=av(me(),72);var lb=document.querySelector(".obpb span");if(lb)lb.textContent="Anderes Profilbild";}else{closeSheet();toast("Profilbild gespeichert.");}};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}}});
@@ -1203,12 +1252,11 @@ var AUTHM="up",AUTHE="";
 function authHtml(ctx){var u=currentUser(),up=AUTHM==="up",ob=ctx==="ob";
 var top=ob?'<div class="obh">Willkommen bei Prämio</div>':H(u?"Konto":(up?"Konto erstellen":"Anmelden"));
 if(u)return top+'<p class="'+(ob?'obp':'note')+'">Angemeldet als <b style="color:var(--ink)">'+esc(u.email)+'</b>.</p>'+(ob?'<div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>':'');
-var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Später finden dich darüber auch deine Freunde.</p>';
+var h=top+'<p class="'+(ob?'obp':'note')+'"'+(ob?'':' style="margin-top:-8px"')+'>'+(ob&&S.profile.onboarded?'Prämio gibt es jetzt nur noch mit Konto. Melde dich an oder erstell ein Konto, deine Daten auf diesem Gerät werden übernommen.':'Mit einem Konto sind deine Aktionen auf all deinen Geräten gleich und gehen nicht verloren. Darüber finden dich auch deine Freunde.')+'</p>';
 h+='<div class="seg"><button data-a="authm" data-v="up" class="'+(up?'on':'')+'">Neu hier</button><button data-a="authm" data-v="in" class="'+(up?'':'on')+'">Ich habe ein Konto</button></div>';
 h+='<label for="aem">E-Mail</label><input id="aem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(AUTHE)+'"><label for="apw">Passwort</label><input id="apw" type="password" autocomplete="'+(up?'new-password':'current-password')+'"'+(up?' placeholder="mindestens 8 Zeichen"':'')+'>';
 h+='<div style="text-align:right;margin-top:8px"><button class="inl" style="font-weight:500;font-size:14px" data-a="forgot">Passwort vergessen?</button></div>';
 h+='<p class="note" id="aerr" style="color:var(--no)" role="alert"></p>'+(ob?'<div class="obsp"></div>':'')+'<div class="btns"><button class="btn pri" id="abtn" data-a="auth" data-v="'+ctx+'">'+(up?'Konto erstellen':'Anmelden')+'</button></div>';
-if(ob)h+='<div style="text-align:center;margin-top:14px"><button class="inl" style="color:var(--mu);font-weight:500" data-a="obnext">Erst mal ohne Konto ausprobieren</button></div>';
 h+='<div style="text-align:center;margin-top:'+(ob?'10':'18')+'px"><button class="inl" style="color:var(--mu);font-weight:500;font-size:14px" data-a="authhelp">'+ic("help",15).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:5px"')+'Probleme beim Anmelden? Schreib uns</button></div>';
 return h;}
 /* Hilfe vor dem Anmelden: ohne Konto geht der Chat mit dem Team nicht, deshalb per E-Mail */
@@ -1220,7 +1268,7 @@ sheet(H("Hilfe bei der Anmeldung")+'<p class="note" style="margin-top:-8px">Kein
 '<p class="note">Schreib nie dein Passwort in eine Nachricht. Wir fragen nie danach.</p>');}
 function openForgot(){var em=(document.getElementById("aem")||{}).value||AUTHE;
 sheet(H("Passwort vergessen")+'<p class="note" style="margin-top:-8px">Wir schicken dir eine E-Mail mit einem Link. Darüber legst du ein neues Passwort fest.</p><label for="fem">E-Mail</label><input id="fem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(em)+'"><p class="note" id="ferr" style="color:var(--no)" role="alert"></p><div class="btns"><button class="btn" data-a="login">Zurück</button><button class="btn pri" id="fbtn" data-a="dofgt">Link schicken</button></div>');}
-function openNewPw(recovery){sheet(H(recovery?"Neues Passwort festlegen":"Passwort ändern")+(recovery?'<p class="note" style="margin-top:-8px">Du bist über den Link aus der E-Mail angemeldet. Leg jetzt ein neues Passwort fest.</p>':'')+'<label for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><p class="note" id="nerr" style="color:var(--no)" role="alert"></p><div class="btns">'+(recovery?'':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" id="nbtn" data-a="donewpw">Speichern</button></div>');}
+function openNewPw(recovery){sheet(H(recovery?"Neues Passwort festlegen":"Passwort ändern")+(recovery?'<p class="note" style="margin-top:-8px">Du bist über den Link aus der E-Mail angemeldet. Leg jetzt ein neues Passwort fest.</p>':'')+'<label for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><label for="npw2">Neues Passwort wiederholen</label><input id="npw2" type="password" autocomplete="new-password" placeholder="noch einmal dasselbe"><p class="note" id="nerr" style="color:var(--no)" role="alert"></p><div class="btns">'+(recovery?'':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" id="nbtn" data-a="donewpw">Speichern</button></div>');}
 async function doAuth(ctx){var em=document.getElementById("aem").value.trim(),pw=document.getElementById("apw").value,err=document.getElementById("aerr"),b=document.getElementById("abtn");AUTHE=em;
 if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent="Bitte gib eine gültige E-Mail-Adresse ein.";return;}
 if(!pw){err.textContent="Bitte gib ein Passwort ein.";return;}
@@ -1228,7 +1276,7 @@ if(AUTHM==="up"&&pw.length<8){err.textContent="Das Passwort braucht mindestens 8
 b.disabled=true;b.textContent="Einen Moment …";err.textContent="";
 try{if(AUTHM==="up")await signUp(em,pw);else await signIn(em,pw);
 var r=await syncAfterLogin();CM.initCache();syncCommunity();
-if(ctx==="ob"){if(r==="remote"&&S.profile.onboarded){finishOb();toast("Willkommen zurück! Deine Daten sind da.");}else startIntro("first");}
+if(ctx==="ob"){if(S.profile.onboarded){finishOb();toast(r==="remote"?"Willkommen zurück! Deine Daten sind da.":"Angemeldet. Deine Daten sind jetzt in deinem Konto gesichert.");}else startIntro("first");}
 else{closeSheet();toast(r==="remote"?"Angemeldet. Deine Daten aus dem Konto sind jetzt da.":"Angemeldet. Deine Daten sind jetzt in deinem Konto gesichert.");pushProfile();}
 }catch(e){err.textContent=niceError(e);b.disabled=false;b.textContent=AUTHM==="up"?"Konto erstellen":"Anmelden";}}
 function finishOb(){var first=!S.profile.onboarded;S.profile.onboarded=true;save();if(first)confetti();var el=document.getElementById("ob");if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}buildNav();render();pushProfile();}
@@ -1250,11 +1298,15 @@ try{await resetPassword(em);sheet(H("E-Mail ist unterwegs")+'<p class="note">Fal
 catch(e){err.textContent=niceError(e);b.disabled=false;b.textContent="Link schicken";}}
 async function doNewPw(){var pw=document.getElementById("npw").value,err=document.getElementById("nerr"),b=document.getElementById("nbtn");
 if(pw.length<8){err.textContent="Das Passwort braucht mindestens 8 Zeichen.";return;}
+if(pw!==document.getElementById("npw2").value){err.textContent="Die beiden Passwörter sind nicht gleich. Bitte gib zweimal dasselbe ein.";return;}
 b.disabled=true;try{await changePassword(pw);closeSheet();toast("Neues Passwort gespeichert.");}catch(e){err.textContent=niceError(e);b.disabled=false;}}
+/* Stand des Abgleichs unter der E-Mail. Wird nach jedem Hochladen aktualisiert, auch wenn das Blatt offen ist. */
+var SYNC_ERR=false;
+function syncTxt(){var sy=S._sync||{};return !sy.dirty?"Mit deinem Konto abgeglichen":!navigator.onLine?"Offline, wird später abgeglichen":SYNC_ERR?"Abgleich klappt gerade nicht, die App versucht es weiter":"Wird gespeichert …";}
+function syncShow(){var e=document.getElementById("synst");if(e)e.textContent=syncTxt();}
 function accountHtml(){var cu=currentUser(),h=sec("Konto")+'<div class="grp">';
 if(!cu)return h+'<button class="it" data-a="login"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">Anmelden oder Konto erstellen</div><div class="s">Damit deine Aktionen auf allen Geräten gleich sind</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-var sy=S._sync||{},st=sy.dirty?(navigator.onLine?"Wird gespeichert …":"Offline, wird später abgeglichen"):"Mit deinem Konto abgeglichen";
-return h+'<div class="it flat"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">'+esc(cu.email)+'</div><div class="s">'+st+'</div></div></div>'+
+return h+'<div class="it flat"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">'+esc(cu.email)+'</div><div class="s" id="synst">'+syncTxt()+'</div></div></div>'+
 '<button class="it" data-a="newpw"><span class="ico">'+ic("lock")+'</span><div class="m"><div class="t">Passwort ändern</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="logout" data-confirm="1"><span class="ico">'+ic("arrow")+'</span><div class="m"><div class="t" data-lbl>Abmelden</div><div class="s">Deine Daten bleiben im Konto und verschwinden von diesem Gerät</div></div></button>'+
 '<button class="it" data-a="delacc" data-confirm="1"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger" data-lbl>Konto löschen</div><div class="s">Löscht dein Konto und alles darin endgültig</div></div></button></div>';}
@@ -1262,6 +1314,7 @@ function backupLocal(why){try{localStorage.setItem(KEY+"-"+why+"-"+Date.now(),JS
 /* Zwei Stände zusammenführen: der aus der Cloud gewinnt, Aktionen, die nur hier existieren, bleiben erhalten */
 function mergeRemote(rem){var loc=pickPrivate(S),d=rem.data||{},added=0;applyRemote(rem);
 var ids={};S.items.forEach(function(i){ids[i.id]=1;});(loc.items||[]).forEach(function(i){if(!ids[i.id]){S.items.push(i);added++;}});
+["wp","pr"].forEach(function(k){var have={};(S[k]||[]).forEach(function(w){have[w.id]=1;});(loc[k]||[]).forEach(function(w){if(!have[w.id]){S[k]=S[k]||[];S[k].push(w);added++;}});});
 var hk={};S.profile.history.forEach(function(x){hk[(x.bank||"").toLowerCase()+"|"+x.closed]=1;});((loc.profile||{}).history||[]).forEach(function(x){if(!hk[(x.bank||"").toLowerCase()+"|"+x.closed]){S.profile.history.push(x);added++;}});
 if(added){S._sync.dirty=true;writeJSON(KEY,S);schedulePush();}return added;}
 function applyRemote(rem){var d=rem.data||{};PRIVATE_KEYS.forEach(function(k){if(d[k]!==undefined)S[k]=d[k];});
@@ -1277,9 +1330,9 @@ function schedulePush(){clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,1200);}
 async function pushNow(){var u=currentUser();if(!u||!S._sync||S._sync.uid!==u.id||!S._sync.dirty)return;if(PUSH_BUSY){schedulePush();return;}if(!navigator.onLine)return;
 var gen=CHANGES;PUSH_BUSY=true;try{var r=await push(JSON.parse(JSON.stringify(pickPrivate(S))),S._sync.version);
 if(r.conflict){var rem=await pull();if(rem){backupLocal("konflikt");mergeRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();toast("Auf einem anderen Gerät wurde inzwischen etwas geändert. Die Stände wurden zusammengeführt.");}}
-else if(r.ok){S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
-catch(e){console.warn("Abgleich fehlgeschlagen",e);}
-finally{PUSH_BUSY=false;}}
+else if(r.ok){SYNC_ERR=false;S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
+catch(e){console.warn("Abgleich fehlgeschlagen",e);SYNC_ERR=true;clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,30000);}
+finally{PUSH_BUSY=false;syncShow();}}
 /* Nach Rückkehr in die App: neueren Stand aus der Cloud holen */
 async function refreshFromCloud(){var u=currentUser();if(!u||!S._sync||S._sync.dirty||!navigator.onLine)return;
 try{var rem=await pull();if(rem&&rem.version!==S._sync.version){applyRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();}}catch(e){console.warn(e);}}
@@ -1291,7 +1344,7 @@ async function doDelete(){try{await pushSub().then(function(x){if(x)return x.uns
 /* Community-Daten (Pool, Zinsen, Freunde, Ranking) neu laden. Höchstens einmal pro halbe Minute. */
 var COMM_AT=0,COMM_BUSY=false;
 async function syncCommunity(force){if(COMM_BUSY||!navigator.onLine)return;if(!force&&Date.now()-COMM_AT<30000)return;COMM_BUSY=true;
-try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();}
+try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();if(QADM){QADM=false;if(C.admin)openAdmin();}}
 catch(e){console.warn("Community",e);}finally{COMM_BUSY=false;}}
 function adminDo(fn,msg){fn().then(function(){toast(msg);return CM.loadPublic();}).then(openAdmin).catch(function(e){toast(niceError(e));});}
 /* Text teilen (Handy: Teilen-Menü), sonst in die Zwischenablage */
@@ -1314,16 +1367,37 @@ CM.initCache();
 initAuth(function(ev){if(ev==="SIGNED_OUT"&&S._sync&&S._sync.uid){CM.clearCache();wipeLocal();location.reload();}}).then(function(u){CM.initCache();if(document.getElementById("ov").classList.contains("hide"))render();syncCommunity(true);
 if(LINK_ERROR)setTimeout(function(){toast(niceError(LINK_ERROR));},800);
 if(RECOVERY||LINK_ERROR)try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+/* Ohne Konto geht es nicht mehr: Wer die App bisher ohne Konto genutzt hat, meldet sich an, die Daten werden übernommen */
+if(!u&&S.profile.onboarded&&!RECOVERY){var obE=document.getElementById("ob");if(obE&&obE.classList.contains("hide")){OB=0;OBD={};obE.classList.remove("hide");bindSwipe(obE);renderOb();}}
 if(u)return syncAfterLogin().then(function(r){
 /* Neues Gerät über den Mail-Link: Einrichtung überspringen, wenn das Konto schon ein Profil hat */
 if(S.profile.onboarded&&document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide"))finishOb();
 if(RECOVERY)openNewPw(true);
 else if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))render();});}).catch(function(e){console.warn("Konto",e);});
-window.addEventListener("online",function(){pushNow();syncCommunity(true);});
+window.addEventListener("online",function(){pushNow();syncCommunity(true);syncShow();});window.addEventListener("offline",syncShow);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
+/* Zum Aktualisieren nach unten ziehen: oben auf der Seite, wenn kein Blatt offen ist.
+   Beim Loslassen kurzes Vibrieren (Android: vibrate; iPhone: Umschalter-Trick, ab iOS 18),
+   danach Haken und Hinweis. */
+(function(){var el=document.createElement("div");el.id="ptr";el.setAttribute("aria-hidden","true");el.innerHTML='<span>'+ic("reset",20,2)+'</span>';document.body.appendChild(el);
+var sp=el.firstChild,y0=null,x0=0,d=0,busy=false,MAX=96,TH=64;
+function set(v,back){el.classList.toggle("back",!!back);el.style.opacity=Math.min(1,v/TH);el.style.transform="translate(-50%,"+(v-52)+"px)";sp.style.transform="rotate("+Math.round(v*4)+"deg)";el.classList.toggle("on",v>=TH);}
+function blocked(t){return busy||document.documentElement.classList.contains("lock")||window.scrollY>0||!!(t.closest&&t.closest("input,textarea,select,#ob,#intro,#ov"));}
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate(12))return;var l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.style.display="none";l.appendChild(i);document.body.appendChild(l);l.click();l.remove();}catch(e){}}
+async function go(){busy=true;set(TH,true);el.classList.add("spin");
+if(!navigator.onLine){toast("Offline. Aktualisieren geht, sobald du wieder online bist.");}
+else{try{await Promise.all([pushNow(),refreshFromCloud(),syncCommunity(true)]);}catch(e){console.warn(e);}refreshDay();if(document.getElementById("ov").classList.contains("hide"))render();toast("Aktualisiert");}
+el.classList.remove("spin");sp.innerHTML=ic("check",20,2.2);el.classList.add("ok");
+setTimeout(function(){set(0,true);setTimeout(function(){el.classList.remove("ok");sp.innerHTML=ic("reset",20,2);busy=false;},260);},500);}
+document.addEventListener("touchstart",function(e){if(e.touches.length!==1||blocked(e.target)){y0=null;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;d=0;},{passive:true});
+document.addEventListener("touchmove",function(e){if(y0===null)return;var dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
+if(d===0&&(dy<=4||Math.abs(dx)>Math.abs(dy))){if(dy<0||Math.abs(dx)>8)y0=null;return;}
+if(window.scrollY>0){y0=null;set(0,true);return;}d=Math.min(MAX,(dy-4)*.5);set(d);if(e.cancelable)e.preventDefault();},{passive:false});
+function end(){if(y0===null)return;y0=null;if(d>=TH){haptic();go();}else set(0,true);d=0;}
+document.addEventListener("touchend",end);document.addEventListener("touchcancel",function(){y0=null;d=0;set(0,true);});})();
 
 /* Aus einer Benachrichtigung geöffnet: passenden Tab zeigen (?tab=com) */
-var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1];if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
+var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1],QADM=/[?&]admin=1\b/.test(location.search);if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
 show(QT||"cal");if(S.profile.onboarded)setTimeout(spendeErinnerung,2500);if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
 function dock(){if(DOCKED)return;DOCKED=true;var sp=document.getElementById("splash"),src=document.getElementById("sq"),dst=document.querySelector("#p-cal .qt");
