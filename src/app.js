@@ -1299,6 +1299,25 @@ if(RECOVERY)openNewPw(true);
 else if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))render();});}).catch(function(e){console.warn("Konto",e);});
 window.addEventListener("online",function(){pushNow();syncCommunity(true);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
+/* Zum Aktualisieren nach unten ziehen: oben auf der Seite, wenn kein Blatt offen ist.
+   Beim Loslassen kurzes Vibrieren (Android: vibrate; iPhone: Umschalter-Trick, ab iOS 18),
+   danach Haken und Hinweis. */
+(function(){var el=document.createElement("div");el.id="ptr";el.setAttribute("aria-hidden","true");el.innerHTML='<span>'+ic("reset",20,2)+'</span>';document.body.appendChild(el);
+var sp=el.firstChild,y0=null,x0=0,d=0,busy=false,MAX=96,TH=64;
+function set(v,back){el.classList.toggle("back",!!back);el.style.opacity=Math.min(1,v/TH);el.style.transform="translate(-50%,"+(v-52)+"px)";sp.style.transform="rotate("+Math.round(v*4)+"deg)";el.classList.toggle("on",v>=TH);}
+function blocked(t){return busy||document.documentElement.classList.contains("lock")||window.scrollY>0||!!(t.closest&&t.closest("input,textarea,select,#ob,#intro,#ov"));}
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate(12))return;var l=document.createElement("label"),i=document.createElement("input");i.type="checkbox";i.setAttribute("switch","");l.style.display="none";l.appendChild(i);document.body.appendChild(l);l.click();l.remove();}catch(e){}}
+async function go(){busy=true;set(TH,true);el.classList.add("spin");
+if(!navigator.onLine){toast("Offline. Aktualisieren geht, sobald du wieder online bist.");}
+else{try{await Promise.all([pushNow(),refreshFromCloud(),syncCommunity(true)]);}catch(e){console.warn(e);}refreshDay();if(document.getElementById("ov").classList.contains("hide"))render();toast("Aktualisiert");}
+el.classList.remove("spin");sp.innerHTML=ic("check",20,2.2);el.classList.add("ok");
+setTimeout(function(){set(0,true);setTimeout(function(){el.classList.remove("ok");sp.innerHTML=ic("reset",20,2);busy=false;},260);},500);}
+document.addEventListener("touchstart",function(e){if(e.touches.length!==1||blocked(e.target)){y0=null;return;}y0=e.touches[0].clientY;x0=e.touches[0].clientX;d=0;},{passive:true});
+document.addEventListener("touchmove",function(e){if(y0===null)return;var dy=e.touches[0].clientY-y0,dx=e.touches[0].clientX-x0;
+if(d===0&&(dy<=4||Math.abs(dx)>Math.abs(dy))){if(dy<0||Math.abs(dx)>8)y0=null;return;}
+if(window.scrollY>0){y0=null;set(0,true);return;}d=Math.min(MAX,(dy-4)*.5);set(d);if(e.cancelable)e.preventDefault();},{passive:false});
+function end(){if(y0===null)return;y0=null;if(d>=TH){haptic();go();}else set(0,true);d=0;}
+document.addEventListener("touchend",end);document.addEventListener("touchcancel",function(){y0=null;d=0;set(0,true);});})();
 
 /* Aus einer Benachrichtigung geöffnet: passenden Tab zeigen (?tab=com) */
 var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1];if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
