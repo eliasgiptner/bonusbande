@@ -377,6 +377,8 @@ try {
     await A.page.waitForSelector("#ov.hide", { state: "attached" });
     ok((await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank").stage)) === 3, "„Noch warten“: Konto bleibt offen");
     await openTab(A.page, "acc");
+    const gotOf = async () => Number((await A.page.textContent("#p-acc .bw .bh b")).replace(/[^\d,]/g, "").replace(",", "."));
+    const got0 = await gotOf();
     await A.page.click('#p-acc [data-a="wpgot"]');
     ok(await A.page.inputValue('#sheet [data-f="wamt"]') === "25", "Betrag aus den Bedingungen ist vorausgefüllt");
     await A.page.click('#sheet [data-a="wpsave"]');
@@ -386,6 +388,7 @@ try {
     const wp = await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).wp || []);
     ok(wp.length === 1 && wp[0].amount === 25 && !wp[0].sp, "Werber-Prämie gespeichert");
     ok((await A.page.textContent("#p-acc")).includes("Mit Prämio verdient"), "Konto zeigt, was man mit Prämio verdient hat");
+    ok(await gotOf() === got0 + 25, "Werber-Prämie zählt zu „Erhalten in “ (Freigrenze)");
   }
 
   console.log("Werbelink-Portfolio");
