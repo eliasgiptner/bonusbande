@@ -405,6 +405,7 @@ try {
     const d = JSON.parse(localStorage.getItem("praemien-planer-v2")), m = new Date(); m.setMonth(m.getMonth() - 1);
     d.profile.history = [{ bank: "Altbank", closed: "2015-01-01" }, { bank: "Offenbank", closed: "" }, { bank: "Sperrbank", closed: m.toISOString().slice(0, 10) }];
     d.items.push({ id: "x2", poolId: "", bank: "Fertigbank", amount: 50, stage: 4, cond: "x", cancel: "2015-01-01", cancelled: "2015-01-01", lock: 12 });
+    d.items.push({ id: "x3", poolId: "", bank: "Wartebank", amount: 300, stage: 2, cond: "x", payout: new Date().getFullYear() + "-12-31" });
     localStorage.setItem("praemien-planer-v2", JSON.stringify(d));
   });
   await page.reload();
@@ -415,6 +416,8 @@ try {
   ok(banks.includes("Offenbank") && !banks.includes("Altbank") && !banks.includes("Fertigbank"), "Banken, bei denen man wieder Neukunde ist, sind ausgeblendet");
   ok(!(await page.locator('#p-acc [data-fold="pr"] [data-a="edit"]').first().isVisible()) && (await page.textContent('#p-acc [data-fold="pr"]')).includes("Fertigbank"), "Abgeschlossene Aktion steht in „Deine Prämien“ (zugeklappt)");
 
+  const bars = await page.evaluate(() => [...document.querySelectorAll("#p-acc .bw .bs")].map((b) => [...b.children].filter((i) => parseFloat(i.style.width) > 0).map((i) => i.getAttribute("style"))));
+  ok(bars.length === 2 && bars[1].some((x) => x.includes("var(--wa)")) && bars[1].some((x) => x.includes("var(--ac)")), "Erhalten + erwartet: Was über der Freigrenze liegt, ist gelb wie oben");
   console.log("Offline");
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   const swReady = await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
