@@ -81,4 +81,4 @@ Was verschickt wird:
 - Neue Antwort in einem Hilfe-Chat, in dem du schon geschrieben hast (höchstens eine pro Chat und Stunde; im Freundeskreis nur von Freunden)
 - Fristen, jeden Morgen um 8 Uhr (Sommerzeit 9 Uhr): einen Tag vorher und am letzten Tag zum Eröffnen und für die Bedingungen, am Tag der erwarteten Prämie und am Tag, ab dem du kündigen kannst
 
-Die Fristen kommen aus den Aktionen in deinem Konto. Ohne Konto, also nur auf dem Gerät gespeichert, gibt es keine Benachrichtigungen.
+Die Fristen kommen aus den Aktionen in deinem Konto.
