@@ -285,13 +285,17 @@ export const PERIODS = ["monat", "quartal", "jahr", "gesamt"];
 function bankInfoFromDb(x) {
   return { id: x.id, bank: x.bank, kind: x.ref_kind || "", max: x.ref_max ?? null, period: x.ref_period || "jahr", claimM: x.claim_months ?? null, note: x.ref_note || "", source: x.source || "", checked: x.checked_at || "", cancelUrl: x.cancel_url || "" };
 }
-/** Gilt für mich bei dieser Bank: Regel des Prämio-Teams, sonst meine eigene Angabe. */
+/** Gilt für mich bei dieser Bank: meine eigene Angabe, sonst die Vorgabe des Prämio-Teams (Migration 0017).
+    pre = Vorgabe aus den Bedingungen der Bank, mit der die Werben-Seite vorausfüllt. own_max null = Vorgabe übernehmen. */
 export function bankRule(bank) {
   const k = bankKey(bank), i = C.bankInfo[k] || {}, r = C.bankRefs[k] || {};
-  const fixedMax = i.max !== null && i.max !== undefined;
+  const ownMax = r.own_max !== null && r.own_max !== undefined;
+  const preMax = i.max !== null && i.max !== undefined;
   return {
-    kind: i.kind || r.own_kind || "link", kindFixed: !!i.kind,
-    max: fixedMax ? i.max : (r.own_max ?? null), period: fixedMax ? i.period : (r.own_period || "jahr"), maxFixed: fixedMax,
+    kind: r.own_kind || i.kind || "link",
+    max: ownMax ? r.own_max : preMax ? i.max : null,
+    period: ownMax || !preMax ? (r.own_period || "jahr") : i.period,
+    pre: { kind: i.kind || "", max: preMax ? i.max : null, period: preMax ? i.period : "", source: i.source || "" },
     claimM: i.claimM ?? null, note: i.note || "", source: i.source || "",
   };
 }
