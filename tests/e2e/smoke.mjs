@@ -343,6 +343,19 @@ try {
   await page.waitForSelector("#ov.hide", { state: "attached" });
   ok(!(await page.evaluate(() => document.documentElement.classList.contains("lock"))), "Am Griff runterziehen schließt das Sheet, Seite wieder frei");
 
+  console.log("Blatt und Hintergrund");
+  {
+    await page.click('nav [data-v="todo"]');
+    await page.click('#p-todo [data-a="menu"]');
+    await page.waitForSelector("#sheet .grab");
+    const g = await page.evaluate(() => getComputedStyle(document.querySelector("#sheet .grab")).backgroundImage);
+    ok(/gradient/.test(g) && /rgba\(0, 0, 0, 0\)|transparent/.test(g), "Griff oben im Blatt läuft weich aus statt als grauer Balken");
+    await page.click("#ov", { position: { x: 10, y: 10 } });
+    await page.waitForSelector("#ov.hide", { state: "attached" });
+    const top = await page.evaluate(() => getComputedStyle(document.body, "::before").backgroundImage);
+    ok(top.startsWith("linear-gradient"), "Hintergrund beginnt oben in der Farbe der Statusleiste");
+  }
+
   console.log("Alle Tabs");
   for (const t of ["cal", "com", "acc", "todo"]) {
     await page.click(`nav [data-v="${t}"]`);

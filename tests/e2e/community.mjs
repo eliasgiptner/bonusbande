@@ -361,7 +361,7 @@ try {
     await syncNow(A.page);
     await openTab(A.page, "acc");
     const acc = await A.page.textContent("#p-acc");
-    ok(acc.includes("Deine Werbungen") && acc.includes("Ben") && acc.includes("erwartet am " + dueTxt), `Anna sieht, wann ihre Werber-Prämie kommt (${dueTxt})`);
+    ok(acc.includes("Werber-Prämien") && acc.includes("1 offen") && acc.includes("Ben") && acc.includes("erwartet am " + dueTxt), `Anna sieht, wann ihre Werber-Prämie kommt (${dueTxt})`);
     /* Werben pausieren: Kündigen ab in 12 Monaten, Werber-Prämie 10 Tage nach der Eröffnung → 24 Tage vorher raus */
     const ann = await A.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).items.find((a) => a.bank === "Testbank"));
     const pz = new Date(ann.cancel + "T00:00:00"); pz.setDate(pz.getDate() - 24);
@@ -399,7 +399,7 @@ try {
     await openTab(A.page, "acc");
     const gotOf = async () => Number((await A.page.textContent("#p-acc .bw .bh b")).replace(/[^\d,]/g, "").replace(",", "."));
     const got0 = await gotOf();
-    ok(!(await A.page.locator('#p-acc [data-a="wpgot"]').isVisible()), "„Deine Werbungen“ ist erst zugeklappt");
+    ok(!(await A.page.locator('#p-acc [data-a="wpgot"]').isVisible()), "Werber-Prämien sind erst zugeklappt");
     await A.page.click('#p-acc [data-fold="wb"] summary');
     await A.page.click('#p-acc [data-a="wpgot"]');
     ok(await A.page.inputValue('#sheet [data-f="wamt"]') === "25", "Betrag aus den Bedingungen ist vorausgefüllt");
@@ -413,6 +413,7 @@ try {
     ok(await gotOf() === got0 + 25, "Werber-Prämie zählt zu „Erhalten in “ (Freigrenze)");
 
     console.log("Übersicht der eigenen Prämien");
+    ok(await A.page.locator("#p-acc .grp.verd > details.kfold").count() === 2 && (await A.page.textContent("#p-acc .grp.verd .kv.tot")).includes("Mit Prämio verdient"), "Eigene Prämien und Werber-Prämien stecken aufklappbar in der Summen-Kachel");
     await A.page.click('#p-acc [data-fold="pr"] summary');
     const prs = A.page.locator('#p-acc [data-fold="pr"]');
     ok(await prs.locator('[data-a="edit"]', { hasText: "Testbank" }).isVisible(), "„Deine Prämien“ klappt auf und zeigt die erhaltene Prämie aus der Aktion");

@@ -354,7 +354,7 @@ var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
 var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
 h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+=praemienHtml()+werbungenHtml()+verdientHtml();
+h+=verdientHtml();
 /* Werbe-Art „nachträglich melden“: Wen muss ich bei der Bank melden? */
 var tm=(C.referrals||[]).filter(function(x){return x.kind==="nachtraeglich"&&!x.reported;});
 if(tm.length){h+=sec("Zu melden",tm.length)+'<div class="grp">'+tm.map(function(x){var late=x.claimUntil&&x.claimUntil<todayIso;
@@ -986,17 +986,18 @@ gotSheet(w,"Prämie eingetragen");}
 function sumAmt(l){return l.reduce(function(n,x){return n+(Number(x.amount)||0);},0);}
 function verdient(){var own=sumAmt(S.items.filter(function(x){return x.stage>=3;}))+sumAmt(S.pr||[]),wp=sumAmt(S.wp||[]);return{own:own,wp:wp,sum:own+wp};}
 /* Konto: ausklappbare Liste aller erhaltenen Prämien */
-function foldSec(key,title,right,body){return'<details class="wfold" data-fold="'+key+'"'+(FOLD[key]?' open':'')+'><summary class="sec"><span>'+title+' '+ic("chev",15)+'</span><span>'+right+'</span></summary>'+body+'</details>';}
+function foldRow(key,title,right,body){return'<details class="kfold" data-fold="'+key+'"'+(FOLD[key]?' open':'')+'><summary class="kv"><span>'+title+ic("chev",15)+'</span><span>'+right+'</span></summary><div class="kin">'+body+'</div></details>';}
 function praemienHtml(){var l=S.items.filter(function(x){return x.stage>=3;}).map(function(x){return{a:x,recv:x.recv||""};}).concat((S.pr||[]).map(function(w){return{w:w,recv:w.recv||""};}));
 l.sort(function(p,q){return q.recv<p.recv?-1:q.recv>p.recv?1:0;});
-var h='<div class="grp">';l.forEach(function(x){if(x.a){var a=x.a;h+='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color,36)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s"><span class="okt">'+eur(a.amount)+'</span>'+(a.recv?' am '+fmt(a.recv):'')+'</div></div></button>';}
+var h='';l.forEach(function(x){if(x.a){var a=x.a;h+='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color,36)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s"><span class="okt">'+eur(a.amount)+'</span>'+(a.recv?' am '+fmt(a.recv):'')+'</div></div></button>';}
 else{var w=x.w;h+='<button class="it" data-a="prgot" data-v="'+esc(w.id)+'">'+mono(w.bank,"",36)+'<div class="m"><div class="t">'+esc(w.bank)+'</div><div class="s"><span class="okt">'+eur(w.amount)+'</span> am '+fmt(w.recv)+' · selbst eingetragen</div></div></button>';}});
-h+='<button class="it" data-a="prnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Prämie eintragen</div><div class="s">Zum Beispiel von einer Aktion außerhalb der App</div></div></button></div>';
-return foldSec("pr","Deine Prämien",l.length?eur(sumAmt(l.map(function(x){return x.a||x.w;}))):"",h);}
-function verdientHtml(){var v=verdient();return v.sum?'<div class="grp" style="margin-top:12px"><div class="kv"><span>Eigene Prämien</span><span>'+eur(v.own)+'</span></div><div class="kv"><span>Werber-Prämien</span><span>'+eur(v.wp)+'</span></div><div class="kv"><span><b>Mit Prämio verdient</b></span><span><b>'+eur(v.sum)+'</b></span></div></div>':'';}
+h+='<button class="it" data-a="prnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Prämie eintragen</div><div class="s">Zum Beispiel von einer Aktion außerhalb der App</div></div></button>';
+return h;}
+function verdientHtml(){var v=verdient(),wo=(C.referrals||[]).filter(function(x){return !wpById(wpKey(x));}).length;
+return sec("Deine Prämien")+'<div class="grp verd">'+foldRow("pr","Eigene Prämien",eur(v.own),praemienHtml())+foldRow("wb","Werber-Prämien"+(wo?' <span class="kn">'+wo+' offen</span>':''),eur(v.wp),werbungenHtml())+'<div class="kv tot"><span>Mit Prämio verdient</span><span>'+eur(v.sum)+'</span></div></div>';}
 /* Konto: Wen hast du geworben, und wann kommt deine Werber-Prämie? */
-function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return foldSec("wb","Deine Werbungen","",'<div class="grp"><button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button></div>');
-var h='<div class="grp">';
+function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return'<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button>';
+var h='';
 rs.forEach(function(x){var k=wpKey(x),w=wpById(k),d=refDue(x.refOk,x.refDays),st;
 if(w)st='<span class="okt">Werber-Prämie erhalten: '+eur(w.amount)+'</span>';
 else if(d)st='Werber-Prämie'+(known(x.refBonus)?' ('+eur(x.refBonus)+')':'')+' erwartet am <b>'+fmt(d)+'</b>';
@@ -1005,9 +1006,8 @@ else if(x.status==="done")st='Hat die eigene Prämie bekommen';
 else if(x.opened)st='Konto eröffnet am '+fmt(x.opened);else st='Hat dich als Werber gewählt';
 h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+' · '+esc(x.bank)+'</div><div class="s">'+st+'</div></div>'+(w?'<button class="pill" data-a="wpgot" data-v="'+esc(k)+'">Ändern</button>':(x.refOk||x.status==="done"||x.opened)?'<button class="pill ac" data-a="wpgot" data-v="'+esc(k)+'">Ist da</button>':'')+'</div>';});
 man.forEach(function(w){h+='<button class="it" data-a="wpgot" data-v="'+esc(w.id)+'"><span class="ico ac" style="width:36px;height:36px">'+ic("link",16)+'</span><div class="m"><div class="t">'+esc(w.bank)+(w.name?' · '+esc(w.name):'')+'</div><div class="s"><span class="okt">Werber-Prämie '+eur(w.amount)+'</span> am '+fmt(w.recv)+'</div></div></button>';});
-h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button></div>';
-var wv=sumAmt(S.wp||[]);
-return foldSec("wb","Deine Werbungen",wv?eur(wv):String(rs.length+man.length),h+'<p class="note">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>');}
+h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button>';
+return h+'<p class="note kno">Sobald die geworbene Person alles erfüllt hat, rechnet die App aus, wann deine Werber-Prämie kommen sollte, und erinnert dich am Tag danach. Den Betrag trägst du ein, wenn er da ist.</p>';}
 /* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
 function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;
 if(CM.HAS_KINDS&&C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();
