@@ -1269,7 +1269,7 @@ async function doDelete(){try{await pushSub().then(function(x){if(x)return x.uns
 /* Community-Daten (Pool, Zinsen, Freunde, Ranking) neu laden. Höchstens einmal pro halbe Minute. */
 var COMM_AT=0,COMM_BUSY=false;
 async function syncCommunity(force){if(COMM_BUSY||!navigator.onLine)return;if(!force&&Date.now()-COMM_AT<30000)return;COMM_BUSY=true;
-try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();}
+try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();if(QADM){QADM=false;if(C.admin)openAdmin();}}
 catch(e){console.warn("Community",e);}finally{COMM_BUSY=false;}}
 function adminDo(fn,msg){fn().then(function(){toast(msg);return CM.loadPublic();}).then(openAdmin).catch(function(e){toast(niceError(e));});}
 /* Text teilen (Handy: Teilen-Menü), sonst in die Zwischenablage */
@@ -1301,7 +1301,7 @@ window.addEventListener("online",function(){pushNow();syncCommunity(true);});
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
 
 /* Aus einer Benachrichtigung geöffnet: passenden Tab zeigen (?tab=com) */
-var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1];if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
+var QT=(/[?&]tab=(todo|cal|com|acc)\b/.exec(location.search)||[])[1],QADM=/[?&]admin=1\b/.test(location.search);if(QT&&history.replaceState)history.replaceState(null,"",location.pathname+location.hash);
 show(QT||"cal");if(S.profile.onboarded)setTimeout(spendeErinnerung,2500);if(!S.profile.onboarded){OB=0;OBD={};var obEl=document.getElementById("ob");obEl.classList.remove("hide");bindSwipe(obEl);renderOb();dock();}
 /* Spruch beim Start: erst groß in der Mitte, dann dockt er oben im Kalender an */
 function dock(){if(DOCKED)return;DOCKED=true;var sp=document.getElementById("splash"),src=document.getElementById("sq"),dst=document.querySelector("#p-cal .qt");

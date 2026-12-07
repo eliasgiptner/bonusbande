@@ -7,3 +7,4 @@ supabase/migrations/0013_werber_praemie.sql
 supabase/daten/werber_praemien_2026-12.sql
 supabase/migrations/0014_werben_pause.sql
 supabase/daten/kuendigen_2026-12.sql
+supabase/migrations/0015_push_neue_aktion.sql
