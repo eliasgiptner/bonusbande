@@ -602,8 +602,12 @@ try {
   await openTab(A.page, "acc");
   const acc = await A.page.textContent("#p-acc");
   ok(acc.includes("Zu melden") && acc.includes("Postbank") && acc.includes("melden bis"), "Werber sieht, wen er bis wann bei der Bank melden muss");
-  await A.page.click('#p-acc [data-a="refrep"]');
+  await A.page.click('#p-acc [data-a="refmenu"]');
+  ok((await sheetText(A.page)).includes("Formular abgeschickt"), "Antippen der Zeile öffnet „Formular abgeschickt“");
+  await A.page.click('#sheet [data-a="refrep"]');
   ok((await waitRow("select 1 from public.ref_uses where reported_at is not null")).length === 1, "„Gemeldet“ abgehakt");
+  await A.page.waitForFunction(() => !document.querySelector("#p-acc").textContent.includes("Zu melden"), null, { timeout: 8000 }).catch(() => {});
+  ok(!(await A.page.textContent("#p-acc")).includes("Zu melden") && await A.page.isHidden("#ov"), "Nach dem Abhaken ist das Blatt zu und die Zeile weg");
 
   await startWith("Einzelbank");
   ok((await sheetText(B.page)).includes("Eigener Link wird dir zugeteilt"), "Einzel-Links: Hinweis in der Auswahl");
