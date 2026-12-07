@@ -537,6 +537,13 @@ try {
   await A.page.click('#p-acc [data-a="bref"][data-v="Postbank"]');
   ok((await sheetText(A.page)).includes("Nachträglich melden") && await A.page.locator('#sheet [data-f="bcode"], #sheet [data-a="brefkind"]').count() === 0 && (await sheetText(A.page)).includes("höchstens 10 pro Jahr"),
     "Vorgabe der Bank: Art und Limit fest, kein Link-Feld");
+  {
+    const st = await sheetText(A.page);
+    ok(!st.includes("deinen Namen") && st.includes("meldest du ihn selbst bei der Bank") && st.includes("innerhalb von 3 Monaten nach seiner Eröffnung"),
+      "Werben-Seite spricht den Werber an, nicht die geworbene Person");
+    const gap = await A.page.evaluate(() => { const i = document.querySelector('#sheet [data-f="bext"]'), n = i.nextElementSibling; return n.getBoundingClientRect().top - i.getBoundingClientRect().bottom; });
+    ok(gap >= 6, `Hinweis unter dem Eingabefeld hat Abstand (${gap}px)`);
+  }
   await A.page.fill('#sheet [data-f="bext"]', "2");
   await A.page.click('#sheet [data-a="brefsave"]');
   ok((await waitRow("select 1 from public.bank_refs where bank = 'Postbank' and code = '' and ext_used = 2")).length === 1, "Ohne Link gespeichert, 2 außerhalb der App geworben");
