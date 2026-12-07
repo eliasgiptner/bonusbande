@@ -19,6 +19,8 @@
 --   „Die werbende Person kann die Prämie für bis zu fünf geworbene Kund:innen pro Monat erhalten.“
 -- BBBank: „Persönlichen Empfehlungslink erstellen“, „Je mehr Empfehlungen, desto mehr Prämien.“ Keine Obergrenze genannt.
 -- Berliner Volksbank: Code über Tellja, „Sie können beliebig viele Empfehlungen pro Kalendermonat versenden“. Stand 07.10.2026.
+-- comdirect: „Das Werben … erfolgt über die Generierung des Empfehlungslinks im Persönlichen Bereich“; der Link muss
+--   „spätestens mit dem Eingang des Antrages“ verschickt sein. Keine Obergrenze genannt → Limit leer. Teilnahmebedingungen abgerufen 07.12.2026.
 
 insert into public.bank_info (bank, ref_kind, ref_max, ref_period, claim_months, ref_note, source, checked_at)
 select v.bank, v.kind, v.max_n, v.period, v.claim, v.note, v.source, v.checked::date
@@ -33,7 +35,8 @@ from (values
    'https://www.deutsche-bank.de/pk/service-und-kontakt/weitere-themen-und-kooperationen/kunden-empfehlen-kunden.html', '2026-12-07'),
   ('UmweltBank', 'link', 5, 'monat', null, '', 'https://www.umweltbank.de/service/freunde-werben/', '2026-12-07'),
   ('BBBank', 'link', 0, 'jahr', null, '', 'https://www.bbbank.de/privatkunden/girokonto/kunden-werben-kunden.html', '2026-12-07'),
-  ('Berliner Volksbank', 'link', 0, 'jahr', null, '', 'https://www.berliner-volksbank.de/privatkunden/kunden-werben-kunden.html', '2026-12-07')
+  ('Berliner Volksbank', 'link', 0, 'jahr', null, '', 'https://www.berliner-volksbank.de/privatkunden/kunden-werben-kunden.html', '2026-12-07'),
+  ('comdirect', 'link', null, 'jahr', null, '', 'https://www.comdirect.de/cms/cori5067_kwk_bedingung.html', '2026-12-07')
 ) as v(bank, kind, max_n, period, claim, note, source, checked)
 on conflict (public.bank_norm(bank)) do update set
   ref_kind = excluded.ref_kind, ref_max = excluded.ref_max, ref_period = excluded.ref_period,
