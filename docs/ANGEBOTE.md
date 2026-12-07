@@ -126,6 +126,8 @@ Vorlage: `supabase/daten/werbe_arten.sql`. Gilt für die Bank, nicht für eine e
 - `source`, `checked_at`: Link zu den Bedingungen und Prüfdatum.
 - `cancel_url`: offizielle Seite der Bank, auf der steht, wie man das Konto kündigt (oder das Formular dafür). Die App zeigt sie bei „Bis zur Kündigungsmöglichkeit warten“. Gibt es keine eigene Seite, leer lassen. Vorlage: `supabase/daten/kuendigen_2026-12.sql`.
 
+**Bei jeder neuen Aktion** prüfen, ob die Bank schon in `bank_info` steht und ob Art, Limit und Zeitraum noch stimmen. Fehlt sie: nachrecherchieren (offizielle Werbe-Bedingungen der Bank) und als neue Datei in `supabase/daten/` eintragen (Beispiel: `werbe_arten_2026-12b.sql`, mit Zitat und Quelle im Kommentar). Die App füllt diese Werte auf der Werben-Seite vor und markiert sie mit einem kleinen Funkeln; der Werber kann sie jederzeit ändern, dann gilt seine Angabe. Steht ein Limit nur in der Einladung selbst (z. B. Revolut), `ref_max` leer lassen.
+
 Fehlt eine Bank in `bank_info`, stellt jeder Werber Art und Limit unter Konto → Deine Banken selbst ein, auch wie viele er schon außerhalb der App geworben hat.
 
 ## 4. Checkliste beim Recherchieren

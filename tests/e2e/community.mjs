@@ -535,11 +535,16 @@ try {
   }
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("Als Werber eintragen"), "Bank ohne Links: „Als Werber eintragen“");
   await A.page.click('#p-acc [data-a="bref"][data-v="Postbank"]');
-  ok((await sheetText(A.page)).includes("Nachträglich melden") && await A.page.locator('#sheet [data-f="bcode"], #sheet [data-a="brefkind"]').count() === 0 && (await sheetText(A.page)).includes("höchstens 10 pro Jahr"),
-    "Vorgabe der Bank: Art und Limit fest, kein Link-Feld");
+  ok(await A.page.locator('#sheet .ch.on.pre[data-v="nachtraeglich"] .pretag').count() === 1 && await A.page.locator('#sheet [data-f="bcode"]').count() === 0,
+    "Vorgabe der Bank: Werbe-Art vorausgewählt und mit Funkeln markiert, kein Link-Feld");
+  ok(await A.page.inputValue('#sheet [data-f="bmax"]') === "10" && await A.page.inputValue('#sheet [data-f="bper"]') === "jahr" && await A.page.locator("#sheet #bmaxrow.pre .pretag").count() === 1,
+    "Limit der Bank vorausgefüllt, aber änderbar");
+  ok(await A.page.locator('#sheet [data-a="brefkind"]').count() > 1, "Andere Werbe-Arten bleiben wählbar");
+  await A.page.click('#sheet .pretag >> nth=0');
+  ok(await toastHas(A.page, "vorausgefüllt"), "Funkeln antippen erklärt die Vorausfüllung");
   {
     const st = await sheetText(A.page);
-    ok(!st.includes("deinen Namen") && st.includes("meldest du ihn selbst bei der Bank") && st.includes("innerhalb von 3 Monaten nach seiner Eröffnung"),
+    ok(!st.includes("Der Werber braucht") && st.includes("stellst du den Antrag bei der Bank") && st.includes("innerhalb von 3 Monaten nach seiner Eröffnung"),
       "Werben-Seite spricht den Werber an, nicht die geworbene Person");
     const gap = await A.page.evaluate(() => { const i = document.querySelector('#sheet [data-f="bext"]'), n = i.nextElementSibling; return n.getBoundingClientRect().top - i.getBoundingClientRect().bottom; });
     ok(gap >= 6, `Hinweis unter dem Eingabefeld hat Abstand (${gap}px)`);
@@ -549,6 +554,14 @@ try {
   ok((await waitRow("select 1 from public.bank_refs where bank = 'Postbank' and code = '' and ext_used = 2")).length === 1, "Ohne Link gespeichert, 2 außerhalb der App geworben");
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("noch 8 frei"), "Limit zählt Werbungen außerhalb der App mit");
+  ok((await fake.sql("select 1 from public.bank_refs where bank = 'Postbank' and own_kind is null and own_max is null")).rows.length === 1, "Unverändert: Vorgabe der Bank gilt weiter");
+  await A.page.click('#p-acc [data-a="bref"][data-v="Postbank"]');
+  await A.page.fill('#sheet [data-f="bmax"]', "12");
+  ok(await A.page.locator("#sheet #bmaxrow.pre, #sheet #bmaxrow .pretag").count() === 0, "Selbst geändert: Funkeln verschwindet");
+  await A.page.click('#sheet [data-a="brefsave"]');
+  ok((await waitRow("select 1 from public.bank_refs where bank = 'Postbank' and own_max = 12")).length === 1, "Eigenes Limit gespeichert");
+  await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("noch 10 frei"), "Eigenes Limit gilt");
   await A.page.click('#p-acc [data-a="bref"][data-v="Einzelbank"]');
   await A.page.click('#sheet [data-a="brefkind"][data-v="einzelnc"]');
   ok((await sheetText(A.page)).includes("Neue Codes"), "Eigener Code je Person: Codes statt Links");
@@ -574,7 +587,7 @@ try {
     await B.page.waitForSelector('#sheet [data-a="pick"]:not([data-v=""])');
   }
   await startWith("Postbank");
-  ok((await sheetText(B.page)).includes("meldet dich nach der Eröffnung") && (await sheetText(B.page)).includes("noch 8 Plätze frei"), "Werber-Auswahl zeigt Art und freie Plätze");
+  ok((await sheetText(B.page)).includes("meldet dich nach der Eröffnung") && (await sheetText(B.page)).includes("noch 10 Plätze frei"), "Werber-Auswahl zeigt Art und freie Plätze");
   await B.page.click('#sheet [data-a="pick"]:not([data-v=""])');
   await B.page.waitForSelector("#sheet .codebox");
   ok((await sheetText(B.page)).includes("Ohne Werbelink") && (await sheetText(B.page)).includes("Kundennummer") && await B.page.locator('#sheet a[href="https://www.postbank.de/"]').count() === 1,
