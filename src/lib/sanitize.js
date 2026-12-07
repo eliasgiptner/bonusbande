@@ -123,6 +123,14 @@ export function sanitizeState(s) {
       return o;
     });
   if (wp.length) out.wp = wp;
+  /* Selbst eingetragene eigene Prämien (z. B. von Aktionen außerhalb der App) */
+  const pr = (Array.isArray(s.pr) ? s.pr : []).slice(0, 500).filter((w) => w && typeof w === "object" && WPID.test(String(w.id || "")) && String(w.bank || "").trim())
+    .map((w) => {
+      const o = { id: String(w.id), bank: str(w.bank, 60), amount: int(w.amount, 0, 100000), recv: date(w.recv) };
+      if (w.sp === "ja" || w.sp === "nein") o.sp = w.sp;
+      return o;
+    });
+  if (pr.length) out.pr = pr;
   if (s.exportedAt) out.exportedAt = int(s.exportedAt, 0, 9e15);
   return out;
 }

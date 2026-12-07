@@ -49,3 +49,21 @@ describe("Werber-Prämien im Speicher", () => {
     expect(s.items[1].refOk).toBeUndefined();
   });
 });
+
+import { PRIVATE_KEYS, pickPrivate } from "../../src/lib/cloud.js";
+describe("Selbst eingetragene Prämien", () => {
+  it("behält gültige Einträge und verwirft Unsinn", () => {
+    const s = sanitizeState({ pr: [
+      { id: "p1", bank: "DKB", amount: "120", recv: "2026-03-01", sp: "ja", name: "weg" },
+      { id: "<b>", bank: "DKB", amount: 5 }, { id: "p2", bank: " ", amount: 5 }, null,
+    ] });
+    expect(s.pr).toEqual([{ id: "p1", bank: "DKB", amount: 120, recv: "2026-03-01", sp: "ja" }]);
+  });
+  it("Werber-Prämien und eingetragene Prämien gehen mit ins Konto", () => {
+    expect(PRIVATE_KEYS).toEqual(expect.arrayContaining(["wp", "pr"]));
+    const d = pickPrivate({ profile: {}, items: [], wp: [{ id: "w1" }], pr: [{ id: "p1" }], _sync: {} });
+    expect(d.wp).toEqual([{ id: "w1" }]);
+    expect(d.pr).toEqual([{ id: "p1" }]);
+    expect(d._sync).toBeUndefined();
+  });
+});
