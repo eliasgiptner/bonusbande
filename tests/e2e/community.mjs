@@ -630,6 +630,21 @@ try {
   await openTab(B.page, "acc");
   await B.page.click('#p-acc [data-a="settings"]');
   await B.page.waitForSelector('#sheet [data-a="zinstoggle"]');
+  ok(await B.page.locator('#sheet [data-a="export"], #sheet #import').count() === 0, "Kein Backup mehr zum Herunterladen oder Einspielen");
+  await B.page.click('#sheet [data-a="zinstoggle"]');
+  ok(await B.page.waitForFunction(() => /Wird gespeichert/.test(document.getElementById("synst").textContent), null, { timeout: 3000 }).then(() => true, () => false), "Nach einer Änderung: „Wird gespeichert …“ unter der E-Mail");
+  ok(await B.page.waitForFunction(() => document.getElementById("synst").textContent === "Mit deinem Konto abgeglichen", null, { timeout: 8000 }).then(() => true, () => false), "Danach wechselt es bei offenem Blatt auf „Mit deinem Konto abgeglichen“");
+  await B.page.click('#sheet [data-a="zinstoggle"]');
+
+  console.log("Neues Passwort zweimal");
+  await B.page.click('#sheet [data-a="newpw"]');
+  await B.page.fill("#npw", "Neues-Passwort-1");
+  await B.page.fill("#npw2", "Neues-Passwort-2");
+  await B.page.click("#nbtn");
+  ok((await B.page.textContent("#nerr")).includes("nicht gleich"), "Neues Passwort: Beide Eingaben müssen gleich sein");
+  await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  await B.page.click('#p-acc [data-a="settings"]');
+  await B.page.waitForSelector('#sheet [data-a="zinstoggle"]');
 
   console.log("Namen nur einmal");
   await B.page.click('#sheet [data-a="profedit"]');
@@ -704,6 +719,7 @@ try {
   await A.page.click('#sheet [data-a="donewpw"]');
   ok((await A.page.textContent("#nerr")).includes("8 Zeichen"), "Zu kurzes Passwort wird abgelehnt");
   await A.page.fill("#npw", "Neues-Passwort-456");
+  await A.page.fill("#npw2", "Neues-Passwort-456");
   await A.page.click('#sheet [data-a="donewpw"]');
   ok(await toastHas(A.page, "Neues Passwort gespeichert"), "Passwort geändert");
 
@@ -725,6 +741,7 @@ try {
   ok(await c1.waitForSelector("#ob", { state: "detached", timeout: 3000 }).then(() => true, () => false), "Über den Mail-Link angemeldet, Einrichtung übersprungen");
   ok(!(await c1.evaluate(() => location.hash)).includes("access_token"), "Zugangsdaten verschwinden aus der Adresszeile");
   await c1.fill("#npw", "Wieder-Neu-789");
+  await c1.fill("#npw2", "Wieder-Neu-789");
   await c1.click('#sheet [data-a="donewpw"]');
   ok(await toastHas(c1, "Neues Passwort gespeichert"), "Neues Passwort über den Mail-Link festgelegt");
   const login = await c1.evaluate(async (api) => (await fetch(api + "/auth/v1/token?grant_type=password", { method: "POST", headers: { "content-type": "application/json" },

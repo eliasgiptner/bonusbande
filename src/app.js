@@ -3,7 +3,7 @@ import { iso, esc, color, imgSrc, fmt, eur, eur2, pct, addM, num, same, safe, dd
 import { checkEligibility, ageTxt, schufaLevel } from "./lib/eligibility.js";
 import { FAQ, FAQ_QUELLEN, FAQ_STAND } from "./lib/faq.js";
 import { zinsCalc } from "./lib/zins.js";
-import { readJSON, writeJSON, keepBackup, validState, downloadJSON } from "./lib/storage.js";
+import { readJSON, writeJSON, keepBackup, validState } from "./lib/storage.js";
 import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
@@ -384,7 +384,6 @@ var taxT={yes:"Über dem Grundfreibetrag",no:"Unter dem Grundfreibetrag","":"Nic
 h+=sec("Deine Angaben")+'<div class="grp"><div class="kv"><span>Name</span><span>'+esc(P.name||"–")+'</span></div><div class="kv"><span>Geburtsdatum</span><span>'+(P.birth?fmt(P.birth)+(a!==null?' ('+a+' Jahre)':''):'fehlt')+'</span></div><div class="kv"><span>Einkommen</span><span>'+taxT+'</span></div><div class="kv"><span>Kapital</span><span>'+(P.cap?eur(P.cap)+(P.capVis==='friends'?' · Freunde sehen es':' · nur für dich'):'nicht angegeben')+'</span></div>'+
 '<button class="it" data-a="profedit"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Daten ändern</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
 h+=accountHtml();
-h+=sec("Deine Daten")+'<div class="grp"><button class="it" data-a="export"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Backup herunterladen</div><div class="s">Alle deine Aktionen und Einstellungen als Datei sichern</div></div></button><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit"><span class="ico">'+ic("reset")+'</span><div class="m"><div class="t">Backup einspielen</div><div class="s">Ersetzt die Daten auf diesem Gerät</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div><p class="note">'+(currentUser()?'Deine Daten sind in deinem Konto gesichert. Das Backup ist eine zusätzliche Kopie für dich.':'Ohne Konto liegen deine Daten nur auf diesem Gerät. Mach ab und zu ein Backup oder leg ein Konto an.')+'</p>';
 h+=sec("Einstellungen")+'<div class="grp"><button class="it" data-a="zinstoggle"><span class="ico">'+ic("trend")+'</span><div class="m"><div class="t">Zinshopping-Tab</div><div class="s">Tagesgeld-Zinsen vergleichen und mitrechnen</div></div><span class="sw'+(P.zins?" on":"")+'"><i></i></span></button>'+
 '<button class="it" data-a="pushtoggle" id="pushrow"><span class="ico">'+ic("bell")+'</span><div class="m"><div class="t">Benachrichtigungen</div><div class="s" id="pushs">Fristen, Antworten und Freundschaftsanfragen aufs Handy</div></div><span class="sw" id="pushsw"><i></i></span></button></div>';
 sheet(h,keep===true);pushShow();}
@@ -1145,7 +1144,7 @@ bpick:function(v,t){var w=t.closest(".bwrap"),i=w&&w.querySelector("input");if(!
 obhdel:function(v){S.profile.history.splice(Number(v),1);save();renderOb(true);},
 
 obchip:function(v){var el=document.getElementById("obcap");el.value=v;OBD.cap=v;obZinsPreview();},
-export:function(){S.exportedAt=Date.now();save();downloadJSON("praemio-backup-"+todayIso+".json",S);toast("Backup gespeichert.");},
+
 rmphoto:function(){S.profile.photo="";save();closeSheet();toast("Profilbild entfernt.");},
 settings:function(){openSettings();},photomenu:function(){openPhoto();}
 };
@@ -1171,8 +1170,6 @@ document.addEventListener("toggle",function(e){var f=e.target&&e.target.dataset&
 document.addEventListener("input",function(e){if(e.target.hasAttribute&&e.target.hasAttribute("data-bank"))bankSug(e.target);if(e.target.id==="obcap"){OBD.cap=e.target.value;}if(e.target.id==="zc"){S.profile.zcap=num(e.target.value);save();zinsResults(false);}if(e.target.id==="obq"){searchInto("obr",e.target.value);}if(e.target.id==="frq"){FRQ=e.target.value;var r=document.getElementById("frr");r.style.display=FRQ?"":"none";if(FRQ)searchInto("frr",FRQ);}});
 document.addEventListener("change",function(e){if(e.target.id==="zm"){S.profile.zmon=Number(e.target.value);save();zinsResults(true);}
 if(e.target.id==="bd"){S.profile.birth=e.target.value;save();renderAcc();}
-if(e.target.id==="import"&&e.target.files&&e.target.files[0]){var fr0=new FileReader();fr0.onload=function(){var st=null;try{st=JSON.parse(fr0.result);}catch(x){}
-if(!validState(st)){toast("Das ist keine gültige Prämio-Datei.");return;}keepBackup(KEY);S=upgrade(st);S.profile.onboarded=true;save();buildNav();closeSheet();toast("Backup eingespielt.");};fr0.readAsText(e.target.files[0]);e.target.value="";}
 if((e.target.id==="photo"||e.target.id==="obphoto")&&e.target.files&&e.target.files[0]){var obp=e.target.id==="obphoto";{var rd=new FileReader();rd.onload=function(){var img=new Image();img.onload=function(){
 var c=document.createElement("canvas"),s=160,m=Math.min(img.width,img.height);c.width=c.height=s;
 c.getContext("2d").drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,s,s);S.profile.photo=c.toDataURL("image/jpeg",.82);save();if(obp){var w=document.getElementById("obav");if(w)w.innerHTML=av(me(),72);var lb=document.querySelector(".obpb span");if(lb)lb.textContent="Anderes Profilbild";}else{closeSheet();toast("Profilbild gespeichert.");}};img.src=rd.result;};rd.readAsDataURL(e.target.files[0]);}}});
@@ -1198,7 +1195,7 @@ sheet(H("Hilfe bei der Anmeldung")+'<p class="note" style="margin-top:-8px">Kein
 '<p class="note">Schreib nie dein Passwort in eine Nachricht. Wir fragen nie danach.</p>');}
 function openForgot(){var em=(document.getElementById("aem")||{}).value||AUTHE;
 sheet(H("Passwort vergessen")+'<p class="note" style="margin-top:-8px">Wir schicken dir eine E-Mail mit einem Link. Darüber legst du ein neues Passwort fest.</p><label for="fem">E-Mail</label><input id="fem" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="'+esc(em)+'"><p class="note" id="ferr" style="color:var(--no)" role="alert"></p><div class="btns"><button class="btn" data-a="login">Zurück</button><button class="btn pri" id="fbtn" data-a="dofgt">Link schicken</button></div>');}
-function openNewPw(recovery){sheet(H(recovery?"Neues Passwort festlegen":"Passwort ändern")+(recovery?'<p class="note" style="margin-top:-8px">Du bist über den Link aus der E-Mail angemeldet. Leg jetzt ein neues Passwort fest.</p>':'')+'<label for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><p class="note" id="nerr" style="color:var(--no)" role="alert"></p><div class="btns">'+(recovery?'':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" id="nbtn" data-a="donewpw">Speichern</button></div>');}
+function openNewPw(recovery){sheet(H(recovery?"Neues Passwort festlegen":"Passwort ändern")+(recovery?'<p class="note" style="margin-top:-8px">Du bist über den Link aus der E-Mail angemeldet. Leg jetzt ein neues Passwort fest.</p>':'')+'<label for="npw">Neues Passwort</label><input id="npw" type="password" autocomplete="new-password" placeholder="mindestens 8 Zeichen"><label for="npw2">Neues Passwort wiederholen</label><input id="npw2" type="password" autocomplete="new-password" placeholder="noch einmal dasselbe"><p class="note" id="nerr" style="color:var(--no)" role="alert"></p><div class="btns">'+(recovery?'':'<button class="btn" data-a="close">Abbrechen</button>')+'<button class="btn pri" id="nbtn" data-a="donewpw">Speichern</button></div>');}
 async function doAuth(ctx){var em=document.getElementById("aem").value.trim(),pw=document.getElementById("apw").value,err=document.getElementById("aerr"),b=document.getElementById("abtn");AUTHE=em;
 if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){err.textContent="Bitte gib eine gültige E-Mail-Adresse ein.";return;}
 if(!pw){err.textContent="Bitte gib ein Passwort ein.";return;}
@@ -1228,11 +1225,15 @@ try{await resetPassword(em);sheet(H("E-Mail ist unterwegs")+'<p class="note">Fal
 catch(e){err.textContent=niceError(e);b.disabled=false;b.textContent="Link schicken";}}
 async function doNewPw(){var pw=document.getElementById("npw").value,err=document.getElementById("nerr"),b=document.getElementById("nbtn");
 if(pw.length<8){err.textContent="Das Passwort braucht mindestens 8 Zeichen.";return;}
+if(pw!==document.getElementById("npw2").value){err.textContent="Die beiden Passwörter sind nicht gleich. Bitte gib zweimal dasselbe ein.";return;}
 b.disabled=true;try{await changePassword(pw);closeSheet();toast("Neues Passwort gespeichert.");}catch(e){err.textContent=niceError(e);b.disabled=false;}}
+/* Stand des Abgleichs unter der E-Mail. Wird nach jedem Hochladen aktualisiert, auch wenn das Blatt offen ist. */
+var SYNC_ERR=false;
+function syncTxt(){var sy=S._sync||{};return !sy.dirty?"Mit deinem Konto abgeglichen":!navigator.onLine?"Offline, wird später abgeglichen":SYNC_ERR?"Abgleich klappt gerade nicht, die App versucht es weiter":"Wird gespeichert …";}
+function syncShow(){var e=document.getElementById("synst");if(e)e.textContent=syncTxt();}
 function accountHtml(){var cu=currentUser(),h=sec("Konto")+'<div class="grp">';
 if(!cu)return h+'<button class="it" data-a="login"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">Anmelden oder Konto erstellen</div><div class="s">Damit deine Aktionen auf allen Geräten gleich sind</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-var sy=S._sync||{},st=sy.dirty?(navigator.onLine?"Wird gespeichert …":"Offline, wird später abgeglichen"):"Mit deinem Konto abgeglichen";
-return h+'<div class="it flat"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">'+esc(cu.email)+'</div><div class="s">'+st+'</div></div></div>'+
+return h+'<div class="it flat"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">'+esc(cu.email)+'</div><div class="s" id="synst">'+syncTxt()+'</div></div></div>'+
 '<button class="it" data-a="newpw"><span class="ico">'+ic("lock")+'</span><div class="m"><div class="t">Passwort ändern</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="logout" data-confirm="1"><span class="ico">'+ic("arrow")+'</span><div class="m"><div class="t" data-lbl>Abmelden</div><div class="s">Deine Daten bleiben im Konto und verschwinden von diesem Gerät</div></div></button>'+
 '<button class="it" data-a="delacc" data-confirm="1"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger" data-lbl>Konto löschen</div><div class="s">Löscht dein Konto und alles darin endgültig</div></div></button></div>';}
@@ -1255,9 +1256,9 @@ function schedulePush(){clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,1200);}
 async function pushNow(){var u=currentUser();if(!u||!S._sync||S._sync.uid!==u.id||!S._sync.dirty)return;if(PUSH_BUSY){schedulePush();return;}if(!navigator.onLine)return;
 var gen=CHANGES;PUSH_BUSY=true;try{var r=await push(JSON.parse(JSON.stringify(pickPrivate(S))),S._sync.version);
 if(r.conflict){var rem=await pull();if(rem){backupLocal("konflikt");mergeRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();toast("Auf einem anderen Gerät wurde inzwischen etwas geändert. Die Stände wurden zusammengeführt.");}}
-else if(r.ok){S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
-catch(e){console.warn("Abgleich fehlgeschlagen",e);}
-finally{PUSH_BUSY=false;}}
+else if(r.ok){SYNC_ERR=false;S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
+catch(e){console.warn("Abgleich fehlgeschlagen",e);SYNC_ERR=true;clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,30000);}
+finally{PUSH_BUSY=false;syncShow();}}
 /* Nach Rückkehr in die App: neueren Stand aus der Cloud holen */
 async function refreshFromCloud(){var u=currentUser();if(!u||!S._sync||S._sync.dirty||!navigator.onLine)return;
 try{var rem=await pull();if(rem&&rem.version!==S._sync.version){applyRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();}}catch(e){console.warn(e);}}
@@ -1297,7 +1298,7 @@ if(u)return syncAfterLogin().then(function(r){
 if(S.profile.onboarded&&document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide"))finishOb();
 if(RECOVERY)openNewPw(true);
 else if(r==="remote"&&document.getElementById("ov").classList.contains("hide"))render();});}).catch(function(e){console.warn("Konto",e);});
-window.addEventListener("online",function(){pushNow();syncCommunity(true);});
+window.addEventListener("online",function(){pushNow();syncCommunity(true);syncShow();});window.addEventListener("offline",syncShow);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshFromCloud();syncCommunity();}});
 
 /* Aus einer Benachrichtigung geöffnet: passenden Tab zeigen (?tab=com) */
