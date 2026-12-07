@@ -31,5 +31,6 @@ An dem Projekt arbeiten mehrere Personen, jeweils mit eigenem Claude. Diese Rege
 - Texte in der App auf Deutsch, in Du-Form, kurz und klar.
 - Angaben zu Banken, Prämien, Fristen, Steuern oder Schufa nur, wenn sie sicher belegt sind: offizielle Bedingungen der Bank, sonst die seriösen Quellen aus `docs/ANGEBOTE.md` (mit Quelle und Stand). Lieber „geschätzt“ kennzeichnen oder weglassen als raten.
 - Neue Aktionen oder Werbe-Arten recherchieren und eintragen: nach `docs/ANGEBOTE.md`.
-- Design: ruhig und flach, keine Verläufe, keine Schatten. Farben nur über die Variablen in `src/styles.css` (hell und dunkel).
+- Design: lebendig und belohnend, aber aufgeräumt: Glas-Flächen, weiche Schatten, warmer Farbschimmer im Hintergrund, kleine Animationen bei Erfolgen (bei „Bewegung reduzieren“ aus). Farben nur über die Variablen in `src/styles.css` (hell und dunkel), die Grundfarben (Sand, Anthrazit, Terrakotta, Salbei) bleiben.
+- Keine Beispielzahlen in der App: Beträge, Zinsen und Banken nur aus echten Daten (Pool, gepflegte Zinsen, eigene Eingaben). Fehlen sie, lieber einen Hinweis oder ein Symbol zeigen.
 - Die Einführung zeigt auf der Seite „Wischen statt Knöpfe“, dass man Aktionen in der Liste **nach rechts wischt = nächster Schritt** und **nach links = einen Schritt zurück** (bei „Konto eröffnen“: zurück in die Aktionsliste). Ändert sich das Wischen, diese Seite (`INTRO`/`swipeDemo` in `src/app.js`) mit anpassen.
