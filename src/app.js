@@ -340,6 +340,8 @@ function brefKeep(){var v=vals();if(!BREF)return;if("bcode" in v)BREF.code=v.bco
 function renderAcc(){var P=S.profile,a=age(P.birth),got=0,open=0;
 var Y=todayIso.slice(0,4),later={};S.items.forEach(function(x){var v=Number(x.amount)||0;
 if(x.stage>=3){if((x.recv||todayIso).slice(0,4)===Y)got+=v;}else{var py=(x.payout||todayIso).slice(0,4);if(py===Y)open+=v;else if(py>Y)later[py]=(later[py]||0)+v;}});
+/* Werber-Prämien zählen mit (auch sie fallen unter die 256-€-Freigrenze) */
+(S.wp||[]).forEach(function(w){if((w.recv||todayIso).slice(0,4)===Y)got+=Number(w.amount)||0;});
 var taxT={yes:"Einkommen über Grundfreibetrag",no:"Einkommen unter Grundfreibetrag","":"Einkommen nicht angegeben"}[P.tax||""];
 var h='<div class="prof"><button class="pw pwb" data-a="photomenu" aria-label="Profilbild ändern">'+av(me(),96)+'<span class="camb">'+ic("cam",16,2)+'</span></button><div class="pn">'+esc(P.name||"Dein Profil")+'</div>';
 h+='<div class="pbtns"><button class="pill" data-a="settings">'+ic("acc",16)+'Profil und Einstellungen</button></div></div>';
