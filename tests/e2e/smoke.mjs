@@ -384,15 +384,20 @@ try {
   ok(manifest && manifest.name === "Prämio" && manifest.icons.length >= 3, "Manifest zum Installieren vorhanden");
 
   console.log("Zwei Aktionen derselben Bank");
-  await fake.sql(`insert into public.offers (bank, amount, cond, status, product) values
-    ('Doppelbank', 300, 'x', 'ok', 'Junges Konto (18 bis 29)'), ('Doppelbank', 200, 'y', 'ok', 'Girokonto (kein Basiskonto)')`);
+  await fake.sql(`insert into public.offers (bank, amount, cond, status, product, max_age) values
+    ('Doppelbank', 300, 'x', 'ok', 'Junges Konto (18 bis 29)', 29), ('Doppelbank', 200, 'y', 'ok', 'Girokonto (kein Basiskonto)', 0),
+    ('Altbank', 300, 'x', 'ok', 'Junges Konto (18 bis 20)', 20), ('Altbank', 200, 'y', 'ok', 'Girokonto', 0)`);
+  await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.profile.birth = "2000-01-01"; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
   await page.reload();
   await page.click('nav [data-v="todo"]');
   await page.click('#p-todo [data-a="menu"]');
   await page.click('#sheet [data-a="offers"]');
   await page.waitForSelector('#sheet [data-a="offer"]:has-text("Doppelbank")');
-  const prods = await page.locator('#sheet [data-a="offer"]:has-text("Doppelbank") .prod').allTextContents();
-  ok(prods.length === 2 && prods.includes("Junges Konto") && prods.includes("Girokonto"), "Liste nennt das Konto, wenn eine Bank zwei Aktionen hat");
+  const dop = page.locator('#sheet [data-a="offer"]:has-text("Doppelbank")');
+  ok(await dop.count() === 1 && /300/.test(await dop.locator(".amt").textContent()), "Pro Bank nur die höhere Aktion, wenn man für beide berechtigt ist");
+  ok((await dop.locator(".prod").textContent()) === "Junges Konto", "Liste nennt das Konto, wenn eine Bank mehrere Aktionen hat");
+  const alt = page.locator('#sheet [data-a="offer"]:has-text("Altbank")');
+  ok(await alt.count() === 1 && /200/.test(await alt.locator(".amt").textContent()), "Zu alt für die höhere: die passende Aktion der Bank erscheint");
   ok(await page.locator('#sheet [data-a="offer"]:has-text("Kartenbank") .prod').count() === 0, "Bei nur einer Aktion kein Kontoname");
 
   ok(errors.length === 0, "Keine JavaScript-Fehler" + (errors.length ? ": " + errors.join(" | ") : ""));

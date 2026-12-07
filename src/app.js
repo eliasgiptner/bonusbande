@@ -481,7 +481,8 @@ var h=backBtn("menu","Zurück")+H("Aktion starten")+'<div class="grp">';
 if(!C.pool.length&&!navigator.onLine)h+='<div class="muted">Offline. Die Aktionen werden geladen, sobald du wieder online bist.</div>';
 else if(!pool().length)h+='<div class="muted">Noch keine Aktionen im Pool. Kennst du eine? Melde sie, das Prämio-Team prüft sie.</div>';
 else if(!list.length)h+='<div class="muted">Alle Aktionen laufen schon bei dir</div>';
-var nb={};list.forEach(function(x){var k=bankKey(x.o.bank);nb[k]=(nb[k]||0)+1;});
+/* Pro Bank nur die beste Aktion: Wer eine nimmt, ist für die anderen derselben Bank kein Neukunde mehr */
+var nb={},one={};list.forEach(function(x){var k=bankKey(x.o.bank);nb[k]=(nb[k]||0)+1;});list=list.filter(function(x){var k=bankKey(x.o.bank);if(one[k])return false;one[k]=1;return true;});
 list.forEach(function(x){var pr=nb[bankKey(x.o.bank)]>1&&x.o.product?x.o.product.replace(/\s*\(.*\)\s*$/,""):"";h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(pr?'<div class="s prod">'+esc(pr)+'</div>':'')+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="s fee">'+esc(feeShort(x.o))+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
 h+='</div><p class="note">Angaben aus der Community, vom Prämio-Team geprüft. Die Bedingungen der Bank gelten, prüf sie vor dem Start auf deren Website.</p><div class="btns"><button class="btn" data-a="submit">Bank fehlt? Aktion melden</button></div>';sheet(h);}
 
