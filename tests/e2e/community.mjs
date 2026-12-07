@@ -115,6 +115,19 @@ try {
   await B.page.fill('#sheet [data-f="bank"]', "Neue Bank");
   await B.page.fill('#sheet [data-f="amount"]', "120");
   await B.page.fill('#sheet [data-f="cond"]', "Girokonto mit 2 Geldeingängen");
+  await B.page.click('#sheet [data-a="dosubmit"]');
+  ok((await B.page.textContent("#err")).includes("Sperrfrist"), "Ohne Sperrfrist geht die Meldung nicht raus (leer hieß bisher: keine)");
+  await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
+  await B.page.click('#p-todo [data-a="menu"]');
+  await B.page.click('#sheet [data-a="submit"]');
+  ok(await B.page.locator("#subdraft").count() === 1 && await B.page.inputValue('#sheet [data-f="bank"]') === "Neue Bank" && await B.page.inputValue('#sheet [data-f="amount"]') === "120", "Aus Versehen geschlossen: Entwurf ist wieder da");
+  await B.page.fill('#sheet [data-f="lock"]', "12");
+  await B.page.fill('#sheet [data-f="minAge"]', "30");
+  await B.page.fill('#sheet [data-f="maxAge"]', "25");
+  await B.page.click('#sheet [data-a="dosubmit"]');
+  ok((await B.page.textContent("#err")).includes("Mindestalter"), "Mindestalter über Höchstalter wird abgelehnt");
+  await B.page.fill('#sheet [data-f="minAge"]', "18");
+  await B.page.fill('#sheet [data-f="maxAge"]', "");
   await B.page.fill('#sheet [data-f="link"]', "javascript:alert(1)");
   await B.page.click('#sheet [data-a="dosubmit"]');
   ok((await B.page.textContent("#err")).includes("https://"), "Gefährlicher Link wird abgelehnt");
@@ -131,6 +144,13 @@ try {
   await A.page.click('#p-acc [data-a="admin"]');
   await A.page.waitForSelector('#sheet [data-a="approve"]');
   ok((await sheetText(A.page)).includes("von Ben Beispiel"), "Anna sieht die Meldung mit Namen");
+  ok((await sheetText(A.page)).includes("Keine Quelle angegeben") && await A.page.locator('#sheet [data-a="offeredit"]').count() === 1, "Admin sieht fehlende Quelle und kann die Meldung bearbeiten");
+  await A.page.click('#sheet [data-a="offeredit"]');
+  ok(await A.page.inputValue('#sheet [data-f="bank"]') === "Neue Bank" && (await sheetText(A.page)).includes("Meldung bearbeiten"), "Bearbeiten öffnet die Meldung mit allen Angaben");
+  await A.page.fill('#sheet [data-f="source"]', "https://example.com/quelle");
+  await A.page.click('#sheet [data-a="dosubmit"]');
+  await A.page.waitForSelector('#sheet [data-a="approve"]');
+  ok((await sheetText(A.page)).includes("Quelle prüfen") && (await waitRow("select 1 from public.offers where bank = 'Neue Bank' and status = 'review' and source = 'https://example.com/quelle' and lock_months = 12")).length === 1, "Gespeichert, bleibt in Prüfung, zurück im Admin-Bereich");
   await A.page.click('#sheet [data-a="approve"]');
   ok(await toastHas(A.page, "Freigegeben"), "Anna gibt frei");
 
