@@ -195,7 +195,7 @@ h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.d
 h+='<div class="grp" style="margin-top:14px">';if(!list.length)h+='<div class="muted">An diesem Tag ist nichts zu tun</div>';
 list.forEach(function(e){h+='<button class="it" data-a="'+(e.act||'edit')+'" data-v="'+esc(e.a.id)+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+esc(e.label)+'</div></div>'+remLink(e.a,e.k,e)+'</button>';});
 h+='</div>';var td=todos();
-h+='<button class="cta" data-a="'+(td.length?'deck':'menu')+'">'+ic("arrow",19)+'Weitermachen'+(td.length?' <span class="tg ac" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
+h+='<button class="cta pri" data-a="'+(td.length?'deck':'menu')+'">Weitermachen'+(td.length?' <span class="tg ac" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
 
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
@@ -414,7 +414,7 @@ function setOpen(){return !!document.getElementById("setx")&&!document.getElemen
 function openPhoto(){var P=S.profile;sheet('<div style="text-align:center;padding:4px 0 14px">'+av(me(),88)+'</div>'+H("Profilbild")+'<div class="grp"><label class="it" style="margin:0;font-size:inherit;color:inherit;font-weight:inherit;cursor:pointer"><span class="ico ac">'+ic("cam")+'</span><div class="m"><div class="t">'+(P.photo?'Anderes Foto wählen':'Foto wählen')+'</div></div><input type="file" id="photo" accept="image/*" hidden></label>'+(P.photo?'<button class="it" data-a="rmphoto"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger">Profilbild entfernen</div></div></button>':'')+'</div>');}
 var tab="cal",DOCKED=false;
 function show(t){if(t==="zins"&&!S.profile.zins)t="cal";tab=t;["todo","cal","zins","com","acc"].forEach(function(x){document.getElementById("p-"+x).classList.toggle("hide",x!==t);});
-document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);}
+document.querySelectorAll("nav button").forEach(function(b){b.classList.toggle("on",b.dataset.v===t);});render();window.scrollTo(0,0);LOCKY=0;if(document.documentElement.classList.contains("lock"))document.body.style.top="0px";}
 /* Schon gestartete Pool-Aktionen ohne Eröffnungs-Frist bekommen sie nachträglich (Ende der Aktion minus 2 Tage) */
 function fillOpenBy(){var ch=false;S.items.forEach(function(a){var po=a.poolId?offer(a.poolId):null;if(po&&po.parts&&po.parts.length&&!(a.parts&&a.parts.length)&&a.stage<=1){a.parts=normParts(po.parts);a.pd=a.parts.map(function(){return 0;});ch=true;}if(a.stage===0&&!a.open&&a.poolId){var o=offer(a.poolId),d=o?openBy(o.until,todayIso):"";if(d){a.open=d;ch=true;}}else if(planStage(a))ch=true;});if(ch)save();}
 /* Nach jedem Schritt die nächste Frist setzen, aus den Fristen der Aktion (0006_fristen.sql).
@@ -432,6 +432,10 @@ function render(){fillOpenBy();({todo:renderTodo,cal:renderCal,zins:renderZins,c
 function sheet(h,keep,full){var el=document.getElementById("sheet"),ov=document.getElementById("ov"),y=el.scrollTop,was=!ov.classList.contains("hide");el.classList.toggle("full",!!full);el.innerHTML='<div class="grab" aria-hidden="true"><i></i></div>'+h;ov.classList.remove("hide");el.style.transform="";
 el.classList.toggle("in",!was);el.scrollTop=keep?y:0;}
 var cur=null;
+/* Seite hinter dem Blatt festhalten. Nur overflow:hidden reicht auf dem iPhone nicht: Beim Tippen in ein
+   Textfeld schiebt Safari sonst die Seite dahinter, und der Cursor sitzt eine Zeile neben dem Text. */
+var LOCKY=0;function pageLock(on){var r=document.documentElement,b=document.body;if(on===r.classList.contains("lock"))return;
+if(on){LOCKY=window.scrollY||0;b.style.top=-LOCKY+"px";r.classList.add("lock");}else{r.classList.remove("lock");b.style.top="";window.scrollTo(0,LOCKY);}}
 function closeSheet(){document.getElementById("ov").classList.add("hide");cur=null;FROMDECK=false;render();}
 /* Sheet nach unten ziehen zum Schließen: am Griff immer, im Inhalt nur, wenn er ganz oben ist.
    Solange ein Sheet offen ist, bleibt die Seite dahinter stehen. */
@@ -450,7 +454,7 @@ el.addEventListener("touchend",end);el.addEventListener("touchcancel",end);
 el.addEventListener("mousedown",function(e){if(e.button===0&&e.target.closest(".grab")){start(e.clientX,e.clientY,e.target);e.preventDefault();}});
 window.addEventListener("mousemove",function(e){if(y0!=null&&grab)move(e.clientX,e.clientY,e);});window.addEventListener("mouseup",end);
 ov.addEventListener("touchmove",function(e){if(e.target===ov&&e.cancelable)e.preventDefault();},{passive:false});
-new MutationObserver(function(){document.documentElement.classList.toggle("lock",!ov.classList.contains("hide"));}).observe(ov,{attributes:true,attributeFilter:["class"]});})();
+new MutationObserver(function(){pageLock(!ov.classList.contains("hide"));}).observe(ov,{attributes:true,attributeFilter:["class"]});})();
 function toast(m){var d=document.getElementById("toast");d.textContent=m;d.classList.remove("hide");clearTimeout(toast.t);toast.t=setTimeout(function(){d.classList.add("hide");},2800);}
 function fld(l,k,t,ph,v){return'<label>'+l+'</label><input data-f="'+k+'" type="'+t+'" value="'+esc(v==null?"":v)+'"'+(ph?' placeholder="'+esc(ph)+'"':'')+(t==="number"?' inputmode="decimal"':'')+'>';}
 function bankInp(at,v,ph){return'<div class="bwrap"><input '+at+' type="text" data-bank autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="'+esc(ph)+'" value="'+esc(v==null?"":v)+'"><div class="bsug" aria-live="polite"></div></div>';}
@@ -477,7 +481,9 @@ var h=backBtn("menu","Zurück")+H("Aktion starten")+'<div class="grp">';
 if(!C.pool.length&&!navigator.onLine)h+='<div class="muted">Offline. Die Aktionen werden geladen, sobald du wieder online bist.</div>';
 else if(!pool().length)h+='<div class="muted">Noch keine Aktionen im Pool. Kennst du eine? Melde sie, das Prämio-Team prüft sie.</div>';
 else if(!list.length)h+='<div class="muted">Alle Aktionen laufen schon bei dir</div>';
-list.forEach(function(x){h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="s fee">'+esc(feeShort(x.o))+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
+/* Pro Bank nur die beste Aktion: Wer eine nimmt, ist für die anderen derselben Bank kein Neukunde mehr */
+var nb={},one={};list.forEach(function(x){var k=bankKey(x.o.bank);nb[k]=(nb[k]||0)+1;});list=list.filter(function(x){var k=bankKey(x.o.bank);if(one[k])return false;one[k]=1;return true;});
+list.forEach(function(x){var pr=nb[bankKey(x.o.bank)]>1&&x.o.product?x.o.product.replace(/\s*\(.*\)\s*$/,""):"";h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(pr?'<div class="s prod">'+esc(pr)+'</div>':'')+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="s fee">'+esc(feeShort(x.o))+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
 h+='</div><p class="note">Angaben aus der Community, vom Prämio-Team geprüft. Die Bedingungen der Bank gelten, prüf sie vor dem Start auf deren Website.</p><div class="btns"><button class="btn" data-a="submit">Bank fehlt? Aktion melden</button></div>';sheet(h);}
 
 /* Kontoführung: wann ist das Konto kostenlos? (0010_kontofuehrung.sql) */
