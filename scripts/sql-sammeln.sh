@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out=$(mktemp)
-files=$(grep -v '^\s*#' supabase/ausfuehren.txt | sed '/^\s*$/d')
+files=$( (grep -v '^\s*#' supabase/ausfuehren.txt || true) | sed '/^\s*$/d')
 {
   echo "-- Alles, was noch im Supabase SQL Editor laufen muss, in einer Datei."
   echo "-- Komplett einfügen und auf Run klicken. Kann gefahrlos mehrfach laufen."
