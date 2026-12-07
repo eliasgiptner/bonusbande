@@ -15,7 +15,7 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
 });
 
 /** Diese Teile des App-Zustands gehören der Person und werden synchronisiert. */
-export const PRIVATE_KEYS = ["profile", "items", "known", "used"];
+export const PRIVATE_KEYS = ["profile", "items", "known", "used", "wp", "pr"];
 
 export function pickPrivate(S) {
   const d = {};
