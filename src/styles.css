@@ -439,7 +439,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 
 .verd>*+*::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
 .kfold>summary{list-style:none;cursor:pointer}.kfold>summary::-webkit-details-marker{display:none}
 .kfold>summary span:first-child{color:var(--ink);display:inline-flex;align-items:center;gap:6px;font-weight:500}
-.kfold>summary .i{color:var(--mu);transition:transform .25s}.kfold[open]>summary .i{transform:rotate(90deg)}
+.kfold>summary .i{color:var(--ac);background:var(--acs);border-radius:50%;padding:3px;width:24px;height:24px;flex:none;transition:transform .25s}.kfold[open]>summary .i{transform:rotate(90deg)}
 .kfold .kn{font-size:12px;font-weight:600;color:var(--ac);background:var(--acs);border-radius:999px;padding:2px 8px}
 .kin{background:var(--fill);margin:0 8px 8px;border-radius:18px;overflow:hidden}
 .kin .it+.it::before,.kin .it+.note::before{left:62px}

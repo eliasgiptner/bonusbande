@@ -126,7 +126,7 @@ send:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
 rank:'<path d="M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8M3.5 20h17"/>',
 help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 3.7M12 16.8v.01"/>',
-search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
+search:'<circle cx="6.5" cy="16" r="3.5"/><circle cx="17.5" cy="16" r="3.5"/><path d="M10 16h4M3.2 15l2.3-8.2A2 2 0 0 1 9.5 7.3V14M20.8 15l-2.3-8.2a2 2 0 0 0-4 .5V14"/>',
 trend:'<path d="M4 17l5-5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
 lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
 reset:'<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/>'};
@@ -299,7 +299,7 @@ if(!list.length)h+='<div class="grp"><div class="muted">'+(isMe?'Du hast noch ke
 else h+='<div class="grp">'+list.map(function(r){var k=r.kind||"link",lk=k==="link"?safe(r.code):"",f=freeTxt(r.free),
 sub=k==="einzeln"?'Eigener Link je Person, wird beim Auswählen zugeteilt':k==="nachtraeglich"?'Kein Link: meldet dich nach der Eröffnung':k==="angabe"?'Bei der Eröffnung angeben: '+esc(r.code||'frag nach'):esc(lk?host(lk):r.code);
 return'<div class="it flat wl">'+mono(r.bank,poolColor(r),36)+'<div class="m"><div class="t">'+esc(r.bank)+'</div><div class="s">'+sub+(f?' · '+f:'')+'</div></div>'+(lk?'<a class="pill" href="'+esc(lk)+'" target="_blank" rel="noopener noreferrer">Öffnen</a>':'')+((k==="link"||k==="angabe")&&r.code?'<button class="pill" data-a="copy" data-v="'+esc(r.code)+'">Kopieren</button>':'')+'</div>';}).join("")+'</div>';
-h+='<p class="note">'+(isMe?'Ändern kannst du sie unter Konto → Deine Banken. ':'')+'Startest du eine Aktion einer dieser Banken, steht der Link automatisch in der Werber-Auswahl. Hat jemand für eine Aktion einen eigenen Link, gilt der.</p>';
+if(isMe)h+='<p class="note">Ändern kannst du sie unter Konto → Deine Banken.</p>';
 e.innerHTML=h;}
 /* Werben je Bank: Art, Link(s), Limit. Was die Bank vorgibt (Prämio-Team), ist fest. */
 var KIND_T={link:"Ein Link für alle",einzeln:"Eigener Link je Person",nachtraeglich:"Nachträglich melden",angabe:"Angabe bei der Eröffnung"},
@@ -379,7 +379,7 @@ if(free&&free<=todayIso)return;/* wieder Neukunde: nicht mehr anzeigen */
 h+='<button class="it" data-a="edit" data-v="'+x.id+'">'+mono(x.bank,x.color,36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(ended?(x.cancel?'Gekündigt ab '+fmt(x.cancel):'Kündigungsdatum fehlt')+(b[2]?' · '+b[2]:''):'Über die App · danach '+l+' Monate Sperre')+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span></button>'+brow(x.bank);});
 P.history.forEach(function(x,i){var o=C.pool.filter(function(p){return same(p.bank,x.bank);})[0],l=o?Number(o.lock)||0:NEU_MAX,free=x.closed?iso(addM(x.closed,l)):null,b=st(free);if(free&&free<=todayIso)return;
 h+='<div class="it flat">'+mono(x.bank,"#6b7280",36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div><div class="s">'+(x.closed?'Gekündigt am '+fmt(x.closed)+(b[2]?' · '+b[2]:'')+(o?'':' ('+NEU_MAX+' Mon. angenommen)'):'Konto noch offen')+(x.prod&&x.prod.length?' · '+x.prod.map(function(k){return(PRODS.filter(function(y){return y[0]===k;})[0]||[k,k])[1];}).join(", "):'')+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span><button class="nb" style="width:32px;height:32px" data-a="hdel" data-v="'+i+'" aria-label="'+esc(x.bank)+' entfernen">'+ic("x",14)+'</button></div>'+brow(x.bank);});
-h+='<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Bank hinzufügen</div></div></button></div><p class="note">Banken, bei denen gerade eine Aktion läuft, du ein Konto hast oder nach der Kündigung noch auf den Neukunden-Status wartest. Bist du wieder Neukunde, verschwindet die Bank hier.'+(currentUser()&&CM.HAS_BANKREFS?' Hinterlegst du bei einer Bank deinen Werbelink, sehen ihn deine Freunde in deinem Profil und bei jeder Aktion dieser Bank.':'')+'</p>';
+h+='<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Bank hinzufügen</div></div></button></div>';
 var mine=C.pool.filter(function(o){return o.by==="me";});
 if(mine.length){h+=sec("Meine Einreichungen")+'<div class="grp">';
 mine.forEach(function(o){var st={review:['wa','In Prüfung'],ok:['ok','Freigegeben'],rejected:['no','Abgelehnt'],archived:['mu','Archiviert']}[o.status]||['mu',''];h+='<div class="kv"><span>'+esc(o.bank)+' · '+eur(o.amount)+'</span><span class="bdg '+st[0]+'"><i></i>'+st[1]+'</span></div>';});h+='</div>';}
@@ -1030,7 +1030,7 @@ gotSheet(w,"Prämie eingetragen");}
 function sumAmt(l){return l.reduce(function(n,x){return n+(Number(x.amount)||0);},0);}
 function verdient(){var own=sumAmt(S.items.filter(function(x){return x.stage>=3;}))+sumAmt(S.pr||[]),wp=sumAmt(S.wp||[]);return{own:own,wp:wp,sum:own+wp};}
 /* Konto: ausklappbare Liste aller erhaltenen Prämien */
-function foldRow(key,title,right,body){return'<details class="kfold" data-fold="'+key+'"'+(FOLD[key]?' open':'')+'><summary class="kv"><span>'+title+ic("chev",15)+'</span><span>'+right+'</span></summary><div class="kin">'+body+'</div></details>';}
+function foldRow(key,title,right,body){return'<details class="kfold" data-fold="'+key+'"'+(FOLD[key]?' open':'')+'><summary class="kv"><span>'+title+ic("chev",16,2.4)+'</span><span>'+right+'</span></summary><div class="kin">'+body+'</div></details>';}
 function praemienHtml(){var l=S.items.filter(function(x){return x.stage>=3;}).map(function(x){return{a:x,recv:x.recv||""};}).concat((S.pr||[]).map(function(w){return{w:w,recv:w.recv||""};}));
 l.sort(function(p,q){return q.recv<p.recv?-1:q.recv>p.recv?1:0;});
 var h='';l.forEach(function(x){if(x.a){var a=x.a;h+='<button class="it" data-a="edit" data-v="'+a.id+'">'+mono(a.bank,a.color,36)+'<div class="m"><div class="t">'+esc(a.bank)+'</div><div class="s"><span class="okt">'+eur(a.amount)+'</span>'+(a.recv?' am '+fmt(a.recv):'')+'</div></div></button>';}
