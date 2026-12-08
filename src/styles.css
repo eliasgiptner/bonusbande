@@ -1,15 +1,15 @@
-/* VOICE: freundlich, sicher, ein bisschen Belohnung bei jedem Schritt
-   IDEA: Glas-Oberflächen über einem warmen Farbschimmer, alles rund, kleine Erfolgsmomente
-   PICTURE: Listen, Zahlen und das Ranking selbst; eigene Linien-Icons
-   COLOUR and TYPE: Sand, Anthrazit, Terrakotta als Aktion, Salbei für Erfolg; Inter
+/* VOICE: freundlich, sicher, klar wie eine gute Banking-App
+   IDEA: Wise-Stil: flache Flächen, neutrale graue Karten, kräftige Titel, Grün nur wo es zählt
+   PICTURE: Listen, Zahlen und der Absahner des Monats; eigene Linien-Icons
+   COLOUR and TYPE: hell Weiß mit Grau, dunkel fast Schwarz mit Grau; Limette auf Hauptknöpfen, Waldgrün als Schrift-Akzent im Hellen; Inter
    LAYOUT: eine Spalte, schwebende runde Tab-Leiste, Plus oben mittig
    Neue Farben nur als Variable hier oben, immer hell und dunkel. */
-:root{--bg:#f4f1ea;--glass:rgba(251,249,244,.74);--glass2:rgba(251,249,244,.9);--gb:rgba(38,44,48,.09);--ink:#262c30;--mu:#6f7470;--line:rgba(38,44,48,.08);--fill:rgba(120,116,108,.13);--ac:#b9552f;--acx:#fff;--acs:rgba(185,85,47,.12);--sh:0 1px 2px rgba(38,44,48,.04),0 8px 28px rgba(38,44,48,.07);
---ok:#557a54;--oks:rgba(110,150,108,.16);--no:#b3362c;--nos:rgba(179,54,44,.1);--wa:#a3650c;--was:rgba(200,130,20,.13);
---card:#fbf9f4;--acg:rgba(185,85,47,.34);--okg:rgba(85,122,84,.3);--g1:rgba(240,170,128,.30);--g2:rgba(120,160,118,.16);--g3:rgba(226,183,104,.16);
---hero1:#2f373b;--hero2:#1f2427;--c1:#2b3236;--c2:#b9552f;--c3:#557a54;--cx:#fbf9f4;--apr:#f6c9a8;--aprx:#5a2c14;--mint:#a3bda1;--gold:#e2b768;--c4:#a3650c;--ac2:#d06c41;--hi:rgba(255,255,255,.7);--btn:#fffdf9;--btnb:rgba(38,44,48,.11);--ring:rgba(185,85,47,.22);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1f2427;--glass:rgba(40,48,53,.72);--glass2:rgba(38,44,48,.9);--gb:rgba(239,233,221,.08);--ink:#efe9dd;--mu:#9aa19c;--line:rgba(239,233,221,.08);--fill:rgba(150,146,136,.2);--ac:#d97757;--acx:#1f1a17;--acs:rgba(217,119,87,.17);--sh:0 1px 2px rgba(0,0,0,.2),0 10px 30px rgba(0,0,0,.28);--ok:#a3bda1;--oks:rgba(163,189,161,.15);--no:#ef8a7f;--nos:rgba(239,138,127,.14);--wa:#e2b768;--was:rgba(226,183,104,.14);--card:#283035;--acg:rgba(217,119,87,.3);--okg:rgba(163,189,161,.22);--g1:rgba(232,168,124,.12);--g2:rgba(163,189,161,.08);--g3:rgba(226,183,104,.06);--hero1:#323b40;--hero2:#171b1d;--c1:#394247;--c2:#c4643f;--c3:#5d7e5b;--cx:#fbf9f4;--apr:#e8a87c;--aprx:#2a1a12;--mint:#a3bda1;--gold:#e2b768;--c4:#a3650c;--ac2:#e8916b;--hi:rgba(255,255,255,.07);--btn:#2d353a;--btnb:rgba(239,233,221,.11);--ring:rgba(217,119,87,.3);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1f2427;--glass:rgba(40,48,53,.72);--glass2:rgba(38,44,48,.9);--gb:rgba(239,233,221,.08);--ink:#efe9dd;--mu:#9aa19c;--line:rgba(239,233,221,.08);--fill:rgba(150,146,136,.2);--ac:#d97757;--acx:#1f1a17;--acs:rgba(217,119,87,.17);--sh:0 1px 2px rgba(0,0,0,.2),0 10px 30px rgba(0,0,0,.28);--ok:#a3bda1;--oks:rgba(163,189,161,.15);--no:#ef8a7f;--nos:rgba(239,138,127,.14);--wa:#e2b768;--was:rgba(226,183,104,.14);--card:#283035;--acg:rgba(217,119,87,.3);--okg:rgba(163,189,161,.22);--g1:rgba(232,168,124,.12);--g2:rgba(163,189,161,.08);--g3:rgba(226,183,104,.06);--hero1:#323b40;--hero2:#171b1d;--c1:#394247;--c2:#c4643f;--c3:#5d7e5b;--cx:#fbf9f4;--apr:#e8a87c;--aprx:#2a1a12;--mint:#a3bda1;--gold:#e2b768;--c4:#a3650c;--ac2:#e8916b;--hi:rgba(255,255,255,.07);--btn:#2d353a;--btnb:rgba(239,233,221,.11);--ring:rgba(217,119,87,.3);color-scheme:dark}
+:root{--bg:#ffffff;--glass:#f1f2ee;--glass2:#ffffff;--gb:transparent;--ink:#111310;--mu:#5c5f58;--line:rgba(17,19,16,.1);--fill:#e7e9e3;--ac:#1e3a10;--acx:#a7e46e;--acs:#e7e9e3;--sh:0 0 #0000;
+--ok:#2c7a1c;--oks:rgba(44,122,28,.12);--no:#b3362c;--nos:rgba(179,54,44,.1);--wa:#9a6a08;--was:rgba(200,150,20,.14);
+--card:#f1f2ee;--acg:transparent;--okg:rgba(44,122,28,.2);--g1:transparent;--g2:transparent;--g3:transparent;
+--hero1:#f1f2ee;--hero2:#f1f2ee;--c1:#1e3a10;--c2:#a7e46e;--c3:#5e8f62;--cx:#ffffff;--apr:#a7e46e;--aprx:#1e3a10;--mint:#111310;--gold:#e2b768;--c4:#9a6a08;--ac2:#a7e46e;--hi:transparent;--btn:#f1f2ee;--btnb:transparent;--ring:rgba(30,58,16,.3);--pri:#a7e46e;--prix:#1e3a10;--heroink:#111310;--inb:rgba(17,19,16,.22);--navsh:rgba(0,0,0,.06);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f100e;--glass:#1c1e1a;--glass2:#0f100e;--gb:transparent;--ink:#f1f2ee;--mu:#a2a59d;--line:rgba(241,242,238,.12);--fill:#2a2d27;--ac:#a7e46e;--acx:#0f100e;--acs:#2a2d27;--sh:0 0 #0000;--ok:#a7e46e;--oks:rgba(167,228,110,.14);--no:#ef8a7f;--nos:rgba(239,138,127,.14);--wa:#e2c35a;--was:rgba(226,195,90,.14);--card:#1c1e1a;--acg:transparent;--okg:rgba(167,228,110,.22);--g1:transparent;--g2:transparent;--g3:transparent;--hero1:#1c1e1a;--hero2:#1c1e1a;--c1:#2a2d27;--c2:#a7e46e;--c3:#5e8f62;--cx:#ffffff;--apr:#a7e46e;--aprx:#0f100e;--mint:#a7e46e;--gold:#e2c35a;--c4:#e2c35a;--ac2:#a7e46e;--hi:transparent;--btn:#1c1e1a;--btnb:transparent;--ring:rgba(167,228,110,.35);--pri:#a7e46e;--prix:#0f100e;--heroink:#f1f2ee;--inb:rgba(241,242,238,.22);--navsh:rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f100e;--glass:#1c1e1a;--glass2:#0f100e;--gb:transparent;--ink:#f1f2ee;--mu:#a2a59d;--line:rgba(241,242,238,.12);--fill:#2a2d27;--ac:#a7e46e;--acx:#0f100e;--acs:#2a2d27;--sh:0 0 #0000;--ok:#a7e46e;--oks:rgba(167,228,110,.14);--no:#ef8a7f;--nos:rgba(239,138,127,.14);--wa:#e2c35a;--was:rgba(226,195,90,.14);--card:#1c1e1a;--acg:transparent;--okg:rgba(167,228,110,.22);--g1:transparent;--g2:transparent;--g3:transparent;--hero1:#1c1e1a;--hero2:#1c1e1a;--c1:#2a2d27;--c2:#a7e46e;--c3:#5e8f62;--cx:#ffffff;--apr:#a7e46e;--aprx:#0f100e;--mint:#a7e46e;--gold:#e2c35a;--c4:#e2c35a;--ac2:#a7e46e;--hi:transparent;--btn:#1c1e1a;--btnb:transparent;--ring:rgba(167,228,110,.35);--pri:#a7e46e;--prix:#0f100e;--heroink:#f1f2ee;--inb:rgba(241,242,238,.22);--navsh:rgba(0,0,0,.4);color-scheme:dark}
 *,*::before,*::after{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
 body{margin:0;overscroll-behavior-y:none;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;-webkit-font-smoothing:antialiased;overflow-x:clip;min-height:100vh}
@@ -455,3 +455,20 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 
 /* Fokus: „Weitermachen“ deutlich größer */
 #p-cal .cta{padding:24px 20px;margin-top:22px;font-size:20px;font-weight:700;border-radius:26px}
 #p-cal .cta .tg{font-size:15px;padding:3px 10px}
+
+/* Wise-Stil: flach statt Glas, Limette nur auf Hauptknöpfen */
+.gl,.grp,.box,.cal,.seg,.nb,nav,input,select,textarea,.btn,.cta,.pod,.sheet{-webkit-backdrop-filter:none;backdrop-filter:none}
+body::before,.hero::after,.btn.pri::before{display:none}
+.add,.btn.pri,.cta.pri,.send,.msg.me .bub,.ioc,.inico,.inl li::before{background:var(--pri);color:var(--prix);box-shadow:none;border-color:transparent}
+.cta.pri .tg.ac{background:var(--prix);color:var(--pri)}
+input,select,textarea{background:var(--bg);border:1.5px solid var(--inb)}
+nav{border:1px solid var(--line);box-shadow:0 2px 14px var(--navsh)}
+nav button.on{background:transparent;box-shadow:none;color:var(--ink);font-weight:700}
+nav button.on .i{color:var(--ac)}
+h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
+.sec{color:var(--ink);font-size:15px;font-weight:700}
+.grp{border-radius:20px}
+.it+.it::before{display:none}
+.ico{color:var(--ink)}.ico.ac{color:var(--ac)}
+.hero{color:var(--heroink);box-shadow:none;border-radius:24px}
+.btn.dark{color:var(--heroink)}
