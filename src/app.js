@@ -198,7 +198,10 @@ h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.d
 if(list.length){h+='<div class="grp" style="margin-top:14px">';
 list.forEach(function(e){h+='<button class="it" data-a="'+(e.act||'edit')+'" data-v="'+esc(e.a.id)+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+esc(e.label)+'</div></div>'+remLink(e.a,e.k,e)+'</button>';});
 h+='</div>';}var td=todos();
-h+='<button class="cta pri'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'offers')+'">Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
+/* Nichts mehr zu eröffnen und keine Bedingungen offen: „Start“ führt direkt zur Prämien-Liste */
+var busy=S.items.some(function(a){return a.stage===0||a.stage===1;});
+if(!busy)h+='<button class="cta pri" data-a="offers">Start</button>';
+else h+='<button class="cta pri'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'offers')+'">Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
 
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
