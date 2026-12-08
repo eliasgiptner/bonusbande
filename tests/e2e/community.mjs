@@ -689,10 +689,10 @@ try {
   await syncNow(B.page);
   await openTab(B.page, "com");
   const rk = await B.page.textContent("#p-com");
-  ok(rk.includes("Anna Admin") && rk.includes("Du"), "Ranking zeigt Ben und Anna");
+  ok(!/ P\./.test(rk) && !rk.includes("Punkte im"), "Keine Punkte-Liste auf der Community-Seite");
   ok(rk.indexOf("Meine Freunde") < rk.indexOf("Chat") && rk.indexOf("Chat") < rk.indexOf("Hilfe"), "Reihenfolge: Absahner, Meine Freunde, Chat, Hilfe");
   ok(/noch niemand aus deinem Kreis/.test(rk) && !(await B.page.locator("#p-com .hero").count()), "Ohne Prämie im Vormonat kein Absahner");
-  ok((await B.page.textContent('#p-com [data-a="who"]')).includes("Du"), "Ben führt bei den Punkten (Meldung freigegeben 3 + Danke 2 + Beitrag 1 = 6 vor Anna mit 3 + 1 = 4)");
+  ok((await B.page.textContent('#p-com [data-a="friends"]')).includes("Freunde"), "Knopf „Freunde“ unter „Meine Freunde“");
   await fake.sql("update public.completions set completed_at = date_trunc('month', now()) - interval '10 days'");
   await syncNow(B.page);
   await openTab(B.page, "com");
