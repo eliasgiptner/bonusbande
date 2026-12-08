@@ -13,5 +13,4 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 
 ## Ideen
 
-- [ ] Push-Benachrichtigungen auch für die einzelnen Bedingungen (der Kalender zeigt sie schon, `partReminders` in `src/lib/parts.js`). Bisher erinnert `push_due_reminders` (Migration 0005) nur an die Frist der ganzen Aktion.
 - [ ] Werber-Prämie: Wann-Angabe für BBVA fehlt noch (Seite blockt). 1822direkt: Aktion lief bis 07.12.2026, bei einer neuen Aktion neu prüfen. ING, comdirect und Consorsbank stehen in `supabase/daten/werber_praemien_2026-12b.sql`, die anderen in `werber_praemien_2026-12.sql`.

@@ -8,7 +8,7 @@ import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
 import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
-import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders } from "./lib/parts.js";
+import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders, pushReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
 import { spendeBetrag, paypalLink, SPENDE_IBAN, spendeFaellig } from "./lib/spende.js";
 import { withRefParts, refMet, refDue, REF_WHEN, pauseLead, pauseDate, openReferrals, wpAskDate, WP_ASKS } from "./lib/werber.js";
@@ -1357,7 +1357,7 @@ S._sync={uid:u.id,version:0,dirty:true};writeJSON(KEY,S);await pushNow();return 
 var PUSH_T=null,PUSH_BUSY=false,CHANGES=0;
 function schedulePush(){clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,1200);}
 async function pushNow(){var u=currentUser();if(!u||!S._sync||S._sync.uid!==u.id||!S._sync.dirty)return;if(PUSH_BUSY){schedulePush();return;}if(!navigator.onLine)return;
-var gen=CHANGES;PUSH_BUSY=true;try{var r=await push(JSON.parse(JSON.stringify(pickPrivate(S))),S._sync.version);
+var gen=CHANGES;PUSH_BUSY=true;try{var up=JSON.parse(JSON.stringify(pickPrivate(S)));up.pushRem=pushReminders(up.items,iso(new Date()));var r=await push(up,S._sync.version);
 if(r.conflict){var rem=await pull();if(rem){backupLocal("konflikt");mergeRemote(rem);if(document.getElementById("ov").classList.contains("hide"))render();toast("Auf einem anderen Gerät wurde inzwischen etwas geändert. Die Stände wurden zusammengeführt.");}}
 else if(r.ok){SYNC_ERR=false;S._sync.version=r.version;if(CHANGES===gen)S._sync.dirty=false;else schedulePush();writeJSON(KEY,S);if(tab==="acc"&&document.getElementById("ov").classList.contains("hide"))renderAcc();}}
 catch(e){console.warn("Abgleich fehlgeschlagen",e);SYNC_ERR=true;clearTimeout(PUSH_T);PUSH_T=setTimeout(pushNow,30000);}

@@ -162,3 +162,26 @@ export function partReminders(parts, pd, opened, today, fallback) {
   });
   return r.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.i - b.i));
 }
+
+/** Höchstzahl der Erinnerungen, die für Push in den gesicherten Stand kommen. */
+export const MAX_PUSH_REM = 100;
+
+/**
+ * Erinnerungen für einzelne Bedingungen, die der Server als Push schickt (push_part_reminders, Migration 0019).
+ * Nur Aktionen im Schritt „Bedingungen erfüllen“, ab heute, nach Datum sortiert, höchstens MAX_PUSH_REM.
+ * @returns [{d:"JJJJ-MM-TT", b: Bank, t: Text, id: "<Aktion>:<Baustein>:<Nr>"}]
+ */
+export function pushReminders(items, today) {
+  const r = [];
+  (Array.isArray(items) ? items : []).forEach((a) => {
+    if (!a || a.stage !== 1 || !Array.isArray(a.parts) || !a.parts.length) return;
+    const seen = {};
+    partReminders(a.parts, a.pd, a.opened || today, today, a.frist).forEach((x) => {
+      if (x.date < today) return;
+      const k = x.i + ":" + (seen[x.i] = (seen[x.i] || 0) + 1);
+      r.push({ d: x.date, b: String(a.bank || "").slice(0, 60), t: String(x.label).slice(0, 120), id: String(a.id || a.bank || "").slice(0, 40) + ":" + k });
+    });
+  });
+  r.sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
+  return r.slice(0, MAX_PUSH_REM);
+}

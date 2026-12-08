@@ -4,3 +4,4 @@
 # Ist alles gelaufen? Die Zeilen löschen und "npm run sql" laufen lassen.
 supabase/migrations/0018_sperre_kreditkarte.sql
 supabase/daten/details_2026-12b.sql
+supabase/migrations/0019_push_bedingungen.sql
