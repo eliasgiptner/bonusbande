@@ -127,7 +127,7 @@ try {
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
   ok(!st.users && !st.pool && !st.refs && !st.chats && st.items.length === 0, "Keine erfundenen Personen, Aktionen oder Chats im Speicher");
 
-  ok((await page.textContent('nav [data-v="cal"]')).includes("Fokus") && await page.locator('nav [data-v="cal"] svg circle').count() === 1, "Erster Tab heißt „Fokus“, mit Lupe");
+  ok((await page.textContent('nav [data-v="cal"]')).includes("Fokus") && await page.locator('nav [data-v="cal"] svg circle').count() === 2, "Erster Tab heißt „Fokus“, mit Fernglas");
   ok(await page.locator("#p-cal .grp").count() === 0, "Ohne Aufgaben am gewählten Tag kein leeres Feld unter dem Kalender");
   ok(await page.locator("#p-cal .cta.pri").count() === 1 && await page.locator("#p-cal .cta svg").count() === 0, "„Weitermachen“ ist hervorgehoben, ohne Pfeil");
   await page.click('#p-cal .cta');
