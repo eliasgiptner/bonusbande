@@ -262,10 +262,17 @@ export const BANK_COUNT = ALLE.length;
    Neue Gruppen nur mit Quelle (Impressum der Bank) eintragen, siehe docs/ANGEBOTE.md. */
 const GRUPPEN = [
   // comdirect.de/cms/ueber-uns-impressum.html: „comdirect – eine Marke der Commerzbank AG“ (Stand 05.12.2026)
-  { name: "Commerzbank", banken: ["Commerzbank", "comdirect"] },
+  // comdirect.de/cms/faq-ovb.html: „Seit 2020 ist die onvista bank eine Marke der Commerzbank AG.“ (Geschäftsbetrieb
+  // zum 31.08.2025 eingestellt; zählt aber für frühere Kunden) (Stand 07.12.2026)
+  { name: "Commerzbank", banken: ["Commerzbank", "comdirect", "onvista bank"] },
   // postbank.de/impressum: „Postbank – eine Niederlassung der Deutsche Bank AG“;
-  // norisbank.de Impressum: „norisbank ist ein Unternehmen der Deutsche Bank Gruppe“ (Stand 05.12.2026)
-  { name: "Deutsche Bank", banken: ["Deutsche Bank", "Postbank", "norisbank"] },
+  // norisbank.de Impressum: „norisbank ist ein Unternehmen der Deutsche Bank Gruppe“ (Stand 05.12.2026);
+  // deutsche-bank.de/pfb/data/docs/ser_Informationsbogen_Einleger_AG.pdf: „Die Deutsche Bank AG ist auch unter den
+  // Namen Postbank …, DSL Bank …, FYRST und maxblue tätig.“ (Stand 07.12.2026)
+  { name: "Deutsche Bank", banken: ["Deutsche Bank", "Postbank", "norisbank", "maxblue"] },
+  // consorsbank.de/web/Service/Impressum: „Consorsbank ist eine eingetragene Marke der BNP Paribas S.A. Niederlassung
+  // Deutschland“; dasselbe Impressum nennt DAB BNP Paribas mit BIC DABBDEMMXXX (Stand 07.12.2026)
+  { name: "BNP Paribas", banken: ["Consorsbank", "DAB BNP Paribas"] },
 ];
 
 /** Gruppe einer Bank ({name, banken}) oder null. */
