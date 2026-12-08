@@ -10,7 +10,7 @@ export function ageTxt(o) {
 
 /**
  * @param o       Aktion aus dem Pool ({bank, minAge, maxAge, lock, lockNever, lockScope, lockBanks, lockGroup})
- *                lockNever: nur wer noch nie Kunde war; lockScope "konto": nur ein früheres Girokonto zählt,
+ *                lockNever: nur wer noch nie Kunde war; lockScope "konto": nur ein früheres Girokonto zählt, "karte": nur eine frühere Kreditkarte,
  *                "alle": jedes Produkt; lockBanks: weitere ausgeschlossene Banken (Komma-Liste);
  *                lockGroup true: Kunden der anderen Banken der Gruppe (banks.js) sind ausgeschlossen, false: nicht,
  *                leer: steht nicht da. Dann gibt es einen Hinweis zum Prüfen statt einer Sperre.
@@ -59,6 +59,10 @@ export function checkEligibility(o, ctx) {
     const prod = Array.isArray(h.prod) ? h.prod : [];
     if (o.lockScope === "konto" && prod.length && prod.indexOf("giro") < 0) {
       note(h.bank, "Bei " + nm(h.bank) + " hattest du kein Girokonto. Laut Bedingungen zählt nur ein früheres Girokonto.");
+      return;
+    }
+    if (o.lockScope === "karte" && prod.length && prod.indexOf("karte") < 0) {
+      note(h.bank, "Bei " + nm(h.bank) + " hattest du keine Kreditkarte. Laut Bedingungen zählt nur eine frühere Kreditkarte.");
       return;
     }
     if (o.lockNever) { deny(h.bank, "Nur für Personen, die noch nie Kunde waren. Du warst " + at(h.bank) + " schon Kunde."); return; }
