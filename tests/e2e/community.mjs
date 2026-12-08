@@ -110,7 +110,7 @@ try {
   console.log("Aktion melden und freigeben");
   await syncNow(B.page);
   await openTab(B.page, "todo");
-  await B.page.click('#p-todo [data-a="menu"]');
+  await B.page.click('#p-todo [data-a="offers"]');
   await B.page.click('#sheet [data-a="submit"]');
   await B.page.fill('#sheet [data-f="bank"]', "Neue Bank");
   await B.page.fill('#sheet [data-f="amount"]', "120");
@@ -118,7 +118,7 @@ try {
   await B.page.click('#sheet [data-a="dosubmit"]');
   ok((await B.page.textContent("#err")).includes("Sperrfrist"), "Ohne Sperrfrist geht die Meldung nicht raus (leer hieß bisher: keine)");
   await closeSheet(B.page); await B.page.waitForSelector("#ov.hide", { state: "attached" });
-  await B.page.click('#p-todo [data-a="menu"]');
+  await B.page.click('#p-todo [data-a="offers"]');
   await B.page.click('#sheet [data-a="submit"]');
   ok(await B.page.locator("#subdraft").count() === 1 && await B.page.inputValue('#sheet [data-f="bank"]') === "Neue Bank" && await B.page.inputValue('#sheet [data-f="amount"]') === "120", "Aus Versehen geschlossen: Entwurf ist wieder da");
   await B.page.fill('#sheet [data-f="lock"]', "12");
@@ -166,8 +166,7 @@ try {
   console.log("Admin bearbeitet eine Aktion");
   await syncNow(A.page);
   await openTab(A.page, "todo");
-  await A.page.click('#p-todo [data-a="menu"]');
-  await A.page.click('#sheet [data-a="offers"]');
+  await A.page.click('#p-todo [data-a="offers"]');
   await A.page.locator('#sheet [data-a="offer"]', { hasText: "Neue Bank" }).click();
   await A.page.click('#sheet [data-a="offeredit"]');
   await A.page.fill('#sheet [data-f="amount"]', "130");
@@ -223,8 +222,7 @@ try {
 
   console.log("Schufa-Hinweis und Häufige Fragen");
   await openTab(A.page, "todo");
-  await A.page.click('#p-todo [data-a="menu"]');
-  await A.page.click('#sheet [data-a="offers"]');
+  await A.page.click('#p-todo [data-a="offers"]');
   const kb = A.page.locator('#sheet [data-a="offer"]', { hasText: "Kartenbank" });
   ok((await kb.locator(".tg.wa").textContent()).includes("Kredit"), "Kreditkarten-Aktion ist als Schufa · Kredit markiert");
   ok(await A.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).locator(".tg.wa").count() === 0, "Aktion ohne Kredit hat keine Kredit-Markierung");
@@ -240,8 +238,7 @@ try {
 
   console.log("Werbelink nach Prämie teilen");
   await openTab(A.page, "todo");
-  await A.page.click('#p-todo [data-a="menu"]');
-  await A.page.click('#sheet [data-a="offers"]');
+  await A.page.click('#p-todo [data-a="offers"]');
   await A.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
   await A.page.click('#sheet [data-a="choose"]');
   await A.page.waitForTimeout(500);
@@ -323,8 +320,7 @@ try {
   console.log("Werbelink nutzen");
   await syncNow(B.page);
   await openTab(B.page, "todo");
-  await B.page.click('#p-todo [data-a="menu"]');
-  await B.page.click('#sheet [data-a="offers"]');
+  await B.page.click('#p-todo [data-a="offers"]');
   const bOffers = await B.page.locator('#sheet [data-a="offer"]').allTextContents();
   ok(bOffers.some((t) => t.includes("Neue Bank")), "Freigegebene Meldung steht im Pool");
   await B.page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
@@ -507,8 +503,7 @@ try {
   ok(port.includes("Neue Bank") && port.includes("example.com"), "Ben sieht im Profil von Anna ihr Werbelink-Portfolio");
   await closeSheet(B.page);
   await openTab(B.page, "todo");
-  await B.page.click('#p-todo [data-a="menu"]');
-  await B.page.click('#sheet [data-a="offers"]');
+  await B.page.click('#p-todo [data-a="offers"]');
   await B.page.locator('#sheet [data-a="offer"]', { hasText: "Neue Bank" }).click();
   await B.page.click('#sheet [data-a="choose"]');
   await B.page.waitForSelector('#sheet [data-a="pick"]:not([data-v=""])');
@@ -580,8 +575,7 @@ try {
   await syncNow(B.page);
   async function startWith(bank) {
     await openTab(B.page, "todo");
-    await B.page.click('#p-todo [data-a="menu"]');
-    await B.page.click('#sheet [data-a="offers"]');
+    await B.page.click('#p-todo [data-a="offers"]');
     await B.page.locator('#sheet [data-a="offer"]', { hasText: bank }).click();
     await B.page.click('#sheet [data-a="choose"]');
     await B.page.waitForSelector('#sheet [data-a="pick"]:not([data-v=""])');

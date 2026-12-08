@@ -41,7 +41,7 @@ async function device(browser) {
 /* Eigene Aktion eintragen (unabhängig davon, was gerade im Pool steht) */
 async function addCustom(page, bank) {
   await page.click('nav [data-v="todo"]');
-  await page.click('#p-todo [data-a="menu"]');
+  await page.click('#p-todo [data-a="offers"]');
   await page.click('#sheet [data-a="custom"]');
   await page.fill('#sheet [data-f="bank"]', bank);
   await page.click('#sheet [data-a="save"]');
