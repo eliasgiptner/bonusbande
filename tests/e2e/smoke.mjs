@@ -127,10 +127,12 @@ try {
   const st = await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")));
   ok(!st.users && !st.pool && !st.refs && !st.chats && st.items.length === 0, "Keine erfundenen Personen, Aktionen oder Chats im Speicher");
 
+  ok((await page.textContent('nav [data-v="cal"]')).includes("Fokus") && await page.locator('nav [data-v="cal"] svg circle').count() === 1, "Erster Tab heißt „Fokus“, mit Lupe");
+  ok(await page.locator("#p-cal .grp").count() === 0, "Ohne Aufgaben am gewählten Tag kein leeres Feld unter dem Kalender");
   ok(await page.locator("#p-cal .cta.pri").count() === 1 && await page.locator("#p-cal .cta svg").count() === 0, "„Weitermachen“ ist hervorgehoben, ohne Pfeil");
   await page.click('#p-cal .cta');
-  await page.waitForSelector('#sheet [data-a="offers"]');
-  ok(true, "Ohne Aktionen führt „Weitermachen“ zu „Aktion hinzufügen“");
+  await page.waitForSelector('#sheet [data-a="custom"]');
+  ok(await page.locator('#sheet [data-a="submit"]').count() === 1, "Ohne Aktionen führt „Weitermachen“ zu allen Aktionen, unten Melden und Eigene Aktion");
   ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Offenes Blatt hält die Seite dahinter fest");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
@@ -154,8 +156,7 @@ try {
   console.log("Aktion aus dem Pool starten");
   await page.click('nav [data-v="todo"]');
   const before = await page.locator("#p-todo .it").count();
-  await page.click('#p-todo [data-a="menu"]');
-  await page.click('#sheet [data-a="offers"]');
+  await page.click('#p-todo [data-a="offers"]');
   const offers = await page.locator('#sheet [data-a="offer"]').allTextContents();
   ok(offers.length === 2 && offers.some((t) => t.includes("Testbank")), "Pool zeigt nur freigegebene Aktionen aus der Datenbank");
   await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click();
@@ -259,7 +260,7 @@ try {
   ok(await page.locator("#p-todo .wfold summary").count() === 1 &&(await page.textContent("#p-todo")).includes("Konto eröffnen"), "Aktionen-Tab: Überschriften und aufklappbares Warten");
   ok(await page.locator("#p-todo .grp .muted").count() === 0, "Keine leeren Kacheln");
   console.log("Eigene Aktion ohne Pool");
-  await page.click('#p-todo [data-a="menu"]');
+  await page.click('#p-todo [data-a="offers"]');
   await page.click('#sheet [data-a="custom"]');
   await page.fill('#sheet [data-f="bank"]', "Meine Bank");
   await page.fill('#sheet [data-f="amount"]', "50");
@@ -278,15 +279,13 @@ try {
   ok(await stageOf(page, "Meine Bank") === 0, "Rückgängig holt sie zurück");
   await swipe(page, "Testbank", -1);
   ok(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count() === 0 && (await page.textContent("#toast")).includes("wieder in der Aktionsliste"), "Pool-Aktion bei „Konto eröffnen“ nach links: zurück in die Aktionsliste");
-  await page.click('#p-todo [data-a="menu"]');
-  await page.click('#sheet [data-a="offers"]');
+  await page.click('#p-todo [data-a="offers"]');
   ok(await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).count() === 1, "Dort kann man sie neu auswählen");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
   await page.click("#toast .tact").catch(() => {});
   if (!(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count())) {
-    await page.click('#p-todo [data-a="menu"]'); await page.click('#sheet [data-a="offers"]');
-    await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click(); await page.click('#sheet [data-a="choose"]');
+    await page.click('#p-todo [data-a="offers"]');    await page.locator('#sheet [data-a="offer"]', { hasText: "Testbank" }).click(); await page.click('#sheet [data-a="choose"]');
     await page.waitForSelector('#sheet [data-a="close"]'); await page.click('#sheet [data-a="close"]'); await page.waitForTimeout(300);
   }
   ok(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count() === 1, "Testbank wieder gestartet");
@@ -346,7 +345,7 @@ try {
   console.log("Blatt und Hintergrund");
   {
     await page.click('nav [data-v="todo"]');
-    await page.click('#p-todo [data-a="menu"]');
+    await page.click('#p-todo [data-a="offers"]');
     await page.waitForSelector("#sheet .grab");
     const g = await page.evaluate(() => getComputedStyle(document.querySelector("#sheet .grab")).backgroundImage);
     ok(/gradient/.test(g) && /rgba\(0, 0, 0, 0\)|transparent/.test(g), "Griff oben im Blatt läuft weich aus statt als grauer Balken");
@@ -385,8 +384,7 @@ try {
     const iso = (d) => d.toISOString().slice(0, 10), past = new Date(); past.setMonth(past.getMonth() - 2); past.setDate(1);
     const fut = new Date(); fut.setDate(fut.getDate() + 5);
     await page.click('nav [data-v="todo"]');
-    await page.click('#p-todo [data-a="menu"]'); await page.click('#sheet [data-a="offers"]');
-    await page.locator('#sheet [data-a="offer"]', { hasText: "Kartenbank" }).click();
+    await page.click('#p-todo [data-a="offers"]');    await page.locator('#sheet [data-a="offer"]', { hasText: "Kartenbank" }).click();
     await page.click('#sheet [data-a="late"]');
     await page.click('#sheet [data-a="latesave"]');
     ok((await page.textContent("#sheet #err")).includes("Tag der Kontoeröffnung"), "Nachtragen ohne Datum: Hinweis");
@@ -471,8 +469,7 @@ try {
   await page.reload();
   ok(await page.locator("nav button").count() >= 4, "App öffnet ohne Internet");
   await page.click('nav [data-v="todo"]');
-  await page.click('#p-todo [data-a="menu"]');
-  await page.click('#sheet [data-a="offers"]');
+  await page.click('#p-todo [data-a="offers"]');
   ok(await page.locator('#sheet [data-a="offer"]').count() === 2, "Pool ist offline aus dem Zwischenspeicher da");
   await ctx.setOffline(false);
 
@@ -490,8 +487,7 @@ try {
   await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.profile.birth = "2000-01-01"; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
   await page.reload();
   await page.click('nav [data-v="todo"]');
-  await page.click('#p-todo [data-a="menu"]');
-  await page.click('#sheet [data-a="offers"]');
+  await page.click('#p-todo [data-a="offers"]');
   await page.waitForSelector('#sheet [data-a="offer"]:has-text("Doppelbank")');
   const dop = page.locator('#sheet [data-a="offer"]:has-text("Doppelbank")');
   ok(await dop.count() === 1 && /300/.test(await dop.locator(".amt").textContent()), "Pro Bank nur die höhere Aktion, wenn man für beide berechtigt ist");
