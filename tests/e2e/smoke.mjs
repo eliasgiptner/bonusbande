@@ -132,7 +132,8 @@ try {
   ok(await page.locator("#p-cal .cta.pri").count() === 1 && await page.locator("#p-cal .cta svg").count() === 0, "„Weitermachen“ ist hervorgehoben, ohne Pfeil");
   await page.click('#p-cal .cta');
   await page.waitForSelector('#sheet [data-a="custom"]');
-  ok(await page.locator('#sheet [data-a="submit"]').count() === 1, "Ohne Aktionen führt „Weitermachen“ zu allen Aktionen, unten Melden und Eigene Aktion");
+  ok(await page.locator('#sheet [data-a="submit"]').count() === 1, "Ohne Aktionen führt der große Knopf zu allen Aktionen, unten Melden und Eigene Aktion");
+  ok((await page.textContent("#p-cal .cta")).trim() === "Start", "Ohne offene Eröffnung oder Bedingungen heißt der große Knopf „Start“");
   ok(await page.evaluate(() => getComputedStyle(document.body).position) === "fixed", "Offenes Blatt hält die Seite dahinter fest");
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
@@ -198,6 +199,7 @@ try {
     await page.click(`#p-cal [data-a="day"][data-v="${rem}"]`);
     const cal = await page.textContent("#p-cal");
     ok(cal.includes("Geldeingang ab 1.500 € (1 von 3)"), `Erinnerung für die Bedingung steht im Kalender (${rem})`);
+    ok((await page.textContent("#p-cal .cta")).includes("Weitermachen"), "Mit offenen Bedingungen heißt der große Knopf „Weitermachen“");
     if (rem === today) ok(!cal.includes("Eröffnung abschließen"), "Eröffnungs-Termin verschwindet nach der Eröffnung");
     await idle(page);
     await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((x) => x.id !== "e2e-bed"); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
