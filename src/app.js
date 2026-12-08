@@ -126,6 +126,7 @@ send:'<path d="M12 19V5M6 11l6-6 6 6"/>',
 bell:'<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
 rank:'<path d="M5 20v-6h4v6M10 20V9h4v11M15 20v-8h4v8M3.5 20h17"/>',
 help:'<circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.8c0 1.7-2.4 2.2-2.4 3.7M12 16.8v.01"/>',
+search:'<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
 trend:'<path d="M4 17l5-5 3.5 3.5L20 8"/><path d="M15 8h5v5"/>',
 lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
 reset:'<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v4h4"/>'};
@@ -146,7 +147,7 @@ var BST=["Angefragt","Hat zugesagt","Geld erhalten","Zurücküberwiesen"],BCL=["
 function needsMoney(a){return /geldeingang|gehaltseingang|lohn|überweisung|eingang/i.test(a.cond||"");}
 function needAmt(a){var m=String(a.cond||"").match(/(\d[\d.]*)\s*€/);return m?Number(m[1].replace(/\./g,"")):0;}
 /* ---------- Tab-Leiste ---------- */
-function buildNav(){var T=[["cal","cal","Kalender"],["todo","todo","Aktionen"]];if(S.profile.zins)T.push(["zins","trend","Zinsen"]);T.push(["com","com","Community"],["acc","acc","Konto"]);
+function buildNav(){var T=[["cal","search","Fokus"],["todo","todo","Aktionen"]];if(S.profile.zins)T.push(["zins","trend","Zinsen"]);T.push(["com","com","Community"],["acc","acc","Konto"]);
 var inc=C.people.filter(function(p){return p.rel==="incoming";}).length;
 document.getElementById("nav").innerHTML=T.map(function(t){var dot=t[0]==="acc"&&inc;return'<button data-a="tab" data-v="'+t[0]+'" class="'+(typeof tab!=="undefined"&&tab===t[0]?"on":"")+'"'+(dot?' aria-label="'+t[2]+', '+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'"':'')+'>'+ic(t[1],23,1.7)+t[2]+(dot?'<span class="nd"></span>':'')+'</button>';}).join("");}
 buildNav();
@@ -166,7 +167,7 @@ return'<div class="swr" data-id="'+a.id+'"><div class="swb"><span class="swl">'+
 /* Leere Abschnitte zeigen nur die Überschrift */
 function group(list){return list.length?'<div class="grp">'+list.map(itemRow).join("")+'</div>':'';}
 function renderTodo(){var by=function(n){return S.items.filter(function(a){return a.stage===n;});};
-var h='<div class="addw"><button class="add" data-a="menu" aria-label="Neue Aktion starten oder Prämienaktion melden">'+ic("plus",28,2.2)+'</button></div>';
+var h='<div class="addw"><button class="add" data-a="offers" aria-label="Neue Aktion starten">'+ic("plus",28,2.2)+'</button></div>';
 if(!S.items.length){document.getElementById("p-todo").innerHTML=h+'<p class="note" style="text-align:center;margin-top:24px">Noch keine Aktionen. Tippe auf das Plus, um loszulegen.</p>';return;}
 h+=sec("Konto eröffnen",by(0).length)+group(by(0));
 h+=sec("Bedingungen erfüllen",by(1).length)+group(by(1));
@@ -193,10 +194,11 @@ if(i>=35&&d.getMonth()!==mo)break;
 var dots=ev.filter(function(e){return e.date===di;}).slice(0,4).map(function(e){return'<i style="background:'+color(e.color)+'"></i>';}).join("");
 h+='<button class="day'+(d.getMonth()!==mo?' out':'')+(di===todayIso?' today':'')+(di===selDay?' sel':'')+'" data-a="day" data-v="'+di+'"><span>'+d.getDate()+'</span><span class="dots">'+dots+'</span></button>';}
 h+='</div></div>';var day=selDay||todayIso,list=ev.filter(function(e){return e.date===day;});
-h+='<div class="grp" style="margin-top:14px">';if(!list.length)h+='<div class="muted">An diesem Tag ist nichts zu tun</div>';
+/* Feld unter dem Kalender nur, wenn am gewählten Tag etwas zu tun ist */
+if(list.length){h+='<div class="grp" style="margin-top:14px">';
 list.forEach(function(e){h+='<button class="it" data-a="'+(e.act||'edit')+'" data-v="'+esc(e.a.id)+'">'+mono(e.bank,e.color,36)+'<div class="m"><div class="t">'+esc(e.bank)+'</div><div class="s">'+esc(e.label)+'</div></div>'+remLink(e.a,e.k,e)+'</button>';});
-h+='</div>';var td=todos();
-h+='<button class="cta pri'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'menu')+'">Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
+h+='</div>';}var td=todos();
+h+='<button class="cta pri'+(td.length?' go':'')+'" data-a="'+(td.length?'deck':'offers')+'">Weitermachen'+(td.length?' <span class="tg ac gn" style="margin-left:2px">'+td.length+'</span>':'')+'</button>';
 document.getElementById("p-cal").innerHTML=h;}
 
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
@@ -487,23 +489,20 @@ function vals(){var v={};document.querySelectorAll("#sheet [data-f]").forEach(fu
 function H(t){return'<h1>'+t+'</h1>';}
 function backBtn(a,t,v){return'<button class="back" data-a="'+a+'"'+(v?' data-v="'+esc(v)+'"':'')+'>'+ic("back",20)+t+'</button>';}
 
-function openMenu(){sheet(H("Neu")+'<div class="grp">'+
-'<button class="it" data-a="offers"><span class="ico ac">'+ic("arrow")+'</span><div class="m"><div class="t">Neue Aktion starten</div><div class="s">Passende Prämien finden. Deine Berechtigung wird sofort geprüft.</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
-'<button class="it" data-a="submit"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Prämienaktion melden</div><div class="s">Neuen Bank-Deal für alle vorschlagen. Das Prämio-Team prüft ihn.</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
-'<button class="it" data-a="custom"><span class="ico">'+ic("plus")+'</span><div class="m"><div class="t">Eigene Aktion eintragen</div><div class="s">Nur für dich, ohne Pool. Fristen und Schritte trägst du selbst ein.</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>'+
-'');}
 
 function openOffers(){var mine=S.items.filter(function(i){return i.stage<4;}).map(function(i){return i.poolId;}),was={};S.items.forEach(function(i){if(i.stage>=4&&i.poolId)was[i.poolId]=1;});
 var list=pool().filter(function(o){return mine.indexOf(o.id)<0;}).map(function(o){return{o:o,c:check(o)};});
 list.sort(function(a,b){return rank(a.c)-rank(b.c)||b.o.amount-a.o.amount;});
-var h=backBtn("menu","Zurück")+H("Aktion starten")+'<div class="grp">';
+var h=H("Aktion starten")+'<div class="grp">';
 if(!C.pool.length&&!navigator.onLine)h+='<div class="muted">Offline. Die Aktionen werden geladen, sobald du wieder online bist.</div>';
 else if(!pool().length)h+='<div class="muted">Noch keine Aktionen im Pool. Kennst du eine? Melde sie, das Prämio-Team prüft sie.</div>';
 else if(!list.length)h+='<div class="muted">Alle Aktionen laufen schon bei dir</div>';
 /* Pro Bank nur die beste Aktion: Wer eine nimmt, ist für die anderen derselben Bank kein Neukunde mehr */
 var nb={},one={};list.forEach(function(x){var k=bankKey(x.o.bank);nb[k]=(nb[k]||0)+1;});list=list.filter(function(x){var k=bankKey(x.o.bank);if(one[k])return false;one[k]=1;return true;});
 list.forEach(function(x){var pr=nb[bankKey(x.o.bank)]>1&&x.o.product?x.o.product.replace(/\s*\(.*\)\s*$/,""):"";h+='<button class="it" data-a="offer" data-v="'+x.o.id+'">'+mono(x.o.bank,poolColor(x.o))+'<div class="m"><div class="t tam"><span>'+esc(x.o.bank)+'</span><span class="amt">'+eur(x.o.amount)+'</span></div>'+(pr?'<div class="s prod">'+esc(pr)+'</div>':'')+(was[x.o.id]?'<div class="s wk">Du warst hier schon Kunde</div>':'')+'<div class="s clamp">'+esc(x.o.cond)+'</div><div class="s fee">'+esc(feeShort(x.o))+'</div><div class="bline">'+badge(x.c)+schufaTag(x.o)+'</div></div></button>';});
-h+='</div><p class="note">Angaben aus der Community, vom Prämio-Team geprüft. Die Bedingungen der Bank gelten, prüf sie vor dem Start auf deren Website.</p><div class="btns"><button class="btn" data-a="submit">Bank fehlt? Aktion melden</button></div>';sheet(h);}
+h+='</div><p class="note">Angaben aus der Community, vom Prämio-Team geprüft. Die Bedingungen der Bank gelten, prüf sie vor dem Start auf deren Website.</p>'+sec("Nicht dabei?")+'<div class="grp">'+
+'<button class="it" data-a="submit"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Prämienaktion melden</div><div class="s">Neuen Bank-Deal für alle vorschlagen. Das Prämio-Team prüft ihn.</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
+'<button class="it" data-a="custom"><span class="ico">'+ic("plus")+'</span><div class="m"><div class="t">Eigene Aktion eintragen</div><div class="s">Nur für dich, ohne Pool. Fristen und Schritte trägst du selbst ein.</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';sheet(h);}
 
 /* Kontoführung: wann ist das Konto kostenlos? (0010_kontofuehrung.sql) */
 function feeRow(o){var me=feeForAge(o,age(S.profile.birth));
@@ -621,7 +620,7 @@ if(o.payDate)r+='<div class="kv"><span>Prämie</span><span>bis '+fmt(o.payDate)+
 if(known(o.keepM))r+='<div class="kv"><span>Konto behalten</span><span>'+(Number(o.keepM)?'mindestens '+o.keepM+' Monate':'bis zur Prämie')+'</span></div>';return r;}
 function openSubmit(editId){var E=editId?offer(editId):null;if(!currentUser()){sheet(H("Prämienaktion melden")+needLogin("Um eine Aktion zu melden, brauchst du ein Konto. So kann das Prämio-Team bei Fragen nachhaken, und du bekommst die Ranking-Punkte."));return;}
 var o=E||{},z=function(v){return v?v:"";},z0=function(v){return known(v)?v:"";};
-var h=(E?(E.status==="review"?backBtn("admin","Admin-Bereich")+H("Meldung bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Nach dem Speichern noch freigeben.</p>':backBtn("offer","Zurück",E.id)+H("Aktion bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Änderungen gelten sofort für alle.</p>'):backBtn("menu","Zurück")+H("Prämienaktion melden")+'<p class="note" style="margin-top:-8px">'+(C.admin?'Admin: Die Aktion geht sofort für alle live.':'Das Prämio-Team prüft deine Angaben, bevor die Aktion für alle sichtbar wird. Freigegebene Aktionen bringen dir 3 Ranking-Punkte.')+'</p>');
+var h=(E?(E.status==="review"?backBtn("admin","Admin-Bereich")+H("Meldung bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Nach dem Speichern noch freigeben.</p>':backBtn("offer","Zurück",E.id)+H("Aktion bearbeiten")+'<p class="note" style="margin-top:-8px">Admin: Änderungen gelten sofort für alle.</p>'):backBtn("offers","Zurück")+H("Prämienaktion melden")+'<p class="note" style="margin-top:-8px">'+(C.admin?'Admin: Die Aktion geht sofort für alle live.':'Das Prämio-Team prüft deine Angaben, bevor die Aktion für alle sichtbar wird. Freigegebene Aktionen bringen dir 3 Ranking-Punkte.')+'</p>');
 h+='<p class="note" style="margin:0 4px 6px">Mit * markiert: Pflicht.</p>'+(SUBDRAFT&&!E?'<div class="box" id="subdraft"><div class="s">Dein Entwurf von vorhin ist wieder da.</div><div class="btns" style="margin-top:8px"><button class="btn" data-a="subdrop">Verwerfen</button></div></div>':'')+bankFld("Bank *","bank","z. B. DKB",o.bank)+fld("Prämie in € *","amount","number","100",o.amount)+fld("Bedingungen *","cond","text","z. B. 3 Monate Geldeingang ab 700 €",o.cond)+(o.sn?'<div class="row" style="gap:8px"><div>'+fld("Anzahl Schritte (alt, lieber Bausteine)","sn","number","5",z(o.sn))+'</div><div>'+fld("Was ist ein Schritt?","su","text","Kartenzahlungen",o.su)+'</div></div>':'')+fld("Link zur Aktion","link","url","https://",o.link)+fld("Aktion läuft bis","until","date","",o.until);
 h+=sec("Fristen aus den Bedingungen")+'<p class="note" style="margin:-4px 4px 10px">Leer lassen, was nicht in den Bedingungen steht. Die App schätzt dann und zeigt das an.</p><div class="row" style="gap:8px"><div>'+fld("Bedingungen in (Monaten)","condM","number","z. B. 3",z0(o.condM))+'</div><div>'+fld("oder bis (Datum)","condUntil","date","",o.condUntil)+'</div></div><div class="row" style="gap:8px"><div>'+fld("Prämie nach (Monaten)","payM","number","z. B. 4",z0(o.payM))+'</div><div>'+fld("oder bis (Datum)","payDate","date","",o.payDate)+'</div></div>'+fld("Konto behalten (Monate, 0 = nur bis zur Prämie)","keepM","number","z. B. 12",z0(o.keepM));
 SUBP=normParts(o.parts);h+=sec("Bedingungen als Bausteine")+'<p class="note" style="margin:-4px 4px 10px">Freiwillig, aber hilfreich: Jede Bedingung einzeln, damit man sie in der App abhaken kann. Nur was in den Bedingungen steht, Unbekanntes leer lassen.</p><div id="sparts"></div>'+partForm();
@@ -800,7 +799,7 @@ var INTRO=[
 {i:"trophy",v:"deck",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft 100 bis 250 € dafür, dass sie ein Konto eröffnen. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen.",note:"<b>Bitte lies jede Seite in Ruhe durch.</b> Hier steht, wie die App funktioniert und wie du keine Prämie verlierst. Es dauert nur zwei Minuten."},
 {i:"todo",v:"path",h:"So läuft eine Aktion",p:"Jede Aktion hat drei Schritte. Die App zeigt dir immer, was als Nächstes dran ist.",l:["Konto eröffnen","Bedingungen erfüllen, z. B. Gehaltseingang oder ein paar Kartenzahlungen","Abwarten: Erst kommt die Prämie, dann darfst du das Konto wieder kündigen"]},
 {i:"todo",h:"Wischen statt Knöpfe",p:"In der Liste unter <b>Aktionen</b> schiebst du eine Aktion mit dem Finger zur Seite.",x:"swipe"},
-{i:"cal",v:"cal",h:"Keine Frist mehr verpassen",p:"Im Kalender siehst du alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
+{i:"cal",v:"cal",h:"Keine Frist mehr verpassen",p:"Unter <b>Fokus</b> siehst du im Kalender alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
 {i:"com",v:"orbit",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Wer ein Konto eröffnet hat, teilt seinen Werbelink, und oft bekommt ihr beide etwas extra. Im Hilfe-Chat fragt ihr euch gegenseitig, im Ranking seht ihr, wer diesen Monat vorne liegt."},
 {i:"shield",v:"pulse",h:"Steuern und Schufa",l:["Prämien unter 256 € im Jahr sind <u>immer steuerfrei</u>. Darüber zahlst du nur Steuern, wenn dein Einkommen über dem Grundfreibetrag liegt. Prämio behält die Grenze im Blick.","Für ein neues Konto fragt die Bank meist bei der Schufa an. Das ist <u>kein negativer Eintrag</u>. Der Score sinkt etwas, nach 12 Monaten sind die Punkte wieder da."]},
 {i:"alert",v:"pulse",h:"Bevor du startest",l:["Wer das Konto zu früh kündigt, <u>muss die Prämie oft zurückzahlen</u>. Prämio zeigt dir, ab wann du kündigen kannst.","Prämio ist keine Bank und berät nicht. <u>Es gelten immer die Bedingungen der Bank.</u> Mach bei der Eröffnung nur wahre Angaben."],more:1}];
@@ -881,7 +880,7 @@ var DRAFT=null;
 function poolFields(a){var o=offer(a.poolId);return o?{bank:o.bank,amount:o.amount,cond:o.cond,sn:Number(o.sn)||0,su:o.su||"",lock:Number(o.lock)||0}:{bank:a.bank,amount:a.amount,cond:a.cond,sn:Number(a.sn)||0,su:a.su||"",lock:Number(a.lock)||0};}
 function openEdit(id){var a=id==="new"?DRAFT:itemById(id);if(!a)return;
 var lockd=id!=="new"&&!!a.poolId;
-var h=(id==="new"?backBtn("menu","Zurück"):backBtn("edit","Zurück",id))+H(id==="new"?"Eigene Aktion":"Bearbeiten");
+var h=(id==="new"?backBtn("offers","Zurück"):backBtn("edit","Zurück",id))+H(id==="new"?"Eigene Aktion":"Bearbeiten");
 if(lockd){var po=poolFields(a);h+='<div class="grp" id="lockd"><div class="kv"><span>Bank</span><span>'+esc(po.bank)+'</span></div><div class="kv"><span>Prämie</span><span>'+eur(po.amount)+'</span></div><div class="kv"><span>Bedingung</span><span>'+esc(po.cond)+'</span></div>'+(po.sn?'<div class="kv"><span>Schritte</span><span>'+po.sn+' '+esc(po.su||'')+'</span></div>':'')+'<div class="kv"><span>Neukunden-Sperre</span><span>'+(po.lock?po.lock+' Monate':'keine')+'</span></div></div><p class="note" style="margin:-4px 4px 10px">Diese Angaben kommen aus der geprüften Aktion und kann nur das Prämio-Team ändern. Stimmt etwas nicht? <button class="inl" data-a="contact" data-v="'+esc(a.poolId)+'">Melden</button></p>'+(a.parts&&a.parts.length?'':fld("Erledigt"+(po.sn?" (von "+po.sn+")":""),"sd","number","0",a.sd||0));}
 else h+=bankFld("Bank","bank","z. B. comdirect",a.bank)+fld("Prämie in €","amount","number","200",a.amount)+fld("Bedingung","cond","text","",a.cond)+'<div class="row" style="gap:8px"><div>'+fld("Erledigt","sd","number","0",a.sd||0)+'</div><div>'+fld("von","sn","number","5",a.sn||"")+'</div><div>'+fld("Einheit","su","text","Zahlungen",a.su)+'</div></div>';
 h+='<label>Phase</label><select data-f="stage">'+STAGES.map(function(s0,i){return'<option value="'+i+'"'+(Number(a.stage)===i?' selected':'')+'>'+s0.t+'</option>';}).join("")+'</select>';
@@ -1040,7 +1039,7 @@ else{var w=x.w;h+='<button class="it" data-a="prgot" data-v="'+esc(w.id)+'">'+mo
 h+='<button class="it" data-a="prnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Prämie eintragen</div><div class="s">Zum Beispiel von einer Aktion außerhalb der App</div></div></button>';
 return h;}
 function verdientHtml(){var v=verdient(),wo=(C.referrals||[]).filter(function(x){return !wpById(wpKey(x));}).length;
-return sec("Deine Prämien")+'<div class="grp verd">'+foldRow("pr","Eigene Prämien",eur(v.own),praemienHtml())+foldRow("wb","Werber-Prämien"+(wo?' <span class="kn">'+wo+' offen</span>':''),eur(v.wp),werbungenHtml())+'<div class="kv tot"><span>Mit Prämio verdient</span><span>'+eur(v.sum)+'</span></div></div>';}
+return sec("Deine Prämien")+'<div class="grp verd">'+foldRow("pr","Neukundenprämien",eur(v.own),praemienHtml())+foldRow("wb","Werber-Prämien"+(wo?' <span class="kn">'+wo+' offen</span>':''),eur(v.wp),werbungenHtml())+'<div class="kv tot"><span>Mit Prämio verdient</span><span>'+eur(v.sum)+'</span></div></div>';}
 /* Konto: Wen hast du geworben, und wann kommt deine Werber-Prämie? */
 function werbungenHtml(){var rs=(C.referrals||[]),man=(S.wp||[]).filter(function(w){return w.id.indexOf("r-")!==0;});if(!rs.length&&!man.length&&!(S.wp||[]).length)return'<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div><div class="s">Zum Beispiel, wenn du außerhalb der App geworben hast</div></div></button>';
 var h='';
@@ -1097,7 +1096,7 @@ function catchUpDone(){if(!currentUser())return;S.items.forEach(function(a){if(a
 
 /* ---------- Aktionen ---------- */
 var A={
-tab:show,menu:openMenu,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,subdrop:function(){SUBDRAFT=null;SUBP=[];SUBW=[];openSubmit();},close:closeSheet,admin:openAdmin,
+tab:show,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,subdrop:function(){SUBDRAFT=null;SUBP=[];SUBW=[];openSubmit();},close:closeSheet,admin:openAdmin,
 edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
 cseg:function(v){comSeg=v;renderCom();},
 choose:function(v){openPick(v,null);},late:function(v){openLate(v);},latesave:function(v){saveLate(v);},
