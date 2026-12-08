@@ -5,7 +5,6 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 ## In Supabase einrichten
 
 - [ ] Commerzbank, weiter unklar (geprüft 07.12.2026): Die Startguthaben-Bedingungen nennen nur „kein Commerzbank Girokonto in den letzten 24 Monaten“, comdirect nicht. Die KwK-Bedingungen sagen „nicht mit anderen Aktionsangeboten kombinierbar“, die Girokonto-Seite wirbt aber mit „bis zu 200 € Prämie“ aus Startguthaben plus Empfehlungsprämie. Am besten beim Kundenservice nachfragen. Außerdem überall noch „kombinierbar mit Kunden werben Kunden“ prüfen.
-- [ ] Neukunden-Regel „nur eine frühere Kreditkarte zählt“ (DKB) kann `lock_scope` noch nicht abbilden, bisher nur Girokonto oder alles.
 
 ## Empfohlen, falls noch nicht erledigt (`docs/EINRICHTUNG.md`, Abschnitt 5 und 6)
 

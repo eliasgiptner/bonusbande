@@ -107,7 +107,7 @@ export function offerToDb(o) {
   };
   const txt = (v, max) => String(v || "").trim().slice(0, max) || null;
   const de = !HAS_DETAILS ? {} : {
-    lock_never: !!o.lockNever, lock_scope: ONE_OF(o.lockScope, ["konto", "alle"]), lock_banks: txt(o.lockBanks, 200), lock_group: TRI(o.lockGroup),
+    lock_never: !!o.lockNever, lock_scope: ONE_OF(o.lockScope, ["konto", "alle", "karte"]), lock_banks: txt(o.lockBanks, 200), lock_group: TRI(o.lockGroup),
     resident_de: TRI(o.residentDe), product: txt(o.product, 120),
     payout_kind: ONE_OF(o.payKind, ["geld", "gutschein", "punkte", "zins", "sache"]), payout_note: txt(o.payNote, 100),
     promo_code: txt(String(o.code || "").replace(/\s+/g, ""), 60), open_via: ONE_OF(o.openVia, ["online", "filiale"]),
