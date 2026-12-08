@@ -4,10 +4,8 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 
 ## In Supabase einrichten
 
-- [ ] Offen gebliebene Angaben bei Gelegenheit klären: Commerzbank (zählt ein comdirect-Konto? kombinierbar mit Werben?), 1822direkt (Bedingungen nicht abrufbar), überall „kombinierbar mit Kunden werben Kunden“.
+- [ ] Commerzbank, weiter unklar (geprüft 07.12.2026): Die Startguthaben-Bedingungen nennen nur „kein Commerzbank Girokonto in den letzten 24 Monaten“, comdirect nicht. Die KwK-Bedingungen sagen „nicht mit anderen Aktionsangeboten kombinierbar“, die Girokonto-Seite wirbt aber mit „bis zu 200 € Prämie“ aus Startguthaben plus Empfehlungsprämie. Am besten beim Kundenservice nachfragen. Außerdem überall noch „kombinierbar mit Kunden werben Kunden“ prüfen.
 - [ ] Neukunden-Regel „nur eine frühere Kreditkarte zählt“ (DKB) kann `lock_scope` noch nicht abbilden, bisher nur Girokonto oder alles.
-- [ ] Weitere Bankgruppen in `src/lib/banks.js` eintragen, sobald belegt (z. B. Consorsbank und DAB BNP Paribas, maxblue, onvista bank). Bisher belegt: Commerzbank mit comdirect, Deutsche Bank mit Postbank und norisbank.
-- [ ] ING-Kontoführung (aus Finanztip) bei Gelegenheit mit der Seite der Bank abgleichen.
 
 ## Empfohlen, falls noch nicht erledigt (`docs/EINRICHTUNG.md`, Abschnitt 5 und 6)
 
@@ -16,4 +14,4 @@ Was noch zu tun ist. Erledigtes einfach löschen.
 
 ## Ideen
 
-- [ ] Werber-Prämie: Wann-Angaben für 1822direkt und BBVA fehlen noch (Seiten nennen es nicht bzw. blocken). ING, comdirect und Consorsbank stehen in `supabase/daten/werber_praemien_2026-12b.sql`, die anderen in `werber_praemien_2026-12.sql`.
+- [ ] Werber-Prämie: Wann-Angabe für BBVA fehlt noch (Seite blockt). 1822direkt: Aktion lief bis 07.12.2026, bei einer neuen Aktion neu prüfen. ING, comdirect und Consorsbank stehen in `supabase/daten/werber_praemien_2026-12b.sql`, die anderen in `werber_praemien_2026-12.sql`.
