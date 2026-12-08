@@ -655,7 +655,6 @@ try {
 
   console.log("Hilfe-Chat");
   await openTab(B.page, "com");
-  await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
   await B.page.click('#p-com [data-a="helplist"]');
   await B.page.locator('#sheet [data-a="ask"]', { hasText: "Testbank" }).click();
   ok((await sheetText(B.page)).includes("Wen möchtest du fragen?"), "Erst Aktion, dann auswählen, wen man fragt");
@@ -671,7 +670,6 @@ try {
   await B.page.waitForSelector("#sheet .msg.me");
   ok(await B.page.locator("#sheet .msg.me img").count() === 0, "Nachricht wird als Text angezeigt, nicht als HTML");
   await openTab(A.page, "com");
-  await A.page.click('#p-com [data-a="cseg"][data-v="help"]');
   await A.page.click('#p-com [data-a="helplist"]');
   await A.page.locator('#sheet [data-a="ask"]', { hasText: "Testbank" }).click();
   await A.page.click('#sheet [data-a="askto"][data-v^="f|"]');
@@ -692,12 +690,24 @@ try {
   await openTab(B.page, "com");
   const rk = await B.page.textContent("#p-com");
   ok(rk.includes("Anna Admin") && rk.includes("Du"), "Ranking zeigt Ben und Anna");
-  ok(/Absahner des Monats/.test(rk), "Absahner des Monats wird angezeigt");
-  ok((await B.page.textContent("#p-com .hero")).includes("Du"), "Ben führt (Meldung freigegeben 3 + Danke 2 + Beitrag 1 = 6 vor Anna mit 3 + 1 = 4)");
+  ok(rk.indexOf("Meine Freunde") < rk.indexOf("Chat") && rk.indexOf("Chat") < rk.indexOf("Hilfe"), "Reihenfolge: Absahner, Meine Freunde, Chat, Hilfe");
+  ok(/noch niemand aus deinem Kreis/.test(rk) && !(await B.page.locator("#p-com .hero").count()), "Ohne Prämie im Vormonat kein Absahner");
+  ok((await B.page.textContent('#p-com [data-a="who"]')).includes("Du"), "Ben führt bei den Punkten (Meldung freigegeben 3 + Danke 2 + Beitrag 1 = 6 vor Anna mit 3 + 1 = 4)");
+  await fake.sql("update public.completions set completed_at = date_trunc('month', now()) - interval '10 days'");
+  await syncNow(B.page);
+  await openTab(B.page, "com");
+  const hero = await B.page.locator("#p-com .hero").textContent();
+  ok(/Absahner des Monats/.test(hero) && hero.includes("Anna Admin") && /\d+(\.\d+)? €/.test(hero), "Absahner ist Anna mit ihrer Prämie aus dem Vormonat (in €)");
+  ok(await B.page.locator("#p-com .hero").evaluate((e) => e.getBoundingClientRect().top) < await B.page.locator("#p-com .sec").first().evaluate((e) => e.getBoundingClientRect().top), "Absahner steht ganz oben");
+  await B.page.click('#p-com [data-a="help"]');
+  ok((await sheetText(B.page)).includes("Häufige Fragen") && (await sheetText(B.page)).includes("So funktioniert Prämio"), "Hilfe zeigt Häufige Fragen und die Einführung");
+  await B.page.click('#sheet [data-a="faq"]');
+  await B.page.click('#sheet [data-a="help"]');
+  ok((await sheetText(B.page)).includes("So funktioniert Prämio"), "Aus den Häufigen Fragen zurück zur Hilfe");
+  await closeSheet(B.page);
 
   console.log("Anderes Thema");
   await openTab(B.page, "com");
-  await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
   await B.page.click('#p-com [data-a="helplist"]');
   await B.page.waitForSelector('#sheet [data-a="ask"][data-v="sonst"]');
   ok((await B.page.locator('#sheet .grp').last().textContent()).includes("Zu einem anderen Thema fragen"), "Ganz unten: Zu einem anderen Thema fragen");
@@ -709,7 +719,6 @@ try {
   await B.page.waitForSelector("#sheet .msg.me");
   ok((await waitRow("select 1 from public.messages where offer_id is null and body like 'Wie lange%'")).length === 1, "Frage ohne Aktion gespeichert");
   await openTab(A.page, "com");
-  await A.page.click('#p-com [data-a="cseg"][data-v="help"]');
   await A.page.click('#p-com [data-a="helplist"]');
   await A.page.click('#sheet [data-a="ask"][data-v="sonst"]');
   await A.page.click('#sheet [data-a="askto"][data-v="f|sonst"]');
@@ -718,7 +727,6 @@ try {
   await closeSheet(A.page); await closeSheet(B.page);
 
   console.log("Nachricht ans Team");
-  await B.page.click('#p-com [data-a="cseg"][data-v="help"]');
   await B.page.click('#p-com [data-a="helplist"]');
   await B.page.click('#sheet [data-a="ask"][data-v="sonst"]');
   await B.page.click('#sheet [data-a="askto"][data-v="t|sonst"]');

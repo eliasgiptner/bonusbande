@@ -15,6 +15,7 @@ export const C = {
   rates: [],       // Tagesgeld-Zinsen
   people: [],      // Freunde, Anfragen an mich, meine Anfragen
   ranking: [],     // ich + Freunde, laufender Monat
+  absahner: null,  // meiste Prämien (€) im Vormonat unter mir + Freunden (0020)
   done: {},        // offer_id -> true: von mir als geschafft gemeldet
   myRefs: {},      // offer_id -> {id, code}: meine geteilten Werbelinks
   bankRefs: {},    // bankKey -> {id, bank, code, …}: meine Werbelinks je Bank (Portfolio)
@@ -30,7 +31,7 @@ function readCache() {
     const c = JSON.parse(localStorage.getItem(CACHE) || "null");
     if (c && Array.isArray(c.pool)) { C.pool = c.pool; C.rates = c.rates || []; }
     if (c && c.uid && currentUser() && c.uid === currentUser().id) {
-      C.people = c.people || []; C.ranking = c.ranking || []; C.done = c.done || {}; C.myRefs = c.myRefs || {}; C.bankRefs = c.bankRefs || {}; C.bankInfo = c.bankInfo || {}; C.referrals = c.referrals || []; C.admin = !!c.admin;
+      C.people = c.people || []; C.ranking = c.ranking || []; C.absahner = c.absahner || null; C.done = c.done || {}; C.myRefs = c.myRefs || {}; C.bankRefs = c.bankRefs || {}; C.bankInfo = c.bankInfo || {}; C.referrals = c.referrals || []; C.admin = !!c.admin;
     }
   } catch (e) { /* Cache ist nur eine Beschleunigung */ }
 }
@@ -39,12 +40,12 @@ function writeCache() {
   try {
     localStorage.setItem(CACHE, JSON.stringify({
       pool: C.pool, rates: C.rates, uid: u ? u.id : null,
-      people: u ? C.people : [], ranking: u ? C.ranking : [], done: u ? C.done : {}, myRefs: u ? C.myRefs : {}, bankRefs: u ? C.bankRefs : {}, bankInfo: C.bankInfo, referrals: u ? C.referrals : [], admin: u ? C.admin : false,
+      people: u ? C.people : [], ranking: u ? C.ranking : [], absahner: u ? C.absahner : null, done: u ? C.done : {}, myRefs: u ? C.myRefs : {}, bankRefs: u ? C.bankRefs : {}, bankInfo: C.bankInfo, referrals: u ? C.referrals : [], admin: u ? C.admin : false,
     }));
   } catch (e) { /* voll oder privat: egal */ }
 }
 export function clearCache() {
-  C.people = []; C.ranking = []; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.referrals = []; C.pauses = {}; C.admin = false;
+  C.people = []; C.ranking = []; C.absahner = null; C.done = {}; C.myRefs = {}; C.bankRefs = {}; C.referrals = []; C.pauses = {}; C.admin = false;
   try { localStorage.removeItem(CACHE); } catch (e) {}
 }
 export function initCache() { readCache(); }
@@ -182,11 +183,19 @@ export async function loadMine() {
   C.done = {}; check(dn).forEach((x) => { C.done[x.offer_id] = true; });
   C.myRefs = {}; check(rf).forEach((x) => { C.myRefs[x.offer_id] = { id: x.id, code: x.code, fromBank: !!x.from_bank }; });
   C.admin = !!(check(pr) || {}).is_admin;
+  await loadAbsahner(u);
   await loadBankRefs(u);
   await loadPauses(u);
   try { await loadReferrals(); } catch (e) { console.warn(e); }
   C.loaded = true;
   writeCache();
+}
+
+/** Prämien-Absahner des Vormonats. Vor Migration 0020 gibt es die Funktion nicht: dann eben keiner. */
+async function loadAbsahner(u) {
+  const r = await sb.rpc("friends_absahner");
+  const x = !r.error && Array.isArray(r.data) ? r.data[0] : null;
+  C.absahner = x ? { ...person(x), me: x.id === u.id, amount: x.amount, done: x.done } : null;
 }
 
 export async function refreshAll() {

@@ -250,25 +250,29 @@ h+=sec("Was du mit "+eur(cap)+" bekommst")+'<div class="grp">'+[3,6,9,12].map(fu
 if(x&&x.run)h+='<p class="note">Du hast bei '+esc(t.bank)+' schon eine laufende Prämienaktion. Das Tagesgeld kannst du oft direkt im selben Konto eröffnen.</p>';
 if(x&&x.prem)h+='<div class="btns"><button class="btn pri" data-a="offer" data-v="'+x.o.id+'">Prämie ansehen</button></div>';sheet(h);}
 /* ---------- Seite: Community (Ranking + Hilfe) ---------- */
-var comSeg="rank";
 function needLogin(what){return'<div class="box" style="text-align:center;padding:26px 18px"><span class="ico ac" style="width:56px;height:56px;margin:0 auto">'+ic("com",26)+'</span><div class="t" style="margin-top:12px;font-size:18px">Mit Konto geht mehr</div><p class="s" style="margin:6px 0 16px">'+what+'</p><button class="btn pri" data-a="login">Anmelden oder Konto erstellen</button></div>';}
-function renderCom(){var h='<h1>Community</h1><div class="seg"><button data-a="cseg" data-v="rank" class="'+(comSeg==="rank"?"on":"")+'">'+ic("rank",17)+'Ranking</button><button data-a="cseg" data-v="help" class="'+(comSeg==="help"?"on":"")+'">'+ic("help",17)+'Hilfe</button></div>';
-h+=comSeg==="rank"?rankHtml():helpHtml();document.getElementById("p-com").innerHTML=h;}
-function rankHtml(){if(!currentUser())return needLogin("Folge deinen Freunden, vergleicht euch im Ranking und helft euch gegenseitig bei den Aktionen.");
-var r=C.ranking,m=motm(),h='';
-if(m){h+='<button class="hero" data-a="who" data-v="'+esc(m.id)+'" style="width:100%;text-align:left;border:0;font:inherit;color:inherit;cursor:pointer"><div class="hl">'+ic("trophy",18)+'Prämien-Absahner des Monats</div><div class="who">'+av(m.me?me():m,60)+'<div><div class="hn">'+esc(nameOf(m))+'</div><div class="hm">Unter deinen Freunden · '+monthName()+'</div></div><div class="pts"><b>'+m.score+'</b><span>Punkte</span></div></div></button>';}
-var tail=r.filter(function(u){return !m||u.id!==m.id;});
-if(tail.length){h+=sec(m?"Weitere Plätze":"Ranking "+monthName())+'<div class="grp">';
-tail.forEach(function(u){var rp=rankPos(u.id);h+='<button class="it" data-a="who" data-v="'+esc(u.id)+'"><span class="rkn'+(rp>0&&rp<4?' r'+rp:'')+'">'+rp+'</span>'+av(u.me?me():u,36)+'<div class="m"><div class="t">'+esc(nameOf(u))+(u.dev?'<span class="tg ac">Prämio-Team</span>':'')+'</div></div><span class="amt">'+u.score+' P.</span></button>';});h+='</div>';}
-if(!friends().length)h+='<div class="grp" style="margin-top:14px"><button class="it" data-a="friends"><span class="ico ac">'+ic("plus",20,2.2)+'</span><div class="m"><div class="t">Freunde finden</div><div class="s">Allein ist das Ranking ziemlich leer. Such nach den Namen deiner Freunde.</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
-h+='<p class="note" style="margin-top:16px">Punkte im '+monthName()+': geschaffte Aktion 3, „Hat mir geholfen“ im Chat 2, gemeldete und freigegebene Aktion 3, Chat-Beitrag 1. Das Ranking bestimmt die Reihenfolge in der Werbelink-Liste: Wer weiter oben steht, wird eher als Werber vorgeschlagen.</p>';
+/* Reihenfolge: Absahner des Vormonats, meine Freunde (mit Punkten), Chat, Hilfe */
+function renderCom(){var h='<h1>Community</h1>';
+h+=currentUser()?absHtml()+friendsHtml():needLogin("Folge deinen Freunden, seht, wer am meisten Prämien abgesahnt hat, und helft euch gegenseitig bei den Aktionen.");
+h+=helpHtml();document.getElementById("p-com").innerHTML=h;}
+function lastMonthName(){var d=new Date();return new Date(d.getFullYear(),d.getMonth()-1,1).toLocaleDateString("de-DE",{month:"long",year:"numeric"});}
+/* Wer hat im Vormonat mit Prämien am meisten Geld gemacht (ich + Freunde, kommt aus der Datenbank) */
+function absHtml(){var m=C.absahner;
+if(!m)return'<div class="box" style="display:flex;gap:12px;align-items:center"><span class="ico ac">'+ic("trophy",20)+'</span><div><div class="t">Prämien-Absahner des Monats</div><div class="s">Im '+lastMonthName()+' hat noch niemand aus deinem Kreis eine Prämie abgehakt.</div></div></div>';
+return'<button class="hero" data-a="who" data-v="'+esc(m.me?"me":m.id)+'" style="width:100%;text-align:left;border:0;font:inherit;cursor:pointer"><div class="hl">'+ic("trophy",18)+'Prämien-Absahner des Monats</div><div class="who">'+av(m.me?me():m,60)+'<div style="flex:1;min-width:0"><div class="hn">'+esc(m.me?"Du":nameOf(m))+'</div><div class="hm">'+esc(lastMonthName())+' · unter Freunden</div></div><div class="pts" style="flex:none"><b style="white-space:nowrap">'+eur(m.amount)+'</b><span style="white-space:nowrap">'+m.done+(m.done===1?' Prämie':' Prämien')+'</span></div></div></button>';}
+function friendsHtml(){var h=sec("Meine Freunde","Punkte im "+monthName());
+if(C.ranking.length){h+='<div class="grp">';
+C.ranking.forEach(function(u){var rp=rankPos(u.id);h+='<button class="it" data-a="who" data-v="'+esc(u.id)+'"><span class="rkn'+(rp>0&&rp<4?' r'+rp:'')+'">'+rp+'</span>'+av(u.me?me():u,36)+'<div class="m"><div class="t">'+esc(nameOf(u))+(u.dev?'<span class="tg ac">Prämio-Team</span>':'')+'</div></div><span class="amt">'+u.score+' P.</span></button>';});h+='</div>';}
+var none=!friends().length;
+h+='<div class="grp" style="margin-top:10px"><button class="it" data-a="friends"><span class="ico ac">'+ic(none?"plus":"com",20,none?2.2:undefined)+'</span><div class="m"><div class="t">'+(none?'Freunde finden':'Freunde verwalten')+'</div><div class="s">'+(none?'Allein ist es hier ziemlich leer. Such nach den Namen deiner Freunde.':'Folgen, Anfragen annehmen, Freunde einladen')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
+h+='<p class="note" style="margin-top:12px">Punkte im '+monthName()+': geschaffte Aktion 3, „Hat mir geholfen“ im Chat 2, gemeldete und freigegebene Aktion 3, Chat-Beitrag 1. Die Punkte bestimmen die Reihenfolge in der Werbelink-Liste: Wer weiter oben steht, wird eher als Werber vorgeschlagen.</p>';
 return h;}
-function helpHtml(){var h='<div class="grp">';
-h+='<button class="it" data-a="helplist"><span class="ico ac">'+ic("chat")+'</span><div class="m"><div class="t">Fragen</div><div class="s">Freunde, alle Nutzer oder das Prämio-Team, zu einer Aktion oder einem anderen Thema</div></div><span class="chev">'+ic("chev",18)+'</span></button>';
-h+='<button class="it" data-a="faq"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Häufige Fragen</div><div class="s">Schufa, Steuern, ist das legal? Ehrlich erklärt</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+'<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
-'</div>';
-if(!currentUser())h+=needLogin("Für den Hilfe-Chat brauchst du ein Konto, damit klar ist, wer schreibt.");
-return h;}
+function helpHtml(){return'<div class="grp" style="margin-top:18px">'+
+'<button class="it" data-a="helplist"><span class="ico ac">'+ic("chat")+'</span><div class="m"><div class="t">Chat</div><div class="s">Frag deine Freunde, alle Nutzer oder das Prämio-Team</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
+'<button class="it" data-a="help"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">Hilfe</div><div class="s">Häufige Fragen und so funktioniert Prämio</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';}
+function openHelp(){sheet(H("Hilfe")+'<div class="grp">'+
+'<button class="it" data-a="faq" data-v="|help"><span class="ico">'+ic("doc")+'</span><div class="m"><div class="t">Häufige Fragen</div><div class="s">Schufa, Steuern, ist das legal? Ehrlich erklärt</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
+'<button class="it" data-a="intro"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">So funktioniert Prämio</div><div class="s">Die Einführung noch einmal ansehen</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>');}
 var SCOPE="f";
 async function openHelpList(){if(!currentUser()){sheet(authHtml("sheet"));return;}
 sheet(H("Fragen")+'<div class="muted">Lädt …</div>');
@@ -527,7 +531,7 @@ var t=l===2?'<p>Hier geht es um eine <b>Kreditkarte oder einen Dispo</b>. Die Ba
 t+='<p>Im Score zählen Konto- und Kreditkarten-Anträge der letzten 12 Monate: keiner 117 Punkte, einer 82, zwei 44, mehr als zwei 0 (von 999). Mehrere innerhalb von 28 Tagen zählen nur einmal. Nach 12 Monaten sind die Punkte von selbst wieder da.</p>';
 return'<div class="hint'+(l===1?' lo':'')+'">'+ic(l===2?"alert":"help",20)+'<div><div class="t">'+(l===2?'Schufa: Kreditkarte oder Dispo':'Schufa: geringe Wirkung')+'</div><div class="s shs">'+t+'<button class="lnk2" data-a="faq" data-v="score|'+esc(o.id)+'">Mehr zur Schufa '+ic("chev",14)+'</button></div></div></div>';}
 function openFaq(v){var p=String(v||"").split("|"),open=p[0],back=p[1];
-var h=(back?backBtn("offer","Zurück zur Aktion",back):'')+H("Häufige Fragen")+'<p class="note" style="margin:0 4px 16px">Ehrliche Antworten zu Prämien, Schufa, Steuern und Recht. Belegt mit den Quellen unten, Stand '+FAQ_STAND+'. Keine Rechts- oder Steuerberatung.</p>';
+var h=(back==="help"?backBtn("help","Hilfe"):back?backBtn("offer","Zurück zur Aktion",back):'')+H("Häufige Fragen")+'<p class="note" style="margin:0 4px 16px">Ehrliche Antworten zu Prämien, Schufa, Steuern und Recht. Belegt mit den Quellen unten, Stand '+FAQ_STAND+'. Keine Rechts- oder Steuerberatung.</p>';
 var inG=false;FAQ.forEach(function(f){if(f.g){if(inG)h+='</div>';h+=sec(f.g)+'<div class="grp faq">';inG=true;return;}
 h+='<details class="fq" id="fq-'+f.id+'"'+(f.id===open?' open':'')+'><summary><span>'+f.q+'</span>'+ic("chev",18)+'</summary><div class="fa">'+f.a+'</div></details>';});
 if(inG)h+='</div>';
@@ -1098,7 +1102,7 @@ function catchUpDone(){if(!currentUser())return;S.items.forEach(function(a){if(a
 var A={
 tab:show,offers:openOffers,offer:openOffer,submit:openSubmit,dosubmit:doSubmit,subdrop:function(){SUBDRAFT=null;SUBP=[];SUBW=[];openSubmit();},close:closeSheet,admin:openAdmin,
 edit:openForm,save:saveForm,helplist:function(){openHelpList();},ask:function(v){openAsk(v);},askto:function(v){var p=v.split("|");if(p[0]==="t"){openContact(p[1]===CM.OTHER?"":p[1],p[1]===CM.OTHER?"Frage zur App":"","",p[1]);return;}SCOPE=p[0];openCom(p[1]);},cscope:function(v){SCOPE=v;openCom(cur);},who:openWho,
-cseg:function(v){comSeg=v;renderCom();},
+help:openHelp,
 choose:function(v){openPick(v,null);},late:function(v){openLate(v);},latesave:function(v){saveLate(v);},
 latest:function(v,b){document.querySelectorAll("#sheet .lst .ch").forEach(function(x){x.classList.toggle("on",x===b);});document.querySelector('#sheet [data-f="stage"]').value=v;},
 adv:function(v){var got=null,fin=null,op=null,a0=itemById(v);if(a0&&condOpen(a0)){toast("Erst alle Bedingungen erfüllen: "+(a0.sd||0)+" von "+a0.sn+" geschafft.");return;}if(a0&&a0.stage===3&&CANCELOK!==v&&cancelWarn(a0))return;CANCELOK=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===0){op=a;if(!a.opened)a.opened=todayIso;addRefParts(a);if(a.ref&&a.poolId)CM.refOpened(a.poolId,a.opened).catch(function(e){console.warn(e);});if(a.poolId&&currentUser())CM.markOpened(a.poolId).catch(function(e){console.warn(e);});}if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}if(a.stage===3)a.cancelled=todayIso;a.stage++;planStage(a);syncRefOk(a);if(a.stage===4)fin=a;}});save();render();
@@ -1227,7 +1231,7 @@ obdone:function(){finishOb();},
 intronext:function(){introGo(1);},
 introback:function(){introGo(-1);},
 introskip:function(){endIntro();},
-intro:function(){startIntro("replay");},faq:openFaq,
+intro:function(){if(!document.getElementById("ov").classList.contains("hide"))closeSheet();startIntro("replay");},faq:openFaq,
 auth:function(v){doAuth(v);},
 authm:function(v){var e=document.getElementById("aem");if(e)AUTHE=e.value;AUTHM=v;if(document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide")&&OB===0)renderOb(true);else sheet(authHtml("sheet"),true);},
 login:function(){sheet(authHtml("sheet"));},
