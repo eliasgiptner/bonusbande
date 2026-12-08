@@ -45,7 +45,10 @@ describe("Wer darf mitmachen", () => {
 describe("Bankgruppen", () => {
   it("kennt belegte Gruppen, auch bei anderer Schreibweise", () => {
     expect(bankGroup("Comdirect Bank").name).toBe("Commerzbank");
-    expect(siblings("Post Bank")).toEqual(["Deutsche Bank", "norisbank"]);
+    expect(siblings("Post Bank")).toEqual(["Deutsche Bank", "norisbank", "maxblue"]);
+    expect(siblings("Consors")).toEqual(["DAB BNP Paribas"]);
+    expect(bankGroup("DAB").name).toBe("BNP Paribas");
+    expect(siblings("onvista")).toEqual(["Commerzbank", "comdirect"]);
     expect(siblings("DKB")).toEqual([]);
   });
   const o = { ...base, bank: "comdirect" };
