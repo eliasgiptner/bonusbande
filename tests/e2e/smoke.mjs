@@ -485,12 +485,12 @@ try {
   const secs = () => page.evaluate(() => [...document.querySelectorAll("#p-acc .sec")].map((e) => e.textContent));
   let order = await secs();
   const at = (t) => order.findIndex((x) => x.includes(t));
-  ok(at("Deine Prämien") >= 0 && at("Deine Prämien") < at("Freunde") && at("Freunde") < at("Freigrenze"), "Konto: erst deine Prämien, dann Freunde, dann die Freigrenze");
+  ok(at("Deine Prämien") >= 0 && at("Freunde") < 0 && at("Deine Prämien") < at("Freigrenze"), "Konto: erst deine Prämien, dann die Freigrenze (Freunde nur in der Community)");
   await idle(page);
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("praemien-planer-v2")); d.profile.tax = "no"; localStorage.setItem("praemien-planer-v2", JSON.stringify(d)); });
   await page.reload(); await page.click('nav [data-v="acc"]');
   order = await secs();
-  ok(at("Freigrenze") < 0 && !(await page.textContent("#p-acc")).includes("256") && at("Deine Prämien") < at("Freunde"), "Unter dem Grundfreibetrag: keine Freigrenze im Konto");
+  ok(at("Freigrenze") < 0 && !(await page.textContent("#p-acc")).includes("256") && at("Deine Prämien") >= 0, "Unter dem Grundfreibetrag: keine Freigrenze im Konto");
   await idle(page);
   await page.evaluate(() => { const d = JSON.parse(localStorage.getItem("praemien-planer-v2")); d.profile.tax = ""; localStorage.setItem("praemien-planer-v2", JSON.stringify(d)); });
   await page.reload(); await page.click('nav [data-v="acc"]');

@@ -150,7 +150,7 @@ function needAmt(a){var m=String(a.cond||"").match(/(\d[\d.]*)\s*€/);return m?
 /* ---------- Tab-Leiste ---------- */
 function buildNav(){var T=[["cal","search","Fokus"],["todo","todo","Aktionen"]];if(S.profile.zins)T.push(["zins","trend","Zinsen"]);T.push(["com","com","Community"],["acc","acc","Konto"]);
 var inc=C.people.filter(function(p){return p.rel==="incoming";}).length;
-document.getElementById("nav").innerHTML=T.map(function(t){var dot=t[0]==="acc"&&inc;return'<button data-a="tab" data-v="'+t[0]+'" class="'+(typeof tab!=="undefined"&&tab===t[0]?"on":"")+'"'+(dot?' aria-label="'+t[2]+', '+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'"':'')+'>'+ic(t[1],23,1.7)+t[2]+(dot?'<span class="nd"></span>':'')+'</button>';}).join("");}
+document.getElementById("nav").innerHTML=T.map(function(t){var dot=t[0]==="com"&&inc;return'<button data-a="tab" data-v="'+t[0]+'" class="'+(typeof tab!=="undefined"&&tab===t[0]?"on":"")+'"'+(dot?' aria-label="'+t[2]+', '+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'"':'')+'>'+ic(t[1],23,1.7)+t[2]+(dot?'<span class="nd"></span>':'')+'</button>';}).join("");}
 buildNav();
 
 /* ---------- Seite: Aktionen ---------- */
@@ -264,8 +264,8 @@ function lastMonthName(){var d=new Date();return new Date(d.getFullYear(),d.getM
 function absHtml(){var m=C.absahner;
 if(!m)return'<div class="box" style="display:flex;gap:12px;align-items:center"><span class="ico ac">'+ic("trophy",20)+'</span><div><div class="t">Prämien-Absahner des Monats</div><div class="s">Im '+lastMonthName()+' hat noch niemand aus deinem Kreis eine Prämie abgehakt.</div></div></div>';
 return'<button class="hero" data-a="who" data-v="'+esc(m.me?"me":m.id)+'" style="width:100%;text-align:left;border:0;font:inherit;cursor:pointer"><div class="hl">'+ic("trophy",18)+'Prämien-Absahner des Monats</div><div class="who">'+av(m.me?me():m,60)+'<div style="flex:1;min-width:0"><div class="hn">'+esc(m.me?"Du":nameOf(m))+'</div><div class="hm">'+esc(lastMonthName())+' · unter Freunden</div></div><div class="pts" style="flex:none"><b style="white-space:nowrap">'+eur(m.amount)+'</b><span style="white-space:nowrap">'+m.done+(m.done===1?' Prämie':' Prämien')+'</span></div></div></button>';}
-function friendsHtml(){var none=!friends().length;
-return sec("Meine Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic(none?"plus":"com",20,none?2.2:undefined)+'</span><div class="m"><div class="t">'+(none?'Freunde finden':'Freunde')+'</div><div class="s">'+(none?'Allein ist es hier ziemlich leer. Such nach den Namen deiner Freunde.':'Folgen, Anfragen annehmen, Freunde einladen')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';}
+function friendsHtml(){var none=!friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
+return sec("Meine Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic(none?"plus":"com",20,none?2.2:undefined)+'</span><div class="m"><div class="t">'+(none?'Freunde finden':'Freunde')+'</div><div class="s">'+(inc?'<span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':none?'Allein ist es hier ziemlich leer. Such nach den Namen deiner Freunde.':'Folgen, Anfragen annehmen, Freunde einladen')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';}
 function helpHtml(){return'<div class="grp" style="margin-top:18px">'+
 '<button class="it" data-a="helplist"><span class="ico ac">'+ic("chat")+'</span><div class="m"><div class="t">Chat</div><div class="s">Frag deine Freunde, alle Nutzer oder das Prämio-Team</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="help"><span class="ico">'+ic("help")+'</span><div class="m"><div class="t">Hilfe</div><div class="s">Häufige Fragen und so funktioniert Prämio</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';}
@@ -383,8 +383,6 @@ h+='<div class="bw"><div class="bh"><span>Erhalten + erwartet in '+Y+'</span><b>
 var lk=Object.keys(later).sort();if(lk.length)h+='<div class="bc" style="margin-top:14px">'+lk.map(function(y){return'Für '+y+' erwartet: <b style="color:var(--ink)">'+eur(later[y])+'</b>, zählt zur Freigrenze '+y+'.';}).join('<br>')+'</div>';
 h+='<div class="bc" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">Der Strich markiert die Freigrenze von 256 € pro Jahr. Liegst du darüber, ist der ganze Betrag steuerpflichtig, sofern dein Einkommen über dem Grundfreibetrag liegt.</div></div>';}
 var fg=h;h=top+verdientHtml();
-var fr=friends().length,inc=C.people.filter(function(u){return u.rel==="incoming";}).length;
-h+=sec("Freunde")+'<div class="grp"><button class="it" data-a="friends"><span class="ico ac">'+ic("com")+'</span><div class="m"><div class="t">Leute, denen ich folge</div><div class="s">'+fr+(fr===1?' Freund':' Freunde')+(inc?' · <span style="color:var(--ac);font-weight:600">'+inc+(inc===1?' neue Anfrage':' neue Anfragen')+'</span>':'')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button></div>';
 h+=fg;
 /* Werbe-Art „nachträglich melden“: Wen muss ich bei der Bank melden? */
 var tm=(C.referrals||[]).filter(function(x){return x.kind==="nachtraeglich"&&!x.reported;});
