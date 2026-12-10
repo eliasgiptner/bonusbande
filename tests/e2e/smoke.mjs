@@ -328,8 +328,11 @@ try {
 
   ok((await page.textContent("#p-acc")).includes("ING") && (await page.textContent("#p-acc")).includes("comdirect"), "Banken aus der Einrichtung stehen im Konto");
   ok(!(await page.textContent("#p-acc")).includes("Gekündigt am") && !(await page.textContent("#p-acc")).includes("Konto noch offen"), "Liste der Banken ohne Unterzeile");
-  ok((await page.locator('#p-acc .it:has-text("ING") .bdg').textContent()).includes("Mein Konto"), "Offenes eigenes Konto heißt „Mein Konto“");
-  ok((await page.locator('#p-acc .it:has-text("comdirect") .bdg').textContent()).includes("Gesperrt"), "Gekündigtes Konto zeigt die Sperre");
+  ok((await page.textContent('#bgrp [data-fold="bgmine"]')).includes("ING"), "Offenes eigenes Konto steht unter „Alltagskonten“");
+  ok((await page.textContent('#bgrp [data-fold="bglock"]')).includes("comdirect") && (await page.locator('#bgrp [data-fold="bglock"] .it:has-text("comdirect") .bdg').textContent()).includes("bis ca."), "Gekündigtes Konto steht unter „Gesperrt für Aktionen“ mit Datum");
+  ok(await page.locator("#bgrp details[open]").count() === 0 && !(await page.locator('#bgrp .it:has-text("ING")').isVisible()), "Gruppen sind zugeklappt");
+  await page.click('#bgrp [data-fold="bgmine"] summary');
+  ok(await page.locator('#bgrp .it:has-text("ING")').isVisible(), "Antippen klappt die Gruppe auf");
 
   console.log("Häufige Fragen");
   await page.click('#p-acc [data-a="faq"]');
@@ -450,10 +453,12 @@ try {
   });
   await page.reload();
   await page.click('nav [data-v="acc"]');
-  const badge = (b) => page.locator('#p-acc .it:has-text("' + b + '") .bdg').first().textContent();
-  ok((await badge("Wartebank")).includes("Aktion läuft"), "Ohne Prämie: „Aktion läuft“");
-  ok((await badge("Kuendbank")).includes("Warten bis Kündigung"), "Prämie da: „Warten bis Kündigung“");
-  ok((await badge("Offenbank")).includes("Mein Konto"), "Selbst eingetragen und offen: „Mein Konto“");
+  const grp = (g) => page.textContent('#bgrp [data-fold="bg' + g + '"]');
+  ok((await grp("run")).includes("Wartebank") && (await grp("run")).includes("Aktion läuft") && (await page.locator('#bgrp .it:has-text("Wartebank") .bdg').textContent()).includes("Prämie kommt"), "Ohne Prämie: unter „Aktion läuft“, mit dem Schritt");
+  ok((await grp("kw")).includes("Kuendbank") && (await grp("kw")).includes("Warten bis Kündigung") && (await page.locator('#bgrp .it:has-text("Kuendbank") .bdg').textContent()).includes("ab 01.01.2099"), "Prämie da: unter „Warten bis Kündigung“, mit Datum");
+  ok((await grp("mine")).includes("Offenbank") && (await grp("mine")).includes("Alltagskonten"), "Selbst eingetragen und offen: unter „Alltagskonten“");
+  ok((await grp("lock")).includes("Sperrbank") && (await grp("lock")).includes("Gesperrt für Aktionen"), "Gekündigt: unter „Gesperrt für Aktionen“");
+  ok(/\d/.test(await page.textContent('#bgrp [data-fold="bglock"] summary .kn')), "Jede Gruppe zeigt die Anzahl");
   const secs = () => page.evaluate(() => [...document.querySelectorAll("#p-acc .sec")].map((e) => e.textContent));
   let order = await secs();
   const at = (t) => order.findIndex((x) => x.includes(t));
@@ -475,6 +480,7 @@ try {
   const bars = await page.evaluate(() => [...document.querySelectorAll("#p-acc .bw .bs")].map((b) => [...b.children].filter((i) => parseFloat(i.style.width) > 0).map((i) => i.getAttribute("style"))));
   ok(bars.length === 2 && bars[1].some((x) => x.includes("var(--wa)")) && bars[1].some((x) => x.includes("var(--ac)")), "Erhalten + erwartet: Was über der Freigrenze liegt, ist gelb wie oben");
   console.log("Kreuz neben einer Bank fragt nach");
+  await page.evaluate(() => document.querySelectorAll("#bgrp details").forEach((d) => { d.open = true; }));
   const xb = (b) => page.click('#p-acc .it:has-text("' + b + '") [data-a="hdel"]');
   await xb("Offenbank");
   ok((await page.textContent("#sheet h1")).includes("Konto bei Offenbank gekündigt?"), "Offenes Konto: Kündigung muss bestätigt werden");
@@ -488,7 +494,7 @@ try {
   await page.fill("#hdc", today);
   await page.click('#sheet [data-a="hclose"]');
   ok((await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).profile.history.find((h) => h.bank === "Offenbank").closed)) === today, "Bestätigt: Kündigungsdatum ist gespeichert, Bank bleibt in der Liste");
-  ok((await page.locator('#p-acc .it:has-text("Offenbank") .bdg').textContent()).includes("Gesperrt"), "Danach gesperrt");
+  ok((await page.textContent('#bgrp [data-fold="bglock"]')).includes("Offenbank") && !(await page.textContent('#bgrp')).includes("Alltagskonten"), "Danach unter „Gesperrt für Aktionen“");
   await xb("Sperrbank");
   ok((await page.textContent("#sheet h1")).includes("Sperrbank entfernen?"), "Gekündigte Bank: Entfernen muss bestätigt werden");
   await page.click('#sheet [data-a="hrm"]');

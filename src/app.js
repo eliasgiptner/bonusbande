@@ -390,16 +390,21 @@ h+=fg;
 var tm=(C.referrals||[]).filter(function(x){return x.kind==="nachtraeglich"&&!x.reported;});
 if(tm.length){h+=sec("Zu melden",tm.length)+'<div class="grp">'+tm.map(function(x){var late=x.claimUntil&&x.claimUntil<todayIso;
 return'<button class="it" data-a="refmenu" data-v="'+esc(x.user)+'|'+esc(x.offer)+'">'+av({id:x.user,name:x.name},36)+'<div class="m"><div class="t">'+esc(x.name)+' · '+esc(x.bank)+'</div><div class="s">'+(x.opened?'Eröffnet am '+fmt(x.opened)+(x.claimUntil?' · <span style="color:var(--'+(late?'no':'wa')+')">melden bis '+fmt(x.claimUntil)+'</span>':''):'Hat dich als Werber gewählt, noch nicht eröffnet')+'</div></div><span class="chev">'+ic("chev",18)+'</span></button>';}).join("")+'</div><p class="note">Diese Freunde haben dich als Werber gewählt. Bei diesen Banken gibt es keinen Link: Du meldest sie nach ihrer Eröffnung selbst bei der Bank. Die Angaben dafür schicken sie dir direkt. Tipp drauf, wenn du das Formular abgeschickt hast.</p>';}
-h+=sec("Deine Banken")+'<div class="grp">';var bseen={},brow=function(bank){var k=bankKey(bank);if(bseen[k]||!currentUser()||!CM.HAS_BANKREFS)return'';bseen[k]=1;var r=C.bankRefs[k];
+h+=sec("Deine Banken");var BG={run:[],kw:[],lock:[],mine:[]},bseen={},brow=function(bank){var k=bankKey(bank);if(bseen[k]||!currentUser()||!CM.HAS_BANKREFS)return'';bseen[k]=1;var r=C.bankRefs[k];
 var ru=CM.HAS_KINDS?CM.bankRule(bank):{kind:"link"},t=!r?(ru.kind!=="link"&&ru.kind!=="einzeln"?'Als Werber eintragen':'Werbelink hinzufügen'):ru.kind==="einzeln"?'Eigene Links je Person':ru.kind==="nachtraeglich"?'Werber: nachträglich melden':ru.kind==="angabe"?'Werber: Angabe bei der Eröffnung':'Werbelink: '+esc(host(safe(r.code))||r.code),f=r?freeTxt(r.free):'';
 return'<button class="it bref" data-a="bref" data-v="'+esc(bank)+'">'+ic("link",16)+'<span>'+t+(f?' · '+f:'')+'</span></button>';};
-function st(free,openTxt){if(!free)return['mu','Mein Konto',openTxt];return free<=todayIso?['ok','Neukunde','']:['no','Gesperrt','Neukunde ab ca. '+fmt(free)];}
-S.items.forEach(function(x){var l=Number(x.lock)||0,ended=x.stage===4||(x.cancel&&x.stage===3&&x.cancel<todayIso),free=ended&&x.cancel?iso(addM(x.cancel,l)):null,b=ended?st(free):x.stage===3?['mu','Warten bis Kündigung','']:['mu','Aktion läuft',''];
+/* Gruppen zum Aufklappen: Aktion läuft, Warten bis Kündigung, Gesperrt für Aktionen, Alltagskonten (selbst eingetragen, noch offen). */
+var bdg=function(b){return b?'<span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span>':'';},RUN=["Eröffnen","Bedingungen","Prämie kommt"];
+S.items.forEach(function(x){var l=Number(x.lock)||0,ended=x.stage===4||(x.cancel&&x.stage===3&&x.cancel<todayIso),free=ended&&x.cancel?iso(addM(x.cancel,l)):null,g,b;
 if(free&&free<=todayIso)return;/* wieder Neukunde: nicht mehr anzeigen */
-h+='<button class="it" data-a="edit" data-v="'+x.id+'">'+mono(x.bank,x.color,36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span></button>'+brow(x.bank);});
-P.history.forEach(function(x,i){var o=C.pool.filter(function(p){return same(p.bank,x.bank);})[0],l=o?Number(o.lock)||0:NEU_MAX,free=x.closed?iso(addM(x.closed,l)):null,b=st(free);if(free&&free<=todayIso)return;
-h+='<div class="it flat">'+mono(x.bank,"#6b7280",36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div></div><span class="bdg '+b[0]+'"><i></i>'+b[1]+'</span><button class="nb" style="width:32px;height:32px" data-a="hdel" data-v="'+i+'" aria-label="'+esc(x.bank)+' entfernen">'+ic("x",14)+'</button></div>'+brow(x.bank);});
-h+='<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Bank hinzufügen</div></div></button></div>';
+if(ended){g="lock";b=free?['no','bis ca. '+fmt(free)]:['wa','Datum fehlt'];}
+else if(x.stage===3){g="kw";b=x.cancel?(x.cancel<=todayIso?['ok','ab heute']:['mu','ab '+fmt(x.cancel)]):null;}
+else{g="run";b=['mu',RUN[x.stage]||RUN[0]];}
+BG[g].push('<button class="it" data-a="edit" data-v="'+x.id+'">'+mono(x.bank,x.color,36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div></div>'+bdg(b)+'</button>'+brow(x.bank));});
+P.history.forEach(function(x,i){var o=C.pool.filter(function(p){return same(p.bank,x.bank);})[0],l=o?Number(o.lock)||0:NEU_MAX,free=x.closed?iso(addM(x.closed,l)):null;if(free&&free<=todayIso)return;
+BG[free?"lock":"mine"].push('<div class="it flat">'+mono(x.bank,"#6b7280",36)+'<div class="m"><div class="t">'+esc(x.bank)+'</div></div>'+bdg(free?['no','bis ca. '+fmt(free)]:null)+'<button class="nb" style="width:32px;height:32px" data-a="hdel" data-v="'+i+'" aria-label="'+esc(x.bank)+(free?' entfernen':' gekündigt?')+'">'+ic("x",14)+'</button></div>'+brow(x.bank));});
+h+='<div class="grp kgrp" id="bgrp">'+[["run","Aktion läuft"],["kw","Warten bis Kündigung"],["lock","Gesperrt für Aktionen"],["mine","Alltagskonten"]].map(function(g){var r=BG[g[0]];return r.length?foldRow("bg"+g[0],g[1],'<span class="kn">'+r.length+'</span>',r.join("")):'';}).join("")+
+'<button class="it" data-a="hnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Bank hinzufügen</div></div></button></div>';
 var mine=C.pool.filter(function(o){return o.by==="me";});
 if(mine.length){h+=sec("Meine Einreichungen")+'<div class="grp">';
 mine.forEach(function(o){var st={review:['wa','In Prüfung'],ok:['ok','Freigegeben'],rejected:['no','Abgelehnt'],archived:['mu','Archiviert']}[o.status]||['mu',''];h+='<div class="kv"><span>'+esc(o.bank)+' · '+eur(o.amount)+'</span><span class="bdg '+st[0]+'"><i></i>'+st[1]+'</span></div>';});h+='</div>';}
