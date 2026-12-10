@@ -326,7 +326,10 @@ try {
   await page.waitForSelector("#intro", { state: "detached" });
   ok(true, "Einführung schließt wieder");
 
-  ok((await page.textContent("#p-acc")).includes("ING") && (await page.textContent("#p-acc")).includes("Gekündigt am 01.03.2026"), "Banken aus der Einrichtung stehen im Konto");
+  ok((await page.textContent("#p-acc")).includes("ING") && (await page.textContent("#p-acc")).includes("comdirect"), "Banken aus der Einrichtung stehen im Konto");
+  ok(!(await page.textContent("#p-acc")).includes("Gekündigt am") && !(await page.textContent("#p-acc")).includes("Konto noch offen"), "Liste der Banken ohne Unterzeile");
+  ok((await page.locator('#p-acc .it:has-text("ING") .bdg').textContent()).includes("Mein Konto"), "Offenes eigenes Konto heißt „Mein Konto“");
+  ok((await page.locator('#p-acc .it:has-text("comdirect") .bdg').textContent()).includes("Gesperrt"), "Gekündigtes Konto zeigt die Sperre");
 
   console.log("Häufige Fragen");
   await page.click('#p-acc [data-a="faq"]');
@@ -442,10 +445,15 @@ try {
     d.profile.history = [{ bank: "Altbank", closed: "2015-01-01" }, { bank: "Offenbank", closed: "" }, { bank: "Sperrbank", closed: m.toISOString().slice(0, 10) }];
     d.items.push({ id: "x2", poolId: "", bank: "Fertigbank", amount: 50, stage: 4, cond: "x", cancel: "2015-01-01", cancelled: "2015-01-01", lock: 12 });
     d.items.push({ id: "x3", poolId: "", bank: "Wartebank", amount: 300, stage: 2, cond: "x", payout: new Date().getFullYear() + "-12-31" });
+    d.items.push({ id: "x4", poolId: "", bank: "Kuendbank", amount: 100, stage: 3, cond: "x", cancel: "2099-01-01" });
     localStorage.setItem("praemien-planer-v2", JSON.stringify(d));
   });
   await page.reload();
   await page.click('nav [data-v="acc"]');
+  const badge = (b) => page.locator('#p-acc .it:has-text("' + b + '") .bdg').first().textContent();
+  ok((await badge("Wartebank")).includes("Aktion läuft"), "Ohne Prämie: „Aktion läuft“");
+  ok((await badge("Kuendbank")).includes("Warten bis Kündigung"), "Prämie da: „Warten bis Kündigung“");
+  ok((await badge("Offenbank")).includes("Mein Konto"), "Selbst eingetragen und offen: „Mein Konto“");
   const secs = () => page.evaluate(() => [...document.querySelectorAll("#p-acc .sec")].map((e) => e.textContent));
   let order = await secs();
   const at = (t) => order.findIndex((x) => x.includes(t));
