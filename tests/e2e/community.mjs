@@ -102,7 +102,9 @@ try {
 
   console.log("Freunde");
   await openTab(B.page, "acc");
-  await B.page.click('#p-acc [data-a="friends"]');
+  ok(await B.page.locator('#p-acc [data-a="friends"]').count() === 0, "Freunde stehen nicht mehr im Konto, nur in der Community");
+  await openTab(B.page, "com");
+  await B.page.click('#p-com [data-a="friends"]');
   await B.page.fill("#frq", "Ann");
   await B.page.waitForSelector('#frr [data-a="follow"]');
   ok((await B.page.textContent("#frr")).includes("Anna Admin"), "Suche findet Anna über den Namen");
@@ -110,9 +112,10 @@ try {
   await B.page.click('#frr [data-a="follow"]');
   ok(await toastHas(B.page, "Anfrage gesendet"), "Anfrage gesendet");
   await syncNow(A.page);
-  await openTab(A.page, "acc");
-  ok((await A.page.textContent("#p-acc")).includes("1 neue Anfrage"), "Anna sieht die neue Anfrage");
-  await A.page.click('#p-acc [data-a="friends"]');
+  ok(await A.page.locator('nav [data-v="com"] .dot, nav [data-v="com"][aria-label*="neue Anfrage"]').count() === 1, "Neue Anfrage: Hinweis am Tab Community");
+  await openTab(A.page, "com");
+  ok((await A.page.textContent('#p-com [data-a="friends"]')).includes("1 neue Anfrage"), "Anna sieht die neue Anfrage in der Community");
+  await A.page.click('#p-com [data-a="friends"]');
   await A.page.click('#sheet [data-a="accept"]');
   ok(await toastHas(A.page, "befreundet"), "Anna nimmt an");
   await closeSheet(A.page);
@@ -526,8 +529,8 @@ try {
   ok((await waitRow("select 1 from public.bank_refs where bank = 'Neue Bank' and code = 'https://example.com/neu/anna'")).length === 1, "Bank-Werbelink in der Datenbank");
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Neue Bank"]')).includes("example.com"), "Die Bank zeigt jetzt den hinterlegten Link");
   await syncNow(B.page);
-  await openTab(B.page, "acc");
-  await B.page.click('#p-acc [data-a="friends"]');
+  await openTab(B.page, "com");
+  await B.page.click('#p-com [data-a="friends"]');
   await B.page.click('#sheet [data-a="who"]');
   await B.page.waitForSelector("#wport .wl");
   const port = await B.page.textContent("#wport");
