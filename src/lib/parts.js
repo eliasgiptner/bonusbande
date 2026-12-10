@@ -41,7 +41,8 @@ const int = (v, lo, hi) => {
   if (v === "" || v === null || v === undefined || isNaN(Number(v))) return null;
   return Math.max(lo, Math.min(hi, Math.round(Number(v))));
 };
-const dateOk = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const dateOk = (s) => typeof s === "string" && DATE_RE.test(s);
 
 /** Baustein säubern: unbekannte Felder weg, Zahlen begrenzen. null, wenn unbrauchbar. */
 export function normPart(p) {
@@ -125,12 +126,15 @@ function shortLabel(p) {
 
 /**
  * Erinnerungen für die einzelnen Bedingungen, solange sie noch offen sind.
- * Baustein "je Monat": eine Erinnerung in jedem noch offenen Monat (am 20., frühestens ab Beginn des Zeitraums
- * und ab heute), damit es nicht erst am letzten Tag auffällt. Sonst eine Erinnerung 2 Tage vor dem
- * letzten Tag des Bausteins (bzw. `fallback`, die Frist der ganzen Aktion).
+ * Baustein "je Monat": eine Erinnerung in jedem noch offenen Monat, frühestens ab Beginn des Zeitraums
+ * und ab heute. Tag im Monat: der Tag, an dem zuletzt „+“ gedrückt wurde (`pdt`), sonst der 20., aber
+ * nie später als 4 Tage vor Monatsende, damit es nicht erst am letzten Tag stressig wird.
+ * Wurde „+“ schon in diesem Monat gedrückt, ist dieser Monat geschafft: Die Erinnerung beginnt im nächsten.
+ * Sonst eine Erinnerung 2 Tage vor dem letzten Tag des Bausteins (bzw. `fallback`, die Frist der ganzen Aktion).
+ * @param pdt pdt[i] = Tag (JJJJ-MM-TT), an dem bei Baustein i zuletzt „+“ gedrückt wurde (optional)
  * @returns [{date:"JJJJ-MM-TT", label, i}]
  */
-export function partReminders(parts, pd, opened, today, fallback) {
+export function partReminders(parts, pd, opened, today, fallback, pdt) {
   const r = [];
   if (!Array.isArray(parts) || !opened) return r;
   const minus2 = (s) => { const d = new Date(s + "T00:00:00"); d.setDate(d.getDate() - 2); return iso(d); };
@@ -142,10 +146,14 @@ export function partReminders(parts, pd, opened, today, fallback) {
     if (p.mon) {
       const start = iso(addM(opened, (p.ab_m || 1) - 1));
       let from = start > today ? start : today;
+      const last = DATE_RE.test((pdt || [])[i] || "") ? pdt[i] : "";
+      /* Diesen Monat schon erledigt: erst im nächsten Monat wieder erinnern */
+      if (done > 0 && last && last.slice(0, 7) === from.slice(0, 7)) { const n1 = new Date(from + "T00:00:00"); from = iso(new Date(n1.getFullYear(), n1.getMonth() + 1, 1)); }
+      const day = last ? Number(last.slice(8, 10)) : 20;
       let m = new Date(from + "T00:00:00"); m.setDate(1);
       for (let k = 0; k < left; k++) {
         const y = m.getFullYear(), mo = m.getMonth();
-        let d = iso(new Date(y, mo, 20));
+        let d = iso(new Date(y, mo, Math.min(day, new Date(y, mo + 1, 0).getDate() - 4)));
         if (d < from) d = from;
         if (due && d > due) break;
         r.push({ date: d, label: shortLabel(p) + " (" + (done + k + 1) + " von " + p.n + ")" + opt, i });
@@ -176,7 +184,7 @@ export function pushReminders(items, today) {
   (Array.isArray(items) ? items : []).forEach((a) => {
     if (!a || a.stage !== 1 || !Array.isArray(a.parts) || !a.parts.length) return;
     const seen = {};
-    partReminders(a.parts, a.pd, a.opened || today, today, a.frist).forEach((x) => {
+    partReminders(a.parts, a.pd, a.opened || today, today, a.frist, a.pdt).forEach((x) => {
       if (x.date < today) return;
       const k = x.i + ":" + (seen[x.i] = (seen[x.i] || 0) + 1);
       r.push({ d: x.date, b: String(a.bank || "").slice(0, 60), t: String(x.label).slice(0, 120), id: String(a.id || a.bank || "").slice(0, 40) + ":" + k });

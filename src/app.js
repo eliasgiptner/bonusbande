@@ -181,7 +181,7 @@ var calM=new Date(),selDay=null;calM.setDate(1);
 /* Termine je Aktion. Eröffnung und Bedingungs-Frist nur, solange der Schritt noch offen ist;
    im Schritt „Bedingungen erfüllen“ dazu Erinnerungen für jede offene Bedingung (partReminders). */
 function events(){var r=[];S.items.forEach(function(a){["open","frist","payout","cancel"].forEach(function(k){if(a[k]&&(k!=="open"||a.stage===0)&&(k!=="frist"||a.stage<=1))r.push({date:a[k],color:a.color,bank:a.bank,label:EV[k],a:a,k:k});});
-if(a.stage===1&&a.parts&&a.parts.length)partReminders(a.parts,a.pd,a.opened||todayIso,todayIso,a.frist).forEach(function(x){r.push({date:x.date,color:a.color,bank:a.bank,label:x.label,a:a,k:"part"});});});
+if(a.stage===1&&a.parts&&a.parts.length)partReminders(a.parts,a.pd,a.opened||todayIso,todayIso,a.frist,a.pdt).forEach(function(x){r.push({date:x.date,color:a.color,bank:a.bank,label:x.label,a:a,k:"part"});});});
 /* Werber: Tag, an dem die Werber-Prämie da sein sollte */
 (C.referrals||[]).forEach(function(x){var d=refDue(x.refOk,x.refDays),k=wpKey(x);if(!d||wpById(k))return;var lb="Werber-Prämie für "+x.name+" prüfen";r.push({date:d,bank:x.bank,label:lb,a:{id:k,bank:x.bank,cond:""},k:"wp",act:"wpgot"});});
 return r;}
@@ -1064,7 +1064,7 @@ var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" st
 h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
 h+='<div class="btns"><button class="btn" data-a="close">Später</button></div>';sheet(h);return true;}
 /* Einen Schritt zurück. Nimmt „Prämie erhalten“ zurück, zählt die Aktion nicht mehr als geschafft. */
-function stepBack(id){var a=itemById(id);if(!a||a.stage<1)return false;var was=a.stage;a.stage--;if(was===1){a.sd=0;if(a.parts)a.pd=a.parts.map(function(){return 0;});if(a.ref&&a.poolId)CM.refOpened(a.poolId,null).catch(function(e){console.warn(e);});}if(was===3){delete a.recv;unDone(a);}syncRefOk(a);save();render();return true;}
+function stepBack(id){var a=itemById(id);if(!a||a.stage<1)return false;var was=a.stage;a.stage--;if(was===1){a.sd=0;if(a.parts)a.pd=a.parts.map(function(){return 0;});delete a.pdt;if(a.ref&&a.poolId)CM.refOpened(a.poolId,null).catch(function(e){console.warn(e);});}if(was===3){delete a.recv;unDone(a);}syncRefOk(a);save();render();return true;}
 /* Ganz vorne nach links gewischt: Die Aktion kommt zurück in die Aktionsliste (Pool) und lässt sich dort neu starten.
    Ein gewählter Werbelink wird freigegeben. „Rückgängig“ stellt alles wieder her. */
 function unstart(a){var i=S.items.indexOf(a);if(i<0)return;S.items.splice(i,1);releaseRef(a);save();render();
@@ -1076,7 +1076,7 @@ function swipeDo(id,fwd){var a=itemById(id);if(!a)return;var was=a.stage;
 if(fwd){if(was>=4)return;A.adv(id);if(was===2||was===3)return;/* Prämie: eigenes Fenster; Erledigt: eigene Meldung */
 toastAct(a.bank+": „"+STAGES[was].b+"“",function(){stepBack(id);});}
 else if(was===0)unstart(a);
-else{var sd0=a.sd,pd0=(a.pd||[]).slice();if(!stepBack(id))return;toastAct(a.bank+": zurück auf „"+STAGES[a.stage].t+"“",function(){if(was===1){a.sd=sd0;if(a.parts)a.pd=pd0;}A.adv(id);});}}
+else{var sd0=a.sd,pd0=(a.pd||[]).slice(),pdt0=a.pdt;if(!stepBack(id))return;toastAct(a.bank+": zurück auf „"+STAGES[a.stage].t+"“",function(){if(was===1){a.sd=sd0;if(a.parts)a.pd=pd0;if(pdt0)a.pdt=pdt0;}A.adv(id);});}}
 /* Bedingungs-Bausteine einer Aktion: abhaken bzw. hochzählen */
 function partRows(parts,opened){return parts.map(function(p){var w=partWhen(p,opened);return'<div class="t" style="font-size:15px">'+esc(partLabel(p))+(p.opt?' <span class="tg">freiwillig</span>':'')+(p.w?' <span class="tg">für deinen Werber</span>':'')+(p.amt?' <span class="tg ac">+'+eur(p.amt)+'</span>':'')+'</div>'+(w||p.txt&&p.t!=="sonst"?'<div class="s">'+esc([w,p.t!=="sonst"?p.txt:""].filter(Boolean).join(" · "))+'</div>':'');});}
 function partsList(a){var rows=partRows(a.parts,a.opened);
@@ -1106,7 +1106,7 @@ latest:function(v,b){document.querySelectorAll("#sheet .lst .ch").forEach(functi
 adv:function(v){var got=null,fin=null,op=null,a0=itemById(v);if(a0&&condOpen(a0)){toast("Erst alle Bedingungen erfüllen: "+(a0.sd||0)+" von "+a0.sn+" geschafft.");return;}if(a0&&a0.stage===3&&CANCELOK!==v&&cancelWarn(a0))return;CANCELOK=null;S.items.forEach(function(a){if(a.id===v&&a.stage<4){if(a.stage===0){op=a;if(!a.opened)a.opened=todayIso;addRefParts(a);if(a.ref&&a.poolId)CM.refOpened(a.poolId,a.opened).catch(function(e){console.warn(e);});if(a.poolId&&currentUser())CM.markOpened(a.poolId).catch(function(e){console.warn(e);});}if(a.stage===1&&a.sn)a.sd=a.sn;if(a.stage===2){got=a;if(!a.recv)a.recv=todayIso;}if(a.stage===3)a.cancelled=todayIso;a.stage++;planStage(a);syncRefOk(a);if(a.stage===4)fin=a;}});save();render();
 if(got){markDone(got);return;}if(op&&askRef(op))return;if(fin){closeSheet();toast(fin.bank+" ist erledigt. Gut gemacht!");return;}if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 pstep:function(v){var p=v.split("|"),a=itemById(p[0]),i=Number(p[1]),d=Number(p[2]);if(!a||!a.parts||!a.parts[i])return;a.pd=a.parts.map(function(x,k){return Number((a.pd||[])[k])||0;});
-var was=condOpen(a);a.pd[i]=Math.max(0,Math.min(a.parts[i].n,a.pd[i]+d));syncRefOk(a);save();if(was&&!condOpen(a))toast("Alle Bedingungen erfüllt. Jetzt kannst du weiter.");render();KEEP=true;openForm(a.id);},
+var was=condOpen(a),pd0=a.pd[i];a.pd[i]=Math.max(0,Math.min(a.parts[i].n,a.pd[i]+d));if(a.pd[i]!==pd0){a.pdt=a.parts.map(function(x,k){return(a.pdt||[])[k]||"";});a.pdt[i]=d>0?todayIso:"";}syncRefOk(a);save();if(was&&!condOpen(a))toast("Alle Bedingungen erfüllt. Jetzt kannst du weiter.");render();KEEP=true;openForm(a.id);},
 step:function(v){S.items.forEach(function(a){if(a.id===v&&a.sn){a.sd=Math.min(a.sn,(a.sd||0)+1);if(a.sd>=a.sn)toast("Alle Bedingungen erfüllt. Jetzt kannst du weiter.");}});save();render();if(!document.getElementById("ov").classList.contains("hide")){KEEP=true;openForm(v);}},
 del:function(v){var a=S.items.filter(function(x){return x.id===v;})[0];S.items=S.items.filter(function(x){return x.id!==v;});if(a&&a.stage>=3)unDone(a);if(a)releaseRef(a);save();closeSheet();},
 
