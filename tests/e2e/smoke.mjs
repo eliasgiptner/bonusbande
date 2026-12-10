@@ -79,18 +79,20 @@ try {
   }
   await page.click('[data-a="intronext"]');
   {
-    ok((await page.textContent(".obh")).includes("So geht") && await page.locator("#ob .ivid .vsc").count() === 8, "Zweite Seite: Video mit acht Szenen");
+    ok((await page.textContent(".obh")).includes("So geht") && await page.locator("#ob .ivid .vsc").count() === 12, "Zweite Seite: Video mit zwölf Szenen, einmal durch die App");
     const cap = () => page.textContent("#ob .vcap");
-    ok((await cap()).includes("auf +") && await page.locator("#ob .vsc.on").count() === 1, "Video beginnt mit „Tipp unter Aktionen auf +“");
-    await page.waitForFunction(() => /Such dir eine Aktion/.test(document.querySelector("#ob .vcap").textContent), null, { timeout: 6000 });
-    ok(true, "Video läuft von selbst weiter");
+    ok((await cap()).includes("Fokus") && (await cap()).includes("Kalender") && await page.locator("#ob .vsc.on .vcal").count() === 1 && await page.locator("#ob .vsc.on .vnav .on", { hasText: "Fokus" }).count() === 1, "Video beginnt im Fokus mit dem Kalender");
+    await page.waitForFunction(() => /Aktionen/.test(document.querySelector("#ob .vcap").textContent), null, { timeout: 6000 });
+    ok(await page.locator("#ob .vsc.on .vplus").count() === 1, "Video läuft von selbst weiter: Plus oben in der Mitte unter Aktionen");
     const seen = [];
-    for (let i = 0; i < 7; i++) { await page.click("#ob .ivid"); seen.push(await cap()); }
-    ok(seen.some((x) => x.includes("Werbelink eines Freundes")) && seen.some((x) => x.includes("Nach rechts wischen")) && seen.some((x) => x.includes("Auf +")) && seen.some((x) => x.includes("Nach links")),
-      "Antippen springt weiter: Freundes-Link, rechts wischen, Plus, links zurück");
+    for (let i = 0; i < 10; i++) { await page.click("#ob .ivid"); seen.push(await cap()); }
+    ok(seen.some((x) => x.includes("Werbelink eines Freundes")) && seen.some((x) => x.includes("Nach rechts wischen")) && seen.some((x) => x.includes("Auf +")) && seen.some((x) => x.includes("Nach links")) && seen.some((x) => x.includes("warten, bis die Prämie kommt")),
+      "Antippen springt weiter: Freundes-Link, rechts wischen, Plus, links zurück, warten");
+    ok(seen[8].includes("Community") && seen[9].includes("Konto") && seen[9].includes("verdient"), "Am Ende: Community und Konto mit dem Verdienst");
+    ok(await page.locator("#ob .vsc.on .vnav .on", { hasText: "Konto" }).count() === 1, "Letzte Szene zeigt den Tab Konto");
+    ok(await page.locator('#ob .vsc .vcr', { hasText: "3 Geldeingänge" }).count() === 1, "Bedingung im Video kommt aus dem Pool");
     const t = await page.textContent("#ob .inbody");
-    ok(t.includes("Nach rechts wischen = nächster Schritt") && t.includes("nach links wischen = einen Schritt zurück") && t.includes("zurück in die Aktionsliste") && t.includes("Rückgängig"),
-      "Zweite Seite erklärt das Wischen: rechts weiter, links zurück, ganz oben zurück in die Aktionsliste");
+    ok(!t.includes("Nach rechts wischen = nächster Schritt") && !t.includes("Rückgängig"), "Kein langer Wisch-Text mehr unter dem Video");
   }
   await page.click('[data-a="introback"]');
   ok((await page.textContent(".obh")).includes("Willkommen"), "Zurück blättert zur ersten Seite");
