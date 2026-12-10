@@ -474,6 +474,25 @@ try {
 
   const bars = await page.evaluate(() => [...document.querySelectorAll("#p-acc .bw .bs")].map((b) => [...b.children].filter((i) => parseFloat(i.style.width) > 0).map((i) => i.getAttribute("style"))));
   ok(bars.length === 2 && bars[1].some((x) => x.includes("var(--wa)")) && bars[1].some((x) => x.includes("var(--ac)")), "Erhalten + erwartet: Was über der Freigrenze liegt, ist gelb wie oben");
+  console.log("Kreuz neben einer Bank fragt nach");
+  const xb = (b) => page.click('#p-acc .it:has-text("' + b + '") [data-a="hdel"]');
+  await xb("Offenbank");
+  ok((await page.textContent("#sheet h1")).includes("Konto bei Offenbank gekündigt?"), "Offenes Konto: Kündigung muss bestätigt werden");
+  await page.click('#sheet [data-a="close"]');
+  ok((await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).profile.history.find((h) => h.bank === "Offenbank").closed)) === "", "Abbrechen ändert nichts");
+  await xb("Offenbank");
+  await page.fill("#hdc", "2999-01-01");
+  await page.click('#sheet [data-a="hclose"]');
+  ok((await page.textContent("#err")).includes("bis heute"), "Kündigung in der Zukunft geht nicht");
+  const today = await page.evaluate(() => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); });
+  await page.fill("#hdc", today);
+  await page.click('#sheet [data-a="hclose"]');
+  ok((await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).profile.history.find((h) => h.bank === "Offenbank").closed)) === today, "Bestätigt: Kündigungsdatum ist gespeichert, Bank bleibt in der Liste");
+  ok((await page.locator('#p-acc .it:has-text("Offenbank") .bdg').textContent()).includes("Gesperrt"), "Danach gesperrt");
+  await xb("Sperrbank");
+  ok((await page.textContent("#sheet h1")).includes("Sperrbank entfernen?"), "Gekündigte Bank: Entfernen muss bestätigt werden");
+  await page.click('#sheet [data-a="hrm"]');
+  ok(!(await page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).profile.history.some((h) => h.bank === "Sperrbank"))), "Bestätigt: Eintrag ist weg");
   console.log("Offline");
   await page.waitForFunction(() => navigator.serviceWorker && navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {});
   const swReady = await page.evaluate(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller));
