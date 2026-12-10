@@ -42,6 +42,11 @@ async function person(first, last, email) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => errors.push(first + ": " + String(e)));
   page.on("console", (m) => { if (/Content Security Policy|Refused to/.test(m.text())) errors.push(first + ": " + m.text()); });
+  /* Der Hinweis „Benachrichtigungen aktivieren?“ kommt ein paar Sekunden nach dem Laden. Springt er mitten in einen
+     anderen Schritt, schließen wir ihn wie „Später“ (die Prüfung dazu weiter unten öffnet ihn gezielt). */
+  await page.addLocatorHandler(page.locator('#ov:not(.hide) #sheet h1:has-text("Benachrichtigungen aktivieren?")'), async () => {
+    await page.evaluate(() => { const o = document.getElementById("ov"); if (!o.classList.contains("hide")) o.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  });
   await page.goto(URL0);
   await skipIntro(page);
   await page.waitForSelector("#ob:not(.hide) #aem");
@@ -56,6 +61,10 @@ async function person(first, last, email) {
   for (let i = 0; i < 5; i++) await page.click('[data-a="obnext"]');
   await page.click('[data-a="obdone"]');
   await page.waitForSelector("#ob", { state: "detached" });
+  /* Neue Konten bekommen ein paar Sekunden nach der Einrichtung den Hinweis „Benachrichtigungen aktivieren?“
+     (danach erst wieder in einem Monat). Hier abwarten und schließen, damit er nicht mitten in einen Test springt. */
+  const hint = page.locator('#ov:not(.hide) #sheet h1:has-text("Benachrichtigungen aktivieren?")');
+  if (await hint.waitFor({ timeout: 10000 }).then(() => true, () => false)) await closeSheet(page);
   return { ctx, page };
 }
 const sheetText = (p) => p.textContent("#sheet");
