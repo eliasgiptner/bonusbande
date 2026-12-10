@@ -322,6 +322,9 @@ function preTag(){return'<span class="pretag" data-a="prehint" role="button" tab
 function brefOwn(ru,k){var p=ru.pre,mx=BREF.max===""||BREF.max==null?"":Math.max(0,Math.round(Number(BREF.max))||0),per=BREF.period||"jahr",om;
 if(p.max!==null){var m=mx===""?0:mx;om=m===p.max&&(m===0||per===p.period)?null:m;}else om=mx===""?null:mx;
 return{own_kind:p.kind&&k===p.kind?null:k,own_max:om,own_period:per};}
+/* Was die Bank laut Bedingungen vorgibt, als Auswahl ("" = keine Vorgabe) und als Name */
+function preOpt(ru){return ru&&ru.pre.kind?refOpt(ru.pre.kind,null,ru.pre.code===true):"";}
+function optName(o){for(var i=0;i<REFOPTS.length;i++)if(REFOPTS[i][0]===o)return REFOPTS[i][2];return "";}
 function optKind(o){for(var i=0;i<REFOPTS.length;i++)if(REFOPTS[i][0]===o)return REFOPTS[i][1];return "link";}
 function freeTxt(f){return f===null||f===undefined?'':f>0?'noch '+f+' frei':'gerade voll';}
 function openBankRef(bank,keep,ask){var r=C.bankRefs[bankKey(bank)],ru=CM.bankRule(bank);
@@ -335,6 +338,7 @@ else h=H("Werben bei "+esc(bank))+'<p class="note" style="margin-top:-8px">Deine
 var pz=(C.pauses||{})[bankKey(bank)];if(pz&&!d.ask)h+='<div class="box"><div class="s">'+(pz.from<=todayIso?'Gerade sieht ihn niemand':'Ab '+fmt(pz.from)+' sieht ihn niemand mehr')+', weil du dein Konto bei '+esc(bank)+' bald kündigen kannst. Behältst du es, tipp in deiner Aktion auf „Ich behalte das Konto“.</div></div>';
 var ops=REFOPTS,pk=d.preK&&ru.pre.kind===k;
 h+='<label>Wie wirbt man bei '+esc(bank)+'?</label>'+'<div class="chs">'+ops.map(function(x){return'<button class="ch'+(o===x[0]?' on':'')+(pk&&o===x[0]?' pre':'')+'" data-a="brefkind" data-v="'+x[0]+'"><span class="chr"><i></i></span><span><span class="t">'+x[2]+(pk&&o===x[0]?preTag():'')+'</span><span class="s" style="display:block">'+x[3]+'</span></span></button>';}).join("")+'</div>';
+var po=preOpt(ru);if(po&&o!==po)h+='<div class="box warn" id="brefwarn"><div class="s">Laut den Bedingungen von '+esc(bank)+' ist es <b>„'+esc(optName(po))+'“</b>. Ändere es nur, wenn du sicher bist, dass es bei dir anders ist.</div><button class="btn" style="margin-top:10px" data-a="brefkind" data-v="'+esc(po)+'">Zurück zu „'+esc(optName(po))+'“</button></div>';
 if(k==="nachtraeglich"&&known(ru.claimM)&&ru.claimM!==null)h+='<p class="note">Melden musst du ihn innerhalb von '+(Number(ru.claimM)===1?'einem Monat':Number(ru.claimM)+' Monaten')+' nach seiner Eröffnung.</p>';
 if(k==="link")h+=cod?fld("Dein Werbecode","bcode","text","z. B. MAX123",d.code):fld("Dein Werbelink","bcode","text","https://…",d.code);
 if(k==="angabe")h+=fld("Was soll die Person bei der Eröffnung angeben?","bcode","text","z. B. dein Name und deine Kundennummer",d.code)+'<p class="note">Sehen nur deine Freunde.</p>';
@@ -1175,7 +1179,7 @@ tax:function(v){S.profile.tax=v||"";save();var y=window.scrollY;renderAcc();wind
 hnew:function(){openBankAdd();},
 bref:function(v){openBankRef(v);},
 prehint:function(){var ru=BREF&&CM.bankRule(BREF.bank),h=ru&&safe(ru.pre.source)?host(safe(ru.pre.source)):"";toast("Hat Prämio aus den Bedingungen der Bank vorausgefüllt"+(h?" ("+h+")":"")+". Du kannst es ändern.");},
-brefkind:function(v){brefKeep();BREF.opt=v;BREF.kind=optKind(v);BREF.preK=false;openBankRef(BREF.bank,true);},
+brefkind:function(v){brefKeep();var was=BREF.opt,po=preOpt(CM.bankRule(BREF.bank));BREF.opt=v;BREF.kind=optKind(v);BREF.preK=!!po&&v===po;openBankRef(BREF.bank,true);if(po&&was===po&&v!==po)toast("Achtung: Laut den Bedingungen von "+BREF.bank+" ist es „"+optName(po)+"“. Prämio hat das für dich vorausgewählt.");},
 brefsave:async function(v,b){brefKeep();var ru=CM.HAS_KINDS?CM.bankRule(v):{kind:"link"},k=BREF&&CM.HAS_KINDS?BREF.kind:"link",x=String(CM.HAS_KINDS?(BREF.code||""):(vals().bcode||"")).trim(),er=document.getElementById("err");
 var cod=CM.HAS_KINDS&&BREF.opt==="code";
 if(k==="link"&&!x){er.textContent=cod?"Bitte deinen Werbecode eingeben.":CM.HAS_KINDS?"Bitte deinen Werbelink eingeben.":"Bitte einen Link oder Code eingeben.";return;}

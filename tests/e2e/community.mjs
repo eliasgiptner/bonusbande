@@ -555,6 +555,11 @@ try {
   ok(await A.page.inputValue('#sheet [data-f="bmax"]') === "10" && await A.page.inputValue('#sheet [data-f="bper"]') === "jahr" && await A.page.locator("#sheet #bmaxrow.pre .pretag").count() === 1,
     "Limit der Bank vorausgefüllt, aber änderbar");
   ok(await A.page.locator('#sheet [data-a="brefkind"]').count() > 1, "Andere Werbe-Arten bleiben wählbar");
+  await A.page.click('#sheet .ch[data-a="brefkind"][data-v="link"]');
+  ok(await toastHas(A.page, "Laut den Bedingungen von Postbank") && /Laut den Bedingungen von Postbank ist es „Nachträglich melden“/.test(await sheetText(A.page)),
+    "Andere Art als vorausgefüllt: Hinweis poppt auf und bleibt sichtbar");
+  await A.page.click('#sheet #brefwarn [data-a="brefkind"]');
+  ok(await A.page.locator("#sheet #brefwarn").count() === 0 && await A.page.locator('#sheet .ch.on[data-v="nachtraeglich"]').count() === 1, "Ein Tipp zurück zur Vorgabe der Bank");
   await A.page.click('#sheet .pretag >> nth=0');
   ok(await toastHas(A.page, "vorausgefüllt"), "Funkeln antippen erklärt die Vorausfüllung");
   {

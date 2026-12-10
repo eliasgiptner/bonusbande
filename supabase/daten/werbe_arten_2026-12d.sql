@@ -27,3 +27,10 @@ update public.bank_info set ref_max = null where public.bank_norm(bank) = public
 
 update public.bank_info set ref_note = 'Für jede Person einen eigenen Werbungscode im Online-Banking anfordern. Ein Code gilt nur einmal.'
 where public.bank_norm(bank) = public.bank_norm('Consorsbank');
+
+-- Limits nachgeprüft (10.12.2026): ING 10/Jahr, Postbank 10/Kalenderjahr, Deutsche Bank 10/Jahr, UmweltBank 5/Monat,
+-- Trade Republic 40 insgesamt stehen so in den Bedingungen. Consorsbank (consorsbank.de/web/Service/Freunde-werben)
+-- und BBBank nennen keine Obergrenze. Das heißt nicht „unbegrenzt“, daher leer statt 0.
+-- (Die „6 pro Jahr“ bei der Consorsbank stammen von älteren Fremdseiten, nicht von der Bank.)
+update public.bank_info set ref_max = null
+where public.bank_norm(bank) in (public.bank_norm('Consorsbank'), public.bank_norm('BBBank'));
