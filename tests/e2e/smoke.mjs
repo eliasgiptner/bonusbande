@@ -293,11 +293,14 @@ try {
   ok(await page.locator("#p-todo .swr", { hasText: "Testbank" }).count() === 1, "Testbank wieder gestartet");
   await swipe(page, "Meine Bank", 1);
   ok(await stageOf(page, "Meine Bank") === 1, "Nach rechts wischen: nächster Schritt");
+  ok(await page.locator('#sheet [data-a="brefsave"][data-v="Meine Bank"]').count() === 1, "Konto eröffnet: gleich die Seite zum Werbelink der Bank");
+  await page.click("#ov", { position: { x: 10, y: 10 } }); await page.waitForSelector("#ov.hide", { state: "attached" });
   ok((await page.locator("#p-todo .swr", { hasText: "Meine Bank" }).textContent()).includes("(geschätzt)"), "Eigene Aktion: Frist für die Bedingungen wird geschätzt und so gekennzeichnet");
   ok((await page.textContent("#toast")).includes("Konto eröffnet"), "Meldung mit Rückgängig");
   await page.click("#toast .tact");
   ok(await stageOf(page, "Meine Bank") === 0, "Rückgängig nimmt den Schritt zurück");
   await swipe(page, "Meine Bank", 1);
+  await page.click("#ov", { position: { x: 10, y: 10 } }); await page.waitForSelector("#ov.hide", { state: "attached" });
   await swipe(page, "Meine Bank", -1);
   ok(await stageOf(page, "Meine Bank") === 0, "Nach links wischen: einen Schritt zurück");
   const b0 = await page.locator("#p-todo .swr", { hasText: "Meine Bank" }).boundingBox();

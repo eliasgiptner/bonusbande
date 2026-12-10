@@ -1066,15 +1066,16 @@ h+='<div class="it flat">'+av({id:x.user,name:x.name},36)+'<div class="m"><div c
 man.forEach(function(w){h+='<button class="it" data-a="wpgot" data-v="'+esc(w.id)+'"><span class="ico ac" style="width:36px;height:36px">'+ic("link",16)+'</span><div class="m"><div class="t">'+esc(w.bank)+(w.name?' · '+esc(w.name):'')+'</div><div class="s"><span class="okt">Werber-Prämie '+eur(w.amount)+'</span> am '+fmt(w.recv)+'</div></div></button>';});
 h+='<button class="it" data-a="wpnew"><span class="ico ac" style="width:36px;height:36px">'+ic("plus",18,2.2)+'</span><div class="m"><div class="t" style="color:var(--ac)">Werber-Prämie eintragen</div></div></button>';
 return h+'<p class="note kno">Sobald die geworbene Person alles erfüllt hat, rechnet Prämio aus, wann deine Werber-Prämie kommen sollte. Am Tag danach fragt Prämio dich, ob sie da ist: per Benachrichtigung und beim Öffnen der App. Sagst du ja, trägt Prämio sie ein. Sonst fragt Prämio noch zweimal, jeweils drei Tage später.</p>';}
-/* Konto eröffnet: einmal anbieten, den eigenen Werbelink gleich zu teilen */
-function askRef(a){if(!a.poolId||!offer(a.poolId)||!currentUser()||C.myRefs[a.poolId]||a.refAsked)return false;
-if(CM.HAS_KINDS&&C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();
-if(CM.HAS_KINDS){BREF=null;openBankRef(a.bank,false,true);return true;}
+/* Konto eröffnet: gleich die Seite „Werben bei …“ öffnen (dieselbe wie unter Konto → Deine Banken),
+   solange es für die Bank noch keinen Werbelink gibt. Auch bei eigenen Aktionen. Einmal je Eröffnung (refAsked). */
+function askRef(a){if(!currentUser()||a.refAsked||(a.poolId&&C.myRefs[a.poolId]))return false;
+if(CM.HAS_KINDS){if(C.bankRefs[bankKey(a.bank)])return false;a.refAsked=true;save();BREF=null;openBankRef(a.bank,false,true);return true;}
+if(!a.poolId||!offer(a.poolId))return false;a.refAsked=true;save();
 var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("check",32,2)+'</span><h1 style="margin:16px 0 6px">Konto eröffnet</h1><p style="color:var(--mu);margin:0">Ab jetzt kannst du selbst Freunde für '+esc(a.bank)+' werben.</p></div>';
 h+=myRefBox(a).replace(sec("Dein Werbelink"),sec("Jetzt selbst werben"));
 h+='<div class="btns"><button class="btn" data-a="close">Später</button></div>';sheet(h);return true;}
 /* Einen Schritt zurück. Nimmt „Prämie erhalten“ zurück, zählt die Aktion nicht mehr als geschafft. */
-function stepBack(id){var a=itemById(id);if(!a||a.stage<1)return false;var was=a.stage;a.stage--;if(was===1){a.sd=0;if(a.parts)a.pd=a.parts.map(function(){return 0;});delete a.pdt;if(a.ref&&a.poolId)CM.refOpened(a.poolId,null).catch(function(e){console.warn(e);});}if(was===3){delete a.recv;unDone(a);}syncRefOk(a);save();render();return true;}
+function stepBack(id){var a=itemById(id);if(!a||a.stage<1)return false;var was=a.stage;a.stage--;if(was===1){a.sd=0;if(a.parts)a.pd=a.parts.map(function(){return 0;});delete a.pdt;delete a.refAsked;if(a.ref&&a.poolId)CM.refOpened(a.poolId,null).catch(function(e){console.warn(e);});}if(was===3){delete a.recv;unDone(a);}syncRefOk(a);save();render();return true;}
 /* Ganz vorne nach links gewischt: Die Aktion kommt zurück in die Aktionsliste (Pool) und lässt sich dort neu starten.
    Ein gewählter Werbelink wird freigegeben. „Rückgängig“ stellt alles wieder her. */
 function unstart(a){var i=S.items.indexOf(a);if(i<0)return;S.items.splice(i,1);releaseRef(a);save();render();
@@ -1086,7 +1087,7 @@ function swipeDo(id,fwd){var a=itemById(id);if(!a)return;var was=a.stage;
 if(fwd){if(was>=4)return;A.adv(id);if(was===2||was===3)return;/* Prämie: eigenes Fenster; Erledigt: eigene Meldung */
 toastAct(a.bank+": „"+STAGES[was].b+"“",function(){stepBack(id);});}
 else if(was===0)unstart(a);
-else{var sd0=a.sd,pd0=(a.pd||[]).slice(),pdt0=a.pdt;if(!stepBack(id))return;toastAct(a.bank+": zurück auf „"+STAGES[a.stage].t+"“",function(){if(was===1){a.sd=sd0;if(a.parts)a.pd=pd0;if(pdt0)a.pdt=pdt0;}A.adv(id);});}}
+else{var sd0=a.sd,pd0=(a.pd||[]).slice(),pdt0=a.pdt,ra0=a.refAsked;if(!stepBack(id))return;toastAct(a.bank+": zurück auf „"+STAGES[a.stage].t+"“",function(){if(was===1){a.sd=sd0;if(a.parts)a.pd=pd0;if(pdt0)a.pdt=pdt0;if(ra0)a.refAsked=true;}A.adv(id);});}}
 /* Bedingungs-Bausteine einer Aktion: abhaken bzw. hochzählen */
 function partRows(parts,opened){return parts.map(function(p){var w=partWhen(p,opened);return'<div class="t" style="font-size:15px">'+esc(partLabel(p))+(p.opt?' <span class="tg">freiwillig</span>':'')+(p.w?' <span class="tg">für deinen Werber</span>':'')+(p.amt?' <span class="tg ac">+'+eur(p.amt)+'</span>':'')+'</div>'+(w||p.txt&&p.t!=="sonst"?'<div class="s">'+esc([w,p.t!=="sonst"?p.txt:""].filter(Boolean).join(" · "))+'</div>':'');});}
 function partsList(a){var rows=partRows(a.parts,a.opened);
