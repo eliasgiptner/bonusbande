@@ -93,6 +93,27 @@ describe("Erinnerungen für Bedingungen", () => {
     expect(partReminders([{ t: "login", n: 1 }], [0], "2026-12-03", "2026-12-05")).toEqual([]);
   });
 
+  it("nach „+“ in diesem Monat erst im nächsten Monat, am gleichen Tag", () => {
+    const r = partReminders([geld3], [1], "2026-11-03", "2026-12-12", "", ["2026-12-10"]);
+    expect(r.map((x) => x.date)).toEqual(["2027-01-10", "2027-02-10"]);
+    expect(r[0].label).toBe("Geldeingang ab 1.500 € (2 von 3)");
+  });
+
+  it("nie später als 4 Tage vor Monatsende", () => {
+    const r = partReminders([geld3], [1], "2026-11-03", "2026-12-30", "", ["2026-12-30"]);
+    expect(r.map((x) => x.date)).toEqual(["2027-01-27", "2027-02-24"]);
+  });
+
+  it("„+“ aus einem früheren Monat: dieser Monat ist noch offen", () => {
+    const r = partReminders([geld3], [1], "2026-11-03", "2026-12-05", "", ["2026-11-08"]);
+    expect(r.map((x) => x.date)).toEqual(["2026-12-08", "2027-01-08"]);
+    expect(partReminders([geld3], [1], "2026-11-03", "2026-12-12", "", ["2026-11-08"])[0].date).toBe("2026-12-12");
+  });
+
+  it("ignoriert kaputte Tage aus pdt", () => {
+    expect(partReminders([geld3], [1], "2026-11-03", "2026-12-05", "", ["morgen"])[0].date).toBe("2026-12-20");
+  });
+
   it("verkraftet fehlende Angaben", () => {
     expect(partReminders(null, null, "2026-12-03", "2026-12-05")).toEqual([]);
     expect(partReminders([geld3], undefined, "", "2026-12-05")).toEqual([]);
@@ -118,5 +139,20 @@ describe("Push-Erinnerungen für Bedingungen", () => {
     expect(r.every((x, k) => !k || r[k - 1].d <= x.d)).toBe(true);
     expect(pushReminders(null, "2026-12-05")).toEqual([]);
     expect(pushReminders([null, { stage: 1 }], "2026-12-05")).toEqual([]);
+  });
+});
+
+import { sanitizeState } from "../../src/lib/sanitize.js";
+describe("Tag des letzten „+“ (pdt)", () => {
+  const parts = [{ t: "geld", n: 3, mon: true }, { t: "login", n: 1 }];
+  it("behält nur echte Tage, je Baustein", () => {
+    const a = sanitizeState({ items: [{ id: "a", stage: 1, parts, pd: [1, 0], pdt: ["2026-12-10", "<img>", "2026-12-11"] }] }).items[0];
+    expect(a.pdt).toEqual(["2026-12-10", ""]);
+    const b = sanitizeState({ items: [{ id: "b", stage: 1, parts, pd: [0, 0], pdt: "x" }] }).items[0];
+    expect(b.pdt).toBeUndefined();
+  });
+  it("geht in die Push-Erinnerungen ein", () => {
+    const r = pushReminders([{ id: "a", bank: "DKB", stage: 1, parts: [parts[0]], pd: [1], pdt: ["2026-12-10"], opened: "2026-11-03" }], "2026-12-12");
+    expect(r.map((x) => x.d)).toEqual(["2027-01-10", "2027-02-10"]);
   });
 });

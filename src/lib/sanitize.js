@@ -61,6 +61,9 @@ function item(a) {
   if (parts.length) {
     o.parts = parts;
     o.pd = parts.map((p, i) => int(Array.isArray(a.pd) ? a.pd[i] : 0, 0, p.n));
+    /* Tag, an dem je Baustein zuletzt „+“ gedrückt wurde (für die Erinnerungen) */
+    const pdt = parts.map((p, i) => date(Array.isArray(a.pdt) ? a.pdt[i] : ""));
+    if (pdt.some(Boolean)) o.pdt = pdt;
   }
   if (a.doneSent) o.doneSent = true;
   if (a.refAsked) o.refAsked = true;
