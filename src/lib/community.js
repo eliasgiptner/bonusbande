@@ -459,6 +459,13 @@ export async function deleteBankRef(bank) {
   writeCache();
 }
 /** Werbelink-Portfolio einer Person (Freunde, ich selbst, Prämio-Team). Leer, wenn nicht sichtbar. */
+/** Profil-Übersicht (Migration 0022): insgesamt verdient, geschafft, geworben. Nur für mich und Freunde; sonst oder vorher null. */
+export async function personStats(userId) {
+  if (!currentUser() || !userId) return null;
+  const r = await sb.rpc("person_stats", { p_user: userId });
+  const x = !r.error && Array.isArray(r.data) ? r.data[0] : null;
+  return x ? { amount: Number(x.amount) || 0, done: Number(x.done) || 0, recruited: Number(x.recruited) || 0 } : null;
+}
 export async function bankRefsOf(userId) {
   if (!HAS_BANKREFS) return [];
   if (HAS_KINDS) {
