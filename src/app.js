@@ -343,7 +343,7 @@ if(k==="nachtraeglich"&&known(ru.claimM)&&ru.claimM!==null)h+='<p class="note">M
 if(k==="link")h+=cod?fld("Dein Werbecode","bcode","text","z. B. MAX123",d.code):fld("Dein Werbelink","bcode","text","https://…",d.code);
 if(k==="angabe")h+=fld("Was soll die Person bei der Eröffnung angeben?","bcode","text","z. B. dein Name und deine Kundennummer",d.code)+'<p class="note">Sehen nur deine Freunde.</p>';
 if(k==="einzeln"){var cs=r?r.codes||[]:[];h+=sec(cod?"Deine Codes":"Deine Links",cs.length?cs.filter(function(c){return !c.to;}).length+' frei':'')+'<div class="grp">'+(cs.length?cs.map(function(c){var lk=safe(c.code);return'<div class="it flat">'+'<div class="m"><div class="t" style="word-break:break-all">'+esc(lk?host(lk):c.code)+'</div><div class="s">'+(c.to?'Vergeben an '+esc(c.to)+(c.at?' am '+fmt(c.at):''):'Frei')+'</div></div>'+(c.to?'':'<button class="nb" style="width:32px;height:32px" data-a="bcdel" data-v="'+c.id+'" aria-label="Link löschen">'+ic("x",14)+'</button>')+'</div>';}).join(""):'<div class="muted">'+(cod?'Noch keine Codes.':'Noch keine Links.')+'</div>')+'</div>';
-h+='<label>'+(cod?'Neue Codes':'Neue Links')+', einer pro Zeile</label><textarea data-f="badd" rows="3" placeholder="'+(cod?'z. B. MAX123':'https://…')+'">'+esc(d.add)+'</textarea><div class="btns" style="margin-top:8px"><button class="btn" data-a="bcadd" data-v="'+esc(bank)+'">'+(cod?'Codes hinzufügen':'Links hinzufügen')+'</button></div>';}
+h+='<label>'+(cod?'Neue Codes':'Neue Links')+', einer pro Zeile</label><textarea data-f="badd" rows="3" placeholder="'+(cod?'z. B. MAX123':'https://…')+'">'+esc(d.add)+'</textarea><p class="note" style="margin:4px 4px 0">Kommen mit „Speichern“ dazu.</p>';}
 h+=sec("Wie viele darfst du werben?");
 h+='<div class="row'+(d.preM?' pre':'')+'" style="gap:8px" id="bmaxrow"><div>'+fld("Höchstens"+(d.preM?preTag():''),"bmax","number","unbegrenzt",d.max)+'</div><div><label>Zeitraum</label><select data-f="bper">'+CM.PERIODS.map(function(x){return'<option value="'+x+'"'+(d.period===x?' selected':'')+'>'+PER_T[x]+'</option>';}).join("")+'</select></div></div><p class="note">Leer lassen, wenn es kein Limit gibt.</p>';
 h+=fld("Davon schon außerhalb der App geworben","bext","number","0",d.ext||"")+'<p class="note">Zählt zum Limit im laufenden Zeitraum'+(k==="einzeln"?'. Benutzte Links trägst du einfach nicht ein':'')+'.</p>';
@@ -352,6 +352,9 @@ h+='<p class="note" id="err" style="color:var(--no)"></p><div class="btns">'+(r&
 sheet(h,keep);
 /* Selbst geändert: Funkeln weg */
 var mr=document.getElementById("bmaxrow");if(mr)mr.addEventListener("input",function(){mr.classList.remove("pre");mr.querySelectorAll(".pretag").forEach(function(e){e.remove();});},{once:true});}
+/* Neue Einzel-Links bzw. -Codes aus dem Feld (einer pro Zeile) und ihre Prüfung; kommen mit „Speichern“ dazu */
+function addList(){return String(BREF&&BREF.add||"").split(/\n+/).map(function(x){return x.trim();}).filter(Boolean);}
+function addErr(l){if(BREF.opt==="einzelnc")return l.some(function(x){return /^[a-z]+:|^www\./i.test(x);})?"Das sind Links. Wähl oben „Eigener Link je Person“.":"";return l.some(function(x){return !safe(x);})?"Links müssen mit https:// beginnen.":"";}
 function brefKeep(){var v=vals();if(!BREF)return;if("bcode" in v)BREF.code=v.bcode;if("bmax" in v&&String(v.bmax)!==String(BREF.max)){BREF.max=v.bmax;BREF.preM=false;}if("bper" in v&&v.bper!==BREF.period){BREF.period=v.bper;BREF.preM=false;}if("bext" in v)BREF.ext=v.bext;if("badd" in v)BREF.add=v.badd;}
 
 /* ---------- Seite: Konto ---------- */
@@ -1186,12 +1189,8 @@ if(k==="link"&&!x){er.textContent=cod?"Bitte deinen Werbecode eingeben.":CM.HAS_
 if(k==="link"&&cod&&/^[a-z]+:|^www\./i.test(x)){er.textContent="Das ist ein Link. Wähl oben „Link für alle“.";return;}
 if(k==="link"&&!cod&&(CM.HAS_KINDS||/^[a-z]+:/i.test(x))&&!safe(x)){er.textContent="Links müssen mit https:// beginnen.";return;}
 var f={code:k==="link"||k==="angabe"?x:""};if(CM.HAS_KINDS){var ow=brefOwn(ru,k);f.own_kind=ow.own_kind;f.own_max=ow.own_max;f.own_period=ow.own_period;f.ext_used=BREF.ext;}
-b.disabled=true;try{await CM.saveBankRef(v,f);closeSheet();toast(k==="link"?(cod?"Werbecode":"Werbelink")+" für "+v+" gespeichert.":"Gespeichert: "+v+".");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
-bcadd:async function(v,b){brefKeep();var l=String(BREF.add||"").split(/\n+/).map(function(x){return x.trim();}).filter(Boolean),er=document.getElementById("err");
-if(!l.length){er.textContent="Bitte mindestens einen Link eintragen.";return;}
-if(BREF.opt==="einzelnc"){if(l.some(function(x){return /^[a-z]+:|^www\./i.test(x);})){er.textContent="Das sind Links. Wähl oben „Eigener Link je Person“.";return;}}
-else if(l.some(function(x){return !safe(x);})){er.textContent="Links müssen mit https:// beginnen.";return;}
-b.disabled=true;try{if(!C.bankRefs[bankKey(v)])await CM.saveBankRef(v,Object.assign(brefOwn(CM.bankRule(v),"einzeln"),{code:"",ext_used:BREF.ext}));await CM.addRefCodes(v,l);BREF.add="";openBankRef(v,true);toast(l.length===1?"Link hinzugefügt.":l.length+" Links hinzugefügt.");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
+var add=k==="einzeln"?addList():[];if(add.length){var ae=addErr(add);if(ae){er.textContent=ae;return;}}
+b.disabled=true;try{await CM.saveBankRef(v,f);if(add.length){await CM.addRefCodes(v,add);BREF.add="";}closeSheet();toast(add.length?(add.length===1?"1 "+(BREF.opt==="einzelnc"?"Code":"Link"):add.length+" "+(BREF.opt==="einzelnc"?"Codes":"Links"))+" für "+v+" gespeichert.":k==="link"?(cod?"Werbecode":"Werbelink")+" für "+v+" gespeichert.":"Gespeichert: "+v+".");}catch(e){b.disabled=false;er.textContent=niceError(e);}},
 bcdel:async function(v){brefKeep();try{await CM.deleteRefCode(v);openBankRef(BREF.bank,true);}catch(e){toast(niceError(e));}},
 refmenu:function(v){var p=v.split("|"),x=(C.referrals||[]).filter(function(r){return r.user===p[0]&&r.offer===p[1];})[0];if(!x)return;
 sheet(H(esc(x.name)+' · '+esc(x.bank))+'<p class="note" style="margin-top:-8px">'+(x.opened?'Eröffnet am '+fmt(x.opened):'Noch nicht eröffnet')+(x.claimUntil?' · melden bis '+fmt(x.claimUntil):'')+'</p><p>Bei der '+esc(x.bank)+' gibt es keinen Link: Du meldest '+esc(x.name)+' selbst bei der Bank, meist mit einem Formular. Hast du das erledigt, hak es hier ab. Dann verschwindet '+esc(x.name)+' aus „Zu melden“.</p><div class="btns"><button class="btn" data-a="close">Noch nicht</button><button class="btn pri" data-a="refrep" data-v="'+esc(x.user)+'|'+esc(x.offer)+'|1">Formular abgeschickt</button></div>');},
