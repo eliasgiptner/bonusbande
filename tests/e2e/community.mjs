@@ -69,6 +69,7 @@ async function waitRow(q) {
 async function closeSheet(p) { await p.evaluate(() => { const o = document.getElementById("ov"); if (!o.classList.contains("hide")) o.dispatchEvent(new MouseEvent("click", { bubbles: true })); }); }
 async function openTab(p, t) { await closeSheet(p); await p.click(`nav [data-v="${t}"]`); }
 async function syncNow(p) { await p.reload(); await p.waitForSelector("nav button"); await p.waitForTimeout(800); }
+async function openBanks(p) { await p.evaluate(() => document.querySelectorAll("#bgrp details").forEach((d) => { d.open = true; })); await p.waitForTimeout(50); }
 
 /* In der Aktionsliste wischen: dir 1 = nach rechts (weiter), -1 = nach links (zurück) */
 async function swipe(page, text, dir) {
@@ -501,6 +502,7 @@ try {
   await A.page.fill('#sheet [data-f="bank"]', "Neue Bank");
   await A.page.click('#sheet [data-a="hadd"]');
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await openBanks(A.page);
   ok(await A.page.locator('#p-acc [data-a="bref"][data-v="Neue Bank"]').count() === 1, "Unter jeder Bank in „Deine Banken“: Werbelink hinzufügen");
   await A.page.click('#p-acc [data-a="bref"][data-v="Neue Bank"]');
   await A.page.fill('#sheet [data-f="bcode"]', "javascript:alert(1)");
@@ -548,6 +550,7 @@ try {
     await A.page.click('#sheet [data-a="hadd"]');
     await A.page.waitForSelector("#ov.hide", { state: "attached" });
   }
+  await openBanks(A.page);
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("Als Werber eintragen"), "Bank ohne Links: „Als Werber eintragen“");
   await A.page.click('#p-acc [data-a="bref"][data-v="Postbank"]');
   ok(await A.page.locator('#sheet .ch.on.pre[data-v="nachtraeglich"] .pretag').count() === 1 && await A.page.locator('#sheet [data-f="bcode"]').count() === 0,
@@ -573,6 +576,7 @@ try {
   await A.page.click('#sheet [data-a="brefsave"]');
   ok((await waitRow("select 1 from public.bank_refs where bank = 'Postbank' and code = '' and ext_used = 2")).length === 1, "Ohne Link gespeichert, 2 außerhalb der App geworben");
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await openBanks(A.page);
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("noch 8 frei"), "Limit zählt Werbungen außerhalb der App mit");
   ok((await fake.sql("select 1 from public.bank_refs where bank = 'Postbank' and own_kind is null and own_max is null")).rows.length === 1, "Unverändert: Vorgabe der Bank gilt weiter");
   await A.page.click('#p-acc [data-a="bref"][data-v="Postbank"]');
@@ -581,6 +585,7 @@ try {
   await A.page.click('#sheet [data-a="brefsave"]');
   ok((await waitRow("select 1 from public.bank_refs where bank = 'Postbank' and own_max = 12")).length === 1, "Eigenes Limit gespeichert");
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await openBanks(A.page);
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Postbank"]')).includes("noch 10 frei"), "Eigenes Limit gilt");
   await A.page.click('#p-acc [data-a="bref"][data-v="Einzelbank"]');
   await A.page.click('#sheet [data-a="brefkind"][data-v="einzelnc"]');

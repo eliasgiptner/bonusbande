@@ -435,8 +435,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 
 #ptr.spin span{animation:ptrspin .8s linear infinite}#ptr.ok span{transform:none!important}
 @keyframes ptrspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 /* Konto: Prämien-Kachel mit aufklappbaren Zeilen */
-.verd>*{position:relative}
-.verd>*+*::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
+.verd>*,.kgrp>*{position:relative}
+.verd>*+*::before,.kgrp>*+*::before{content:"";position:absolute;top:0;left:16px;right:16px;height:1px;background:var(--line)}
 .kfold>summary{list-style:none;cursor:pointer}.kfold>summary::-webkit-details-marker{display:none}
 .kfold>summary span:first-child{color:var(--ink);display:inline-flex;align-items:center;gap:6px;font-weight:500}
 .kfold>summary .i{color:var(--ac);background:var(--acs);border-radius:50%;padding:3px;width:24px;height:24px;flex:none;transition:transform .25s}.kfold[open]>summary .i{transform:rotate(90deg)}
