@@ -159,6 +159,7 @@ export async function loadPublic() {
   /* Werbe-Arten (0008): fehlt die Tabelle noch, arbeitet die App wie bisher mit einem Link je Bank */
   HAS_KINDS = !bi.error;
   HAS_CANCELURL = !!(bi.data && bi.data.length && "cancel_url" in bi.data[0]);
+  HAS_REFCODE = !!(bi.data && bi.data.length && "ref_code" in bi.data[0]);
   C.bankInfo = {}; (bi.data || []).forEach((x) => { C.bankInfo[bankKey(x.bank)] = bankInfoFromDb(x); });
   const rows = check(o);
   if (rows.length) { HAS_FRISTEN = "cond_months" in rows[0]; HAS_PARTS = "parts" in rows[0]; HAS_FEE = "fee" in rows[0]; HAS_DETAILS = "promo_code" in rows[0]; HAS_REFBONUS = "ref_bonus" in rows[0]; }
@@ -292,7 +293,7 @@ export let HAS_KINDS = false;
 export const KINDS = ["link", "einzeln", "nachtraeglich", "angabe"];
 export const PERIODS = ["monat", "quartal", "jahr", "gesamt"];
 function bankInfoFromDb(x) {
-  return { id: x.id, bank: x.bank, kind: x.ref_kind || "", max: x.ref_max ?? null, period: x.ref_period || "jahr", claimM: x.claim_months ?? null, note: x.ref_note || "", source: x.source || "", checked: x.checked_at || "", cancelUrl: x.cancel_url || "" };
+  return { id: x.id, bank: x.bank, kind: x.ref_kind || "", max: x.ref_max ?? null, period: x.ref_period || "jahr", claimM: x.claim_months ?? null, note: x.ref_note || "", source: x.source || "", checked: x.checked_at || "", cancelUrl: x.cancel_url || "", code: typeof x.ref_code === "boolean" ? x.ref_code : null };
 }
 /** Gilt für mich bei dieser Bank: meine eigene Angabe, sonst die Vorgabe des Prämio-Teams (Migration 0017).
     pre = Vorgabe aus den Bedingungen der Bank, mit der die Werben-Seite vorausfüllt. own_max null = Vorgabe übernehmen. */
@@ -304,7 +305,7 @@ export function bankRule(bank) {
     kind: r.own_kind || i.kind || "link",
     max: ownMax ? r.own_max : preMax ? i.max : null,
     period: ownMax || !preMax ? (r.own_period || "jahr") : i.period,
-    pre: { kind: i.kind || "", max: preMax ? i.max : null, period: preMax ? i.period : "", source: i.source || "" },
+    pre: { kind: i.kind || "", code: i.code ?? null, max: preMax ? i.max : null, period: preMax ? i.period : "", source: i.source || "" },
     claimM: i.claimM ?? null, note: i.note || "", source: i.source || "",
   };
 }
@@ -317,6 +318,9 @@ export async function saveBankInfo(f) {
     ref_note: String(f.note || "").trim().slice(0, 400), source: String(f.source || "").trim().slice(0, 500), checked_at: new Date().toISOString().slice(0, 10),
   };
   if (HAS_CANCELURL) row.cancel_url = String(f.cancelUrl || "").trim().slice(0, 500);
+  /* Link oder Code (Migration 0021): "code" = Code für alle, "einzelnc" = eigener Code je Person */
+  if (f.kind === "code" || f.kind === "einzelnc") row.ref_kind = f.kind === "code" ? "link" : "einzeln";
+  if (HAS_REFCODE) row.ref_code = f.kind === "code" || f.kind === "einzelnc" ? true : f.kind === "link" || f.kind === "einzeln" ? false : null;
   const old = C.bankInfo[bankKey(row.bank)];
   if (old && old.id) check(await sb.from("bank_info").update(row).eq("id", old.id));
   else check(await sb.from("bank_info").insert(row));
@@ -409,6 +413,7 @@ async function loadBankRefs(u) {
    Fehlt die Tabelle noch, pausiert nichts. */
 export let HAS_PAUSE = false;
 export let HAS_CANCELURL = false;
+export let HAS_REFCODE = false;
 async function loadPauses(u) {
   const r = await sb.from("ref_pauses").select("id, bank, pause_from").eq("user_id", u.id);
   HAS_PAUSE = !r.error;

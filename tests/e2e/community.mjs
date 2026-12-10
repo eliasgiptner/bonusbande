@@ -279,10 +279,14 @@ try {
   await A.page.fill('#sheet [data-f="bank"]', "Eigenbank");
   await A.page.fill('#sheet [data-f="amount"]', "50");
   await A.page.click('#sheet [data-a="save"]');
+  /* Die Bank wirbt mit einem eigenen Code je Person (bank_info.ref_code, 0021): so vorausgewählt */
+  await fake.sql("insert into public.bank_info (bank, ref_kind, ref_code) values ('Eigenbank', 'einzeln', true)");
+  await syncNow(A.page);
   await openTab(A.page, "todo");
   await swipe(A.page, "Eigenbank", 1);
   ok(await A.page.waitForSelector('#sheet [data-a="brefsave"][data-v="Eigenbank"]', { timeout: 5000 }).then(() => true, () => false) && (await sheetText(A.page)).includes("Konto eröffnet"),
     "Eigene Aktion: nach „Konto eröffnet“ direkt die Werbelink-Seite der Bank");
+  ok((await A.page.textContent("#sheet .ch.on")).includes("Eigener Code je Person"), "Bank wirbt mit Codes je Person: „Eigener Code je Person“ vorausgewählt");
   await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
   await swipe(A.page, "Eigenbank", -1); await swipe(A.page, "Eigenbank", 1);
   ok(await A.page.waitForSelector('#sheet [data-a="brefsave"][data-v="Eigenbank"]', { timeout: 5000 }).then(() => true, () => false), "Zurück und wieder eröffnet: Seite kommt wieder");

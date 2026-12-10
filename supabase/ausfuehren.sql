@@ -3,16 +3,52 @@
 -- Automatisch gebaut aus supabase/ausfuehren.txt (npm run sql), bitte nicht von Hand ändern.
 
 -- ============================================================
--- supabase/daten/werbe_arten_2026-12c.sql
+-- supabase/migrations/0021_werbe_code.sql
 -- ============================================================
--- Consorsbank wirbt mit Codes, die je geworbener Person nur einmal gelten → Werbe-Art „einzeln“
--- (vorher als „link“ eingetragen, weil der Code per E-Mail weitergeleitet wird; das las sich wie mehrfach nutzbar).
--- Belege: Hinweis des Projektinhabers als Consorsbank-Kunde (10.12.2026); erfahrungen.com: „individueller
---   Werbungscode (im Onlinebanking anforderbar)“. Die Bank-Seite blockt automatische Abrufe.
--- Limit bleibt wie gehabt (keine Obergrenze auf der Seite genannt). Kann gefahrlos mehrfach laufen.
-update public.bank_info
-set ref_kind = 'einzeln',
-    ref_note = 'Für jede Person einen eigenen Werbungscode im Online-Banking anfordern. Ein Code gilt nur einmal.',
-    checked_at = '2026-12-10', updated_at = now()
+-- Prämio · Werben: Link oder Code?
+-- Ausführen: Supabase → SQL Editor (über supabase/ausfuehren.sql). Kann gefahrlos mehrfach laufen.
+-- Braucht 0008 (bank_info).
+--
+-- bank_info.ref_code sagt, ob die Bank mit einem Code statt einem Link wirbt (vom Prämio-Team, aus den Bedingungen):
+--   true  Code (bei „link“: ein Code für alle, bei „einzeln“: eigener Code je Person)
+--   false Link
+--   null  steht nicht fest, der Werber wählt selbst
+-- Damit füllt die Werben-Seite „Code für alle“ bzw. „Eigener Code je Person“ vor.
+
+alter table public.bank_info add column if not exists ref_code boolean;
+grant insert (ref_code), update (ref_code) on public.bank_info to authenticated;
+
+
+-- ============================================================
+-- supabase/daten/werbe_arten_2026-12d.sql
+-- ============================================================
+-- Werbe-Arten nachgeprüft (10.12.2026): Link oder Code (ref_code, Migration 0021), und raus, was nicht sicher belegt ist.
+-- Braucht 0021_werbe_code.sql. Kann gefahrlos mehrfach laufen.
+--
+-- Bestätigt (Seite der Bank heute abgerufen bzw. offizielle Bedingungen):
+--   ING          Link für alle: „Senden Sie Ihren persönlichen "Kunden werben Kunden"-Link an Freunde oder die Familie.“ (ing.de/hilfe/produkte/kwk)
+--   UmweltBank   Link für alle: „Ihren persönlichen Empfehlungslink erstellen und mit Ihren Freund:innen, Bekannten oder Ihrer Familie teilen“
+--   BBBank       Link für alle: „Persönlichen Empfehlungslink erstellen … Link an Freunde oder Familie weitergeben“
+--   Trade Republic  Code für alle: Kundenbedingungen Promotionen (07.03.2026): „persönlichen Empfehlungscode“, Ziffer 2.2.5 höchstens 40 Neukunden
+--   Consorsbank  eigener Code je Person (Projektinhaber als Kunde, 10.12.2026)
+--   Postbank, Deutsche Bank  nachträglich melden (offizielle Bedingungen, unverändert)
+--   Revolut      Link für alle: „persönlicher Empfehlungslink“ (Bedingungen am 07.12.2026; heute blockt die Seite automatische Abrufe)
+-- Nicht sicher, daher Werbe-Art entfernt (Werber wählt selbst):
+--   DKB          Für jeden Link wählt man, wer die Prämie bekommt. Ob ein Link für mehrere Personen gilt, steht nicht da.
+--   Berliner Volksbank  Empfehlung über Tellja, der Link läuft 30 Tage nach dem Versand ab. Ob je Person oder für alle, ist offen.
+--                Auch das Limit „unbegrenzt“ raus: Die Seite sagt nur, dass man beliebig viele Empfehlungen versenden kann.
+--   Commerzbank  Link oder Code, für alle oder je Person: Bedingungen heute nicht abrufbar (404). Limit 3 je Quartal bleibt (Stand 12.11.2026).
+--   comdirect    „Generierung des Empfehlungslinks“, ob je Person oder für alle, steht nicht da; Seite heute nicht abrufbar.
+
+update public.bank_info i set ref_code = v.code, checked_at = '2026-12-10', updated_at = now()
+from (values ('ING', false), ('UmweltBank', false), ('BBBank', false), ('Revolut', false), ('Trade Republic', true), ('Consorsbank', true)) as v(bank, code)
+where public.bank_norm(i.bank) = public.bank_norm(v.bank);
+
+update public.bank_info i set ref_kind = null, ref_code = null, checked_at = '2026-12-10', updated_at = now()
+where public.bank_norm(i.bank) in (public.bank_norm('DKB'), public.bank_norm('Berliner Volksbank'), public.bank_norm('Commerzbank'), public.bank_norm('comdirect'));
+
+update public.bank_info set ref_max = null where public.bank_norm(bank) = public.bank_norm('Berliner Volksbank');
+
+update public.bank_info set ref_note = 'Für jede Person einen eigenen Werbungscode im Online-Banking anfordern. Ein Code gilt nur einmal.'
 where public.bank_norm(bank) = public.bank_norm('Consorsbank');
 
