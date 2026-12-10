@@ -119,6 +119,8 @@ Vorlage: `supabase/daten/werbe_arten.sql`. Gilt für die Bank, nicht für eine e
 | `nachtraeglich` | Kein Link. Der Werber meldet die Person nach der Eröffnung selbst (Formular, Filiale) | Postbank „Jetzt Prämie sichern“ |
 | `angabe` | Kein Link. Die geworbene Person gibt bei der Eröffnung Angaben des Werbers an (Name, Kundennummer …) | |
 
+- `ref_code` (ab Migration 0021): `true` = die Bank wirbt mit einem **Code**, `false` = mit einem **Link**, leer = steht nicht fest. Zusammen mit `ref_kind` ergibt das „Link für alle“, „Code für alle“, „Eigener Link je Person“ oder „Eigener Code je Person“.
+- Art und `ref_code` nur eintragen, wenn die Bedingungen klar sagen, ob es ein Link oder Code ist und ob er für alle oder je Person gilt. Sonst leer lassen, dann wählt der Werber selbst.
 - `ref_max`: Höchstzahl Geworbene, `0` = laut Bank unbegrenzt, leer = steht nicht da.
 - `ref_period`: `monat`, `quartal`, `jahr` (Kalenderjahr) oder `gesamt`.
 - `claim_months`: Frist in Monaten nach der Eröffnung, bis wann gemeldet bzw. der Code eingegeben sein muss.

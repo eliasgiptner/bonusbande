@@ -472,3 +472,4 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .ico{color:var(--ink)}.ico.ac{color:var(--ac)}
 .hero{color:var(--heroink);box-shadow:none;border-radius:24px}
 .btn.dark{color:var(--heroink)}
+.box.warn{background:var(--was);border:0;margin-top:12px}.box.warn .s{color:var(--ink)}
