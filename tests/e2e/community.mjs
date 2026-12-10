@@ -585,16 +585,16 @@ try {
   await A.page.click('#p-acc [data-a="bref"][data-v="Einzelbank"]');
   await A.page.click('#sheet [data-a="brefkind"][data-v="einzelnc"]');
   ok((await sheetText(A.page)).includes("Neue Codes"), "Eigener Code je Person: Codes statt Links");
+  ok(await A.page.locator('#sheet [data-a="bcadd"]').count() === 0, "Kein extra Knopf zum Hinzufügen");
   await A.page.fill('#sheet [data-f="badd"]', "https://example.com/einzel/1");
-  await A.page.click('#sheet [data-a="bcadd"]');
+  await A.page.click('#sheet [data-a="brefsave"]');
   ok((await A.page.textContent("#sheet #err")).includes("Das sind Links"), "Links im Code-Register: Hinweis");
   await A.page.click('#sheet [data-a="brefkind"][data-v="einzeln"]');
   await A.page.fill('#sheet [data-f="badd"]', "https://example.com/einzel/1\nhttps://example.com/einzel/2");
-  await A.page.click('#sheet [data-a="bcadd"]');
-  await A.page.waitForFunction(() => (document.querySelector("#sheet").textContent.match(/Frei/g) || []).length >= 2, null, { timeout: 8000 }).catch(() => {});
-  ok((await waitRow("select 1 from public.bank_ref_codes where bank = 'Einzelbank' having count(*) = 2")).length === 1, "Link-Register: zwei Einzel-Links angelegt");
   await A.page.click('#sheet [data-a="brefsave"]');
   await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  ok((await waitRow("select 1 from public.bank_ref_codes where bank = 'Einzelbank' having count(*) = 2")).length === 1, "„Speichern“ legt die eingetragenen Einzel-Links gleich mit an");
+  ok(await toastHas(A.page, "2 Links für Einzelbank gespeichert"), "Meldung nennt die Anzahl");
   ok((await A.page.textContent('#p-acc [data-a="bref"][data-v="Einzelbank"]')).includes("noch 2 frei"), "Einzel-Links: freie Links werden angezeigt");
 
   await syncNow(B.page);
