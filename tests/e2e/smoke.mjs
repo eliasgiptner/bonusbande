@@ -72,19 +72,35 @@ try {
   await page.waitForSelector("#ob:not(.hide) .obh");
   ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Nach dem Registrieren: Einführung beginnt mit Willkommen");
   ok((await page.textContent(".innote")).includes("Bitte lies jede Seite"), "Erste Seite: Hinweis, alles zu lesen");
+  {
+    const t = await page.textContent("#ob .inbody");
+    ok(!t.includes("Aktionen im Pool") && !t.includes("Prämie für ein Konto") && !/\d+ bis \d+ €/.test(t), "Erste Seite: keine Zahlen-Kacheln und keine Spanne „100 bis 250 €“");
+    ok(t.includes("wirbst du Freunde"), "Erste Seite: auch fürs Werben gibt es etwas");
+  }
   await page.click('[data-a="intronext"]');
-  ok((await page.textContent(".obh")).includes("So läuft eine Aktion") && await page.locator(".inl li").count() === 3, "Zweite Seite erklärt die drei Schritte");
+  {
+    ok((await page.textContent(".obh")).includes("So geht") && await page.locator("#ob .ivid .vsc").count() === 8, "Zweite Seite: Video mit acht Szenen");
+    const cap = () => page.textContent("#ob .vcap");
+    ok((await cap()).includes("auf +") && await page.locator("#ob .vsc.on").count() === 1, "Video beginnt mit „Tipp unter Aktionen auf +“");
+    await page.waitForFunction(() => /Such dir eine Aktion/.test(document.querySelector("#ob .vcap").textContent), null, { timeout: 6000 });
+    ok(true, "Video läuft von selbst weiter");
+    const seen = [];
+    for (let i = 0; i < 7; i++) { await page.click("#ob .ivid"); seen.push(await cap()); }
+    ok(seen.some((x) => x.includes("Werbelink eines Freundes")) && seen.some((x) => x.includes("Nach rechts wischen")) && seen.some((x) => x.includes("Auf +")) && seen.some((x) => x.includes("Nach links")),
+      "Antippen springt weiter: Freundes-Link, rechts wischen, Plus, links zurück");
+    const t = await page.textContent("#ob .inbody");
+    ok(t.includes("Nach rechts wischen = nächster Schritt") && t.includes("nach links wischen = einen Schritt zurück") && t.includes("zurück in die Aktionsliste") && t.includes("Rückgängig"),
+      "Zweite Seite erklärt das Wischen: rechts weiter, links zurück, ganz oben zurück in die Aktionsliste");
+  }
   await page.click('[data-a="introback"]');
   ok((await page.textContent(".obh")).includes("Willkommen"), "Zurück blättert zur ersten Seite");
   await page.click('[data-a="intronext"]');
+  ok(!(await page.textContent(".inbody")).includes("So läuft eine Aktion") && !(await page.textContent(".inbody")).includes("Wischen statt Knöpfe"), "Alte Seiten 2 und 3 sind weg");
   await page.click('[data-a="intronext"]');
-  {
-    const t = await page.textContent("#ob .inbody");
-    ok(t.includes("Wischen statt Knöpfe") && await page.locator("#ob .idm").count() === 2
-      && t.includes("Nach rechts wischen = nächster Schritt") && t.includes("Nach links wischen = einen Schritt zurück")
-      && t.includes("zurück in die Aktionsliste") && t.includes("Rückgängig"), "Dritte Seite zeigt das Wischen: rechts weiter, links zurück, ganz oben zurück in die Aktionsliste");
-  }
-  for (let i = 0; i < 4; i++) await page.click('[data-a="intronext"]');
+  ok((await page.textContent(".obh")).includes("Keine Frist"), "Dritte Seite: Fristen");
+  await page.click('[data-a="intronext"]');
+  ok((await page.textContent(".inbody")).includes("deinen Werbelink ein"), "Freunde-Seite erklärt, wie man selbst wirbt");
+  for (let i = 0; i < 2; i++) await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("Bevor du startest") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
   ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
   await page.click('[data-a="intronext"]');
@@ -324,7 +340,7 @@ try {
   await page.click('#p-acc [data-a="intro"]');
   await page.waitForSelector("#intro .obh");
   ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
-  for (let i = 0; i < 6; i++) await page.click('#intro [data-a="intronext"]');
+  for (let i = 0; i < 5; i++) await page.click('#intro [data-a="intronext"]');
   await page.click('#intro [data-a="faq"]');
   await page.waitForSelector("#sheet details.fq");
   ok(true, "Letzte Einführungsseite verlinkt die Häufigen Fragen");
