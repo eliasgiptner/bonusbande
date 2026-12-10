@@ -473,3 +473,10 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .hero{color:var(--heroink);box-shadow:none;border-radius:24px}
 .btn.dark{color:var(--heroink)}
 .box.warn{background:var(--was);border:0;margin-top:12px}.box.warn .s{color:var(--ink)}
+/* Profil-Übersicht: Summe in der Mitte, der Rest drumherum */
+.hub{display:grid;grid-template-columns:1fr auto 1fr;grid-template-areas:"a m b" "c m d" ". e .";gap:8px;align-items:center}
+.ht{background:var(--fill);border-radius:14px;padding:10px 6px;text-align:center;min-width:0}
+.ht b{display:block;font-size:20px;font-weight:800;color:var(--ink)}.ht span{display:block;font-size:12px;color:var(--mu);line-height:1.25}
+.hta{grid-area:a}.htb{grid-area:b}.htc{grid-area:c}.htd{grid-area:d}.hte{grid-area:e}
+.hc{grid-area:m;width:118px;height:118px;border-radius:50%;border:3px solid var(--ok);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px}
+.hc b{font-size:22px;font-weight:800;color:var(--ac);line-height:1.1}.hc span{font-size:11px;color:var(--mu);line-height:1.2;margin-top:3px}

@@ -521,6 +521,14 @@ try {
   await B.page.waitForSelector("#wport .wl");
   const port = await B.page.textContent("#wport");
   ok(port.includes("Neue Bank") && port.includes("example.com"), "Ben sieht im Profil von Anna ihr Werbelink-Portfolio");
+  {
+    const want = (await fake.sql("select coalesce(sum(o.amount),0)::int as s, (select count(distinct u.user_id)::int from public.ref_uses u join public.ref_links l on l.id = u.ref_id join public.profiles p on p.id = l.user_id where p.first_name = 'Anna' and u.user_id <> l.user_id and (u.status = 'done' or u.opened_at is not null)) as r from public.completions c join public.offers o on o.id = c.offer_id join public.profiles p on p.id = c.user_id where p.first_name = 'Anna'")).rows[0];
+    await B.page.waitForFunction(() => { const e = document.querySelector("#whub .hc b"); return e && !e.textContent.includes("…"); });
+    const hc = await B.page.textContent("#whub .hc"), he = await B.page.textContent("#whub .hte b");
+    ok(hc.includes(want.s.toLocaleString("de-DE") + " €") && hc.includes("mit Prämio verdient"), "Profil: in der Mitte, was Anna insgesamt mit Prämio verdient hat");
+    ok(Number(he) === want.r && await B.page.locator("#whub .ht").count() === 5, "Profil: außen der Monat und wie viele Leute Anna geworben hat");
+    ok(!(await B.page.textContent("#sheet")).includes("Punkte im"), "Profil: kein Platz/Punkte-Text unter dem Namen");
+  }
   await closeSheet(B.page);
   await openTab(B.page, "todo");
   await B.page.click('#p-todo [data-a="offers"]');

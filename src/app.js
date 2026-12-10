@@ -287,8 +287,16 @@ function row(v,ico,t,sub,ac){return'<button class="it" data-a="askto" data-v="'+
 sheet(backBtn("helplist","Alle Themen")+H(oth?"Anderes Thema":esc(o.bank))+'<p class="note" style="margin-top:-8px">Wen möchtest du fragen?</p><div class="grp">'+
 row("f","com","Freundeskreis","Nur Leute, denen du folgst, sehen deine Frage",true)+row("p","chat","Öffentlich","Alle Nutzer sehen die Frage, von dir nur den Namen")+row("t","mail","Prämio-Team","Fehler, Fragen zur App, Feedback. Nur das Team liest mit")+'</div>');}
 function openWho(id){var u=rankOf(id)||person(id),isMe=id==="me"||id===myId(),uid=isMe?myId():id;
-sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1><div class="s">'+(rankPos(id)?'Platz '+rankPos(id)+' · '+(u.score||0)+' Punkte im '+monthName():'')+'</div></div>'+(u.score!=null?'<div class="box">'+breakdown(u,true)+'</div>':'')+'<div id="wport" data-u="'+esc(uid)+'"></div>');
-whoLinks(uid,isMe,u);}
+sheet('<div style="text-align:center;padding:6px 0 12px">'+av(isMe?me():u,72)+'<h1 style="margin:12px 0 2px">'+esc(isMe?"Du":u.name)+'</h1></div>'+(u.score!=null?'<div id="whub" data-u="'+esc(uid)+'">'+hub(u,null)+'</div>':'')+'<div id="wport" data-u="'+esc(uid)+'"></div>');
+if(u.score!=null)whoStats(uid,isMe,u);whoLinks(uid,isMe,u);}
+/* Profil-Übersicht: in der Mitte, was die Person insgesamt mit Prämio verdient hat; außen ihr Monat und wie viele Leute sie geworben hat.
+   Die Summe kommt aus der Datenbank (nur Pool-Aktionen, sichtbar für Freunde); bei dir selbst aus deinen eigenen Aktionen. */
+function hub(u,s){var n=function(k){return Number(u[k])||0;},t=function(k,v,l){return'<div class="ht ht'+k+'"><b>'+v+'</b><span>'+l+'</span></div>';},r=s?Number(s.recruited)||0:null;
+return'<div class="hub">'+t("a",n("done"),"geschafft")+t("b",n("helped")+'×',"geholfen")+'<div class="hc"><b>'+(s?eur(Number(s.amount)||0):'…')+'</b><span>mit Prämio verdient</span></div>'+t("c",n("added"),n("added")===1?'Aktion gemeldet':'Aktionen gemeldet')+t("d",n("active"),n("active")===1?'Beitrag':'Beiträge')+t("e",r==null?'…':r,r===1?'Person geworben':'Leute geworben')+'</div><p class="note" style="text-align:center;margin-top:8px">Außen: '+esc(monthName())+' · Mitte und unten: insgesamt</p>';}
+async function whoStats(uid,isMe,u){var s=await CM.personStats(uid),e=document.getElementById("whub");if(!e||e.dataset.u!==uid)return;
+if(!s){e.innerHTML='<div class="box">'+breakdown(u,true)+'</div>';return;}/* vor Migration 0022: wie bisher */
+if(isMe)s.amount=S.items.filter(function(x){return x.stage>=3;}).reduce(function(n,x){return n+(Number(x.amount)||0);},0);
+e.innerHTML=hub(u,s);}
 /* Werbelink-Portfolio im Profil: je Bank ein Link. Sichtbar für Freunde (beim Prämio-Team für alle), das regelt die Datenbank. */
 async function whoLinks(uid,isMe,u){var el=function(){var e=document.getElementById("wport");return e&&e.dataset.u===uid?e:null;};
 if(!currentUser()||!CM.HAS_BANKREFS||!uid)return;
