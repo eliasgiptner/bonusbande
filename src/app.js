@@ -829,8 +829,6 @@ var IN=0,INMODE="";
 var INTRO=[
 {i:"trophy",v:"deck",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft eine Prämie dafür, dass sie ein Konto eröffnen. Und wirbst du Freunde, gibt es bei vielen Banken noch etwas obendrauf. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen.",note:"<b>Bitte lies jede Seite in Ruhe durch.</b> Hier steht, wie die App funktioniert und wie du keine Prämie verlierst. Es dauert nur zwei Minuten."},
 {i:"todo",v:"none",h:"So geht’s",x:"flow"},
-{i:"cal",v:"cal",h:"Keine Frist mehr verpassen",p:"Unter <b>Fokus</b> siehst du im Kalender alle Fristen auf einen Blick, mit einem Tipp auch als Erinnerung in deinem Google Kalender. Bevor du eine Aktion startest, prüft die App, ob du mitmachen darfst: Alter, Neukunden-Sperren und frühere Konten."},
-{i:"com",v:"orbit",h:"Gemeinsam mehr rausholen",p:"Folge deinen Freunden. Hast du ein Konto eröffnet, trag unter <b>Konto</b> deinen Werbelink ein: Dann können deine Freunde ihn beim Start einer Aktion auswählen. Im Chat fragt ihr euch gegenseitig, und ganz oben in der Community steht, wer letzten Monat am meisten Prämien abgesahnt hat."},
 {i:"shield",v:"pulse",h:"Steuern und Schufa",l:["Prämien unter 256 € im Jahr sind <u>immer steuerfrei</u>. Darüber zahlst du nur Steuern, wenn dein Einkommen über dem Grundfreibetrag liegt. Prämio behält die Grenze im Blick.","Für ein neues Konto fragt die Bank meist bei der Schufa an. Das ist <u>kein negativer Eintrag</u>. Der Score sinkt etwas, nach 12 Monaten sind die Punkte wieder da."]},
 {i:"alert",v:"pulse",h:"Bevor du startest",l:["Wer das Konto zu früh kündigt, <u>muss die Prämie oft zurückzahlen</u>. Prämio zeigt dir, ab wann du kündigen kannst.","Prämio ist keine Bank und berät nicht. <u>Es gelten immer die Bedingungen der Bank.</u> Mach bei der Eröffnung nur wahre Angaben."],more:1}];
 function introEl(){var el=document.getElementById(INMODE==="first"?"ob":"intro");if(!el&&INMODE!=="first"){el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","So funktioniert Prämio");document.body.appendChild(el);bindSwipe(el);}return el;}
@@ -840,11 +838,11 @@ h+='<div class="inbody"><div class="obsp"></div>'+introVis(S0)+'<div class="obh"
 if(S0.p)h+='<p class="obp" style="text-align:center">'+S0.p+'</p>';
 if(S0.note)h+='<div class="innote">'+ic("alert",20,2)+'<span>'+S0.note+'</span></div>';
 if(S0.x==="flow")h+=flowDemo();
-if(S0.l)h+='<ol class="inl'+(S0.p?'':' bul')+'">'+S0.l.map(function(t){return'<li><span>'+t+'</span></li>';}).join("")+'</ol>';
+if(S0.l)h+='<ol class="inl'+(S0.p?'':' bul')+'">'+S0.l.map(function(t,j){return'<li style="--j:'+j+'"><span>'+t+'</span></li>';}).join("")+'</ol>';
 if(S0.more)h+='<button class="lnk2 inmore" data-a="faq">Mehr erfahren: Häufige Fragen '+ic("chev",14)+'</button>';
 h+='<div class="obsp"></div></div>';
 h+='<div class="btns"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
-el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b){b.scrollTop=0;stagger(b);}if(S0.x==="flow")flowShow(0);}
+el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b){b.scrollTop=0;stagger(b);}if(S0.x==="flow"){var fv=el.querySelector(".ivid");if(fv)fv.addEventListener("click",flowTap);flowShow(0);}}
 /* Farbschimmer im Hintergrund von Einführung und Einrichtung */
 function glow(){return'<div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>';}
 /* Kinder nacheinander einblenden */
@@ -858,7 +856,7 @@ if(S0.v==="orbit")return'<div class="ivis iorb" aria-hidden="true"><span class="
 return'<div class="ivis ipulse'+(S0.v==="pulse"&&S0.i==="alert"?' warn':'')+'" aria-hidden="true"><i></i><i></i><span class="inico">'+ic(S0.i,44,1.6)+'</span></div>';}
 /* Kleines Video für die Einführung: einmal durch die ganze App, vom Fokus über eine Aktion bis zum Konto.
    Banken, Beträge und Bedingungen nur aus dem Pool, sonst graue Balken. */
-var FLOW=["<b>Fokus</b>: Hier behältst du den Überblick. Im <b>Kalender</b> siehst du, was ansteht","Unter <b>Aktionen</b> tippst du auf <b>+</b>","Such dir eine Aktion aus und tipp auf <b>Aktion starten</b>","Wähl den <b>Werbelink eines Freundes</b>","Eröffne dein Konto über diesen Link","Konto eröffnet? <b>Nach rechts wischen</b>","Bedingung erfüllt? Auf <b>+</b> tippen","Alles erfüllt? <b>Wieder nach rechts wischen</b>","Aus Versehen? <b>Nach links</b> geht es einen Schritt zurück","Jetzt heißt es <b>warten, bis die Prämie kommt</b>. Prämio erinnert dich","In der <b>Community</b> folgst du Freunden, nutzt ihre Werbelinks und fragt euch im Chat","Unter <b>Konto</b> siehst du, womit du wie viel verdient hast, und behältst deine Konten im Blick"],FLOWT=null,FLOWS=[],FLOWI=0;
+var FLOW=["<b>Fokus</b>: Hier behältst du den Überblick. Im <b>Kalender</b> siehst du, was ansteht","Mit <b>Weitermachen</b> gehst du nacheinander alles durch, was du gerade tun kannst","Unter <b>Aktionen</b> tippst du auf <b>+</b>","Such dir eine Aktion aus und tipp auf <b>Aktion starten</b>","Wähl den <b>Werbelink eines Freundes</b>","Eröffne dein Konto über diesen Link","Konto eröffnet? <b>Nach rechts wischen</b>","Bedingung erfüllt? Auf <b>+</b> tippen","Alles erfüllt? <b>Wieder nach rechts wischen</b>","Aus Versehen? <b>Nach links</b> geht es einen Schritt zurück","Dann heißt es <b>warten</b>: auf die Prämie, aufs Kündigen und bis du wieder Neukunde bist","In der <b>Community</b> folgst du Freunden, nutzt ihre Werbelinks und fragt euch im Chat","Unter <b>Konto</b> siehst du, womit du wie viel verdient hast, und behältst deine Konten im Blick"],FLOWT=null,FLOWS=[],FLOWI=0,FLOWP=false;
 function flowDemo(){var po=pool().filter(function(o){return Number(o.amount)>0;}).sort(function(a,b){return b.amount-a.amount;}).slice(0,3),o0=po[0],bk=o0?esc(o0.bank):"Deine Aktion",bar='<i class="vbar"></i>',dot='<span class="vic">'+ic("todo",14,2)+'</span>',chev=ic("chev",12,2.4),me=o0?mono(o0.bank,COLORS[0],28):dot;
 var hs=o0&&Number(o0.sn)>0&&o0.su,nst=hs?Math.min(Number(o0.sn),30):2,ntp=Math.min(nst,5),cond=hs?esc(o0.sn+" "+o0.su):"Bedingung";
 var row=function(icon,t,sub,cls,rt){return'<div class="vrow'+(cls?' '+cls:'')+'">'+icon+'<div class="vm"><div class="vt">'+t+'</div>'+(sub?'<div class="vs2">'+sub+'</div>':'')+'</div>'+(rt||'')+'</div>';};
@@ -871,6 +869,7 @@ for(var i=0;i<off;i++)cells+='<i></i>';
 for(var k=1;k<=nd;k++)cells+='<i'+(k===d0.getDate()?' class="td"':'')+'>'+k+([3,9,16,23].indexOf((k-d0.getDate()+31)%31)>=0?'<u></u>':'')+'</i>';
 var sc=[
 '<div class="vq">'+bar+'</div><div class="vcal"><div class="vmh">'+d0.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+'</div><div class="vcg">'+cells+'</div></div><div class="vcta">Weitermachen</div>'+nav("cal"),
+'<div class="vq">'+bar+'</div><div class="vcal still"><div class="vmh">'+d0.toLocaleDateString("de-DE",{month:"long",year:"numeric"})+'</div><div class="vcg">'+cells+'</div></div><div class="vcta">Weitermachen</div>'+nav("cal")+'<span class="vtap" style="left:50%;margin-left:-22px;top:236px"></span><div class="vsh late"><div class="vhd">Weitermachen</div><div class="vdk">'+'<div class="vkc"><div class="vbk">'+me+'<div><b>'+bk+'</b>'+(o0?'<small>Prämie '+eur(o0.amount)+'</small>':'')+'</div></div><b class="vkt">Bedingungen erfüllen</b>'+bar+'<span class="vkf">Details öffnen '+chev+'</span></div>'+'<div class="vkc k2"><div class="vbk">'+me+'<div><b>'+bk+'</b>'+(o0?'<small>Prämie '+eur(o0.amount)+'</small>':'')+'</div></div><b class="vkt">Konto-Eröffnung abschließen</b>'+bar+'<span class="vkf">Details öffnen '+chev+'</span></div>'+'</div></div>',
 '<span class="vplus">'+ic("plus",22,2.4)+'</span><div class="vsec">Konto eröffnen</div>'+row(dot,bar,bar)+'<div class="vsec">Bedingungen erfüllen</div>'+row(dot,bar,bar)+nav("todo")+'<span class="vtap" style="left:50%;margin-left:-22px;top:12px"></span>',
 nav("todo")+'<div class="vsh"><div class="vhd">Aktion wählen</div>'+(po.length?po:[0,1,2]).map(function(o,i){return row(o?mono(o.bank,COLORS[i%COLORS.length],28):'<span class="vic"></span>',o?esc(o.bank):bar,o?eur(o.amount)+' Prämie':bar,i===0?'hl':'');}).join("")+'<div class="vbtn">Aktion starten</div></div><span class="vtap" style="left:50%;margin-left:-22px;top:64px"></span><span class="vtap t2" style="left:50%;margin-left:-22px;bottom:12px"></span>',
 nav("todo")+'<div class="vsh"><div class="vhd">Werbelink wählen</div>'+row('<span class="vav">'+ic("com",14,2)+'</span>','Werbelink deines Freundes','',"hl")+row('<span class="vav"></span>',bar,bar)+'<div class="vbtn ghost">Ohne Werbelink weiter</div></div><span class="vtap" style="left:50%;margin-left:-22px;top:64px"></span>',
@@ -879,19 +878,22 @@ sw(true,"Konto eröffnen","Bedingungen erfüllen"),
 nav("todo")+'<div class="vsh"><div class="vbk">'+me+'<div><b>'+bk+'</b>'+(o0?'<small>Prämie '+eur(o0.amount)+'</small>':'')+'</div></div><div class="vcd"><small>Schritt 2 von 4</small><b>Bedingungen erfüllen</b><div class="vcr" data-n="'+nst+'"><span>'+cond+'</span><span class="vcnt">0/'+nst+'</span><span class="vmin">–</span><span class="vstp">'+ic("plus",14,2.4)+'</span></div><p>Hake jede Bedingung ab, sobald sie erfüllt ist.</p></div></div><span class="vtap" style="right:18px;top:142px;animation-iteration-count:'+ntp+';animation-duration:'+(1.8/ntp).toFixed(2)+'s"></span>',
 sw(true,"Bedingungen erfüllen","Auf Prämie warten"),
 sw(false,"Bedingungen erfüllen","Konto eröffnen"),
-'<div class="vsec">Warten</div><div class="vwait"><span class="vclk"><i class="hh"></i><i class="mh"></i></span><b>Bis zur Prämie</b><span class="vgot">'+(o0?'+ '+eur(o0.amount):ic("check",22,2.6))+'</span></div>'+nav("todo"),
+'<div class="vwait"><span class="vclk"><i class="hh"></i><i class="mh"></i><b></b></span><div class="vws">'+[["Bis zur Prämie",""],["Bis zur Kündigung","falls die Bank es verlangt"],["Bis du wieder Neukunde bist",""]].map(function(x,i){return'<div class="vwr" style="--d:'+i+'"><span class="vck">'+ic("check",12,3)+'</span><div><b>'+x[0]+'</b>'+(x[1]?'<small>'+x[1]+'</small>':'')+'</div>'+(i===0&&o0?'<em>+ '+eur(o0.amount)+'</em>':'')+'</div>';}).join("")+'</div></div>'+nav("todo"),
 '<div class="vhd big">Community</div><div class="vpop" style="--d:0">'+row('<span class="vav">'+ic("trophy",14,2)+'</span>','Prämien-Absahner des Monats',bar)+'</div><div class="vpop" style="--d:1"><div class="vsec">Meine Freunde</div><div class="vfr"><span class="vav"></span><span class="vav"></span><span class="vav"></span><span class="vav">'+ic("plus",14,2.4)+'</span></div></div><div class="vpop" style="--d:2">'+row('<span class="vav">'+ic("chat",14,2)+'</span>','Chat',bar)+'</div>'+nav("com"),
 '<div class="vpop vme" style="--d:0"><span class="vav big">'+ic("acc",20,2)+'</span>'+bar+'</div><div class="vpop vbox hl2" style="--d:1"><div class="vsec">Deine Prämien</div><div class="vkv"><span>Neukundenprämien</span>'+bar+'</div><div class="vkv"><span>Werber-Prämien</span>'+bar+'</div><div class="vkv"><b>Mit Prämio verdient</b>'+bar+'</div></div><div class="vpop vbox" style="--d:2"><div class="vsec">Deine Banken</div><div class="vkv"><span>Aktion läuft</span>'+chev+'</div><div class="vkv"><span>Warten bis Kündigung</span>'+chev+'</div><div class="vkv"><span>Alltagskonten</span>'+chev+'</div></div>'+nav("acc")];
-return'<div class="vwrap"><div class="ivid" data-a="flownext" aria-hidden="true">'+sc.map(function(x,i){return'<div class="vsc" data-k="'+i+'">'+x+'</div>';}).join("")+'</div><div class="vcap"></div><div class="vdots" aria-hidden="true">'+FLOW.map(function(){return'<i></i>';}).join("")+'</div></div>';}
+return'<div class="vwrap"><div class="ivid" aria-hidden="true"><span class="vpz"><i></i><i></i></span>'+sc.map(function(x,i){return'<div class="vsc" data-k="'+i+'">'+x+'</div>';}).join("")+'</div><div class="vcap"></div><div class="vdots" aria-hidden="true">'+FLOW.map(function(){return'<i></i>';}).join("")+'</div></div>';}
 function flowStop(){clearTimeout(FLOWT);FLOWS.forEach(clearTimeout);FLOWS=[];}
 function flowShow(k){flowStop();var v=document.querySelector(".ivid");if(!v)return;FLOWI=(k+FLOW.length)%FLOW.length;
-v.querySelectorAll(".vsc").forEach(function(x,i){x.classList.toggle("on",i===FLOWI);});
+v.classList.remove("paused");FLOWP=false;v.querySelectorAll(".vsc").forEach(function(x){x.classList.remove("on");});void v.offsetWidth;v.querySelectorAll(".vsc")[FLOWI].classList.add("on");
 var c=document.querySelector(".vcap");if(c)c.innerHTML='<i class="vnum">'+(FLOWI+1)+'</i><span>'+FLOW[FLOWI]+'</span>';
 document.querySelectorAll(".vdots i").forEach(function(d,i){d.classList.toggle("on",i===FLOWI);});
 /* Bedingung abhaken: Zähler läuft hoch, bis alles erfüllt ist */
 var pt=v.querySelector(".vcr"),cn=pt&&pt.querySelector(".vcnt"),n=pt?Number(pt.getAttribute("data-n")):0;if(cn){cn.textContent="0/"+n;pt.classList.remove("done");
-if(FLOWI===6)for(var j=1;j<=n;j++)(function(j){FLOWS.push(setTimeout(function(){cn.textContent=j+"/"+n;if(j===n)pt.classList.add("done");},500+j*1800/n));})(j);}
-var slow=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;FLOWT=setTimeout(function(){flowShow(FLOWI+1);},slow?5500:4000);}
+if(FLOWI===7)for(var j=1;j<=n;j++)(function(j){FLOWS.push(setTimeout(function(){cn.textContent=j+"/"+n;if(j===n)pt.classList.add("done");},500+j*1800/n));})(j);}
+var slow=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;FLOWT=setTimeout(function(){flowShow(FLOWI+1);},(slow?1500:0)+(FLOWI===10?6500:4000));}
+/* Video antippen: links zurück, rechts weiter, Mitte anhalten bzw. weiterlaufen lassen */
+function flowTap(e){var v=e.currentTarget,r=v.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<1/3){flowShow(FLOWI-1);return;}if(x>2/3){flowShow(FLOWI+1);return;}
+if(FLOWP){flowShow(FLOWI);return;}flowStop();FLOWP=true;v.classList.add("paused");}
 function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
 function endIntro(){flowStop();if(INMODE==="first"){INMODE="";OB=1;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
 function introGo(d){var n=IN+d;if(n<0)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
@@ -1286,7 +1288,6 @@ save();OB++;renderOb();},
 obback:function(){OB=Math.max(0,OB-1);renderOb();},
 obdone:function(){finishOb();},
 intronext:function(){introGo(1);},
-flownext:function(){flowShow(FLOWI+1);},
 introback:function(){introGo(-1);},
 introskip:function(){endIntro();},
 intro:function(){if(!document.getElementById("ov").classList.contains("hide"))closeSheet();startIntro("replay");},faq:openFaq,
