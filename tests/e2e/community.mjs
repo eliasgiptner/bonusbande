@@ -796,8 +796,24 @@ try {
   ok(await toastHas(B.page, "Benachrichtigungen sind aus"), "Benachrichtigungen ausschalten");
   for (let i = 0; i < 30 && (await fake.sql("select 1 from public.push_subscriptions")).rows.length; i++) await new Promise((r) => setTimeout(r, 100));
   ok((await fake.sql("select 1 from public.push_subscriptions")).rows.length === 0, "Gerät ist wieder abgemeldet");
+
   await B.page.click('#sheet [data-a="zinstoggle"]');
   await closeSheet(B.page);
+
+  /* Hinweis „Benachrichtigungen aktivieren“: einmal im Monat, höchstens dreimal */
+  const pushAsk = () => B.page.evaluate(() => JSON.parse(localStorage.getItem("praemien-planer-v2")).pushAsk || null);
+  ok(((await pushAsk()) || {}).n >= 1, "Wer Benachrichtigungen aus hat, bekam den Hinweis schon");
+  const setAsk = (a) => B.page.evaluate((x) => { const s = JSON.parse(localStorage.getItem("praemien-planer-v2")); s.pushAsk = x; localStorage.setItem("praemien-planer-v2", JSON.stringify(s)); }, a);
+  await setAsk({ n: 1, last: "2000-01-01" });
+  await B.page.reload(); await B.page.waitForSelector("nav button");
+  ok(await B.page.waitForFunction(() => /Benachrichtigungen aktivieren\?/.test(document.getElementById("sheet").textContent), null, { timeout: 12000 }).then(() => true, () => false),
+    "Einen Monat später kommt der Hinweis wieder");
+  ok(/blockiert/.test(await sheetText(B.page)), "Blockiert: Hinweis auf die Einstellungen des Handys");
+  ok(((await pushAsk()) || {}).n === 2, "Zählt mit");
+  await closeSheet(B.page);
+  await setAsk({ n: 3, last: "2000-01-01" });
+  await B.page.reload(); await B.page.waitForSelector("nav button"); await B.page.waitForTimeout(5000);
+  ok(!/Benachrichtigungen aktivieren\?/.test(await sheetText(B.page)), "Nach dreimal kommt er nicht mehr");
   await openTab(B.page, "zins");
   ok((await B.page.textContent("#p-zins")).includes("Zinsbank"), "Ben sieht die vom Admin eingetragenen Zinsen");
 
