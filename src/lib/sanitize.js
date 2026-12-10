@@ -117,6 +117,8 @@ export function sanitizeState(s) {
     out._sync = { uid: s._sync.uid, version: int(s._sync.version, 0, 9e15), dirty: !!s._sync.dirty };
   }
   if (date(s.spAsk)) out.spAsk = date(s.spAsk);
+  /* Hinweis „Benachrichtigungen aktivieren“: wie oft schon und wann zuletzt (lib/pushask.js) */
+  if (s.pushAsk && typeof s.pushAsk === "object" && !Array.isArray(s.pushAsk)) out.pushAsk = { n: int(s.pushAsk.n, 0, 3), last: date(s.pushAsk.last) };
   /* Erhaltene Werber-Prämien (eigene Liste, auch für außerhalb der App Geworbene) */
   const WPID = /^[A-Za-z0-9_-]{1,100}$/;
   const wp = (Array.isArray(s.wp) ? s.wp : []).slice(0, 500).filter((w) => w && typeof w === "object" && WPID.test(String(w.id || "")) && String(w.bank || "").trim())

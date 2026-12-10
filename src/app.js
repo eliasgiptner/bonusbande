@@ -11,6 +11,7 @@ import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
 import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders, pushReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
 import { spendeBetrag, paypalLink, SPENDE_IBAN, spendeFaellig } from "./lib/spende.js";
+import { pushAskDue, pushAskNext } from "./lib/pushask.js";
 import { withRefParts, refMet, refDue, REF_WHEN, pauseLead, pauseDate, openReferrals, wpAskDate, WP_ASKS } from "./lib/werber.js";
 var C=CM.C;
 
@@ -422,6 +423,15 @@ var k=await pushPublicKey();if(!k){toast("Benachrichtigungen sind noch nicht gan
 var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
 if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(k)});
 await pushSave(sub.toJSON());toast("Benachrichtigungen sind an.");}
+/* Wer Benachrichtigungen aus hat: einmal im Monat darauf hinweisen, höchstens dreimal (lib/pushask.js) */
+var PUSHASKED=false;
+async function pushErinnerung(){if(PUSHASKED)return;if(!S.profile.onboarded||!currentUser()||!pushSupported()||!pushAskDue(S.pushAsk,todayIso))return;
+try{if(await pushSub())return;}catch(e){return;}if(PUSHASKED||!document.getElementById("ov").classList.contains("hide"))return;PUSHASKED=true;
+S.pushAsk=pushAskNext(S.pushAsk,todayIso);save();var blk=Notification.permission==="denied";
+var h='<div style="text-align:center;padding:10px 8px 0"><span class="ico ac" style="width:68px;height:68px;margin:0 auto">'+ic("bell",32,2)+'</span><h1 style="margin:16px 0 6px">Benachrichtigungen aktivieren?</h1><p style="color:var(--mu);margin:0">Dann erinnert dich Prämio an Fristen und offene Bedingungen, und du erfährst, wenn Freunde dir schreiben. So verpasst du keine Prämie.</p></div>';
+if(blk)h+='<p class="note" style="text-align:center">Sie sind gerade blockiert. Erlaube Benachrichtigungen für Prämio in den Einstellungen deines Handys.</p><div class="btns"><button class="btn pri" data-a="close">Okay</button></div>';
+else h+='<div class="btns"><button class="btn" data-a="close">Später</button><button class="btn pri" data-a="pushask">Aktivieren</button></div>';
+sheet(h);}
 async function pushOff(){var sub=await pushSub();if(!sub)return;var ep=sub.endpoint;await sub.unsubscribe().catch(function(){});if(currentUser())await pushForget(ep).catch(function(){});}
 function b64u(s){var p="=".repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,"+").replace(/_/g,"/")),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a;}
 function setOpen(){return !!document.getElementById("setx")&&!document.getElementById("ov").classList.contains("hide");}
@@ -1235,6 +1245,7 @@ authm:function(v){var e=document.getElementById("aem");if(e)AUTHE=e.value;AUTHM=
 login:function(){sheet(authHtml("sheet"));},
 logout:function(){doLogout();},
 delacc:function(){doDelete();},
+pushask:async function(v,b){if(b.disabled)return;b.disabled=true;try{await pushOn();}catch(e){console.warn(e);toast("Hat nicht geklappt: "+niceError(e));}finally{b.disabled=false;closeSheet();}},
 pushtoggle:async function(v,b){if(b.disabled)return;b.disabled=true;try{if(await pushSub()){await pushOff();toast("Benachrichtigungen sind aus.");}else await pushOn();}catch(e){console.warn(e);toast("Hat nicht geklappt: "+niceError(e));}finally{b.disabled=false;pushShow();}},
 zinstoggle:function(){S.profile.zins=!S.profile.zins;save();buildNav();renderAcc();if(setOpen())openSettings(true);toast(S.profile.zins?"Zinshopping-Tab ist jetzt in der Leiste.":"Zinshopping-Tab ausgeblendet.");},
 tgopen:function(v){openTg(v);},
@@ -1374,7 +1385,7 @@ async function doDelete(){try{await pushSub().then(function(x){if(x)return x.uns
 /* Community-Daten (Pool, Zinsen, Freunde, Ranking) neu laden. Höchstens einmal pro halbe Minute. */
 var COMM_AT=0,COMM_BUSY=false;
 async function syncCommunity(force){if(COMM_BUSY||!navigator.onLine)return;if(!force&&Date.now()-COMM_AT<30000)return;COMM_BUSY=true;
-try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();setTimeout(wpErinnerung,1200);if(QADM){QADM=false;if(C.admin)openAdmin();}}
+try{await CM.refreshAll();COMM_AT=Date.now();catchUpDone();syncPauses();buildNav();if(document.getElementById("ov").classList.contains("hide"))render();setTimeout(function(){if(!wpErinnerung())setTimeout(pushErinnerung,2500);},1200);if(QADM){QADM=false;if(C.admin)openAdmin();}}
 catch(e){console.warn("Community",e);}finally{COMM_BUSY=false;}}
 function adminDo(fn,msg){fn().then(function(){toast(msg);return CM.loadPublic();}).then(openAdmin).catch(function(e){toast(niceError(e));});}
 /* Text teilen (Handy: Teilen-Menü), sonst in die Zwischenablage */
