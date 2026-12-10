@@ -273,6 +273,22 @@ try {
   ok((await waitRow("select 1 from public.openings e join public.profiles p on p.id = e.user_id where p.first_name = 'Anna'")).length === 1, "Eröffnung in der Datenbank");
   ok((await fake.sql("select 1 from public.completions")).rows.length === 0, "Teilen zählt noch nicht als geschafft");
   await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  /* Auch bei einer eigenen Aktion (ohne Pool) kommt nach „Konto eröffnet“ die Seite „Werben bei …“ */
+  await A.page.click('.add[data-a="offers"]');
+  await A.page.click('#sheet [data-a="custom"]');
+  await A.page.fill('#sheet [data-f="bank"]', "Eigenbank");
+  await A.page.fill('#sheet [data-f="amount"]', "50");
+  await A.page.click('#sheet [data-a="save"]');
+  await openTab(A.page, "todo");
+  await swipe(A.page, "Eigenbank", 1);
+  ok(await A.page.waitForSelector('#sheet [data-a="brefsave"][data-v="Eigenbank"]', { timeout: 5000 }).then(() => true, () => false) && (await sheetText(A.page)).includes("Konto eröffnet"),
+    "Eigene Aktion: nach „Konto eröffnet“ direkt die Werbelink-Seite der Bank");
+  await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await swipe(A.page, "Eigenbank", -1); await swipe(A.page, "Eigenbank", 1);
+  ok(await A.page.waitForSelector('#sheet [data-a="brefsave"][data-v="Eigenbank"]', { timeout: 5000 }).then(() => true, () => false), "Zurück und wieder eröffnet: Seite kommt wieder");
+  await closeSheet(A.page); await A.page.waitForSelector("#ov.hide", { state: "attached" });
+  await swipe(A.page, "Eigenbank", -1); await swipe(A.page, "Eigenbank", -1);
+  ok(await A.page.locator("#p-todo .swr", { hasText: "Eigenbank" }).count() === 0, "Eigene Aktion wieder entfernt");
   const stepOnce = async () => { await A.page.click('#sheet [data-a="step"]'); await A.page.waitForTimeout(200); };
   await A.page.locator("#p-todo .it", { hasText: "Testbank" }).click();
   ok(await A.page.locator('#sheet [data-a="step"]').count() === 1 && (await A.page.textContent("#sheet")).includes("Sind alle 3 geschafft"), "Bedingungen: Hinweis, erst alle Schritte abzuhaken");
