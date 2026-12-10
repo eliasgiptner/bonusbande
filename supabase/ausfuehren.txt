@@ -2,6 +2,3 @@
 # Daraus baut "npm run sql" die Datei supabase/ausfuehren.sql (alles in einem).
 # Neue SQL-Datei? Hier unten anhängen und "npm run sql" laufen lassen.
 # Ist alles gelaufen? Die Zeilen löschen und "npm run sql" laufen lassen.
-supabase/migrations/0021_werbe_code.sql
-supabase/daten/werbe_arten_2026-12d.sql
-supabase/migrations/0022_profil_bilanz.sql

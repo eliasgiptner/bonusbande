@@ -58,6 +58,13 @@ try {
   await page.click("#ov", { position: { x: 10, y: 10 } });
   await page.waitForSelector("#ov.hide", { state: "attached" });
   ok(!(await page.textContent("#ob")).includes("ohne Konto") && await page.locator('#ob [data-a="obnext"]').count() === 0, "Ohne Konto geht es nicht weiter");
+  for (const [v, t] of [["impressum", "Impressum"], ["datenschutz", "Datenschutz"]]) {
+    await page.click('#ob .legall [data-a="legal"][data-v="' + v + '"]');
+    await page.waitForSelector("#sheet .legal");
+    ok((await page.textContent("#sheet h1")).includes(t) && (await page.textContent("#sheet .legal")).length > 200, t + " ist schon vor dem Anmelden erreichbar");
+    await page.click("#ov", { position: { x: 10, y: 10 } });
+    await page.waitForSelector("#ov.hide", { state: "attached" });
+  }
   console.log("Einführung");
   await page.fill("#aem", "smoke@example.com");
   await page.fill("#apw", "Test-Passwort-123");

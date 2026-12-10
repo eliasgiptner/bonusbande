@@ -1338,6 +1338,8 @@ h+='<label for="aem">E-Mail</label><input id="aem" type="email" autocomplete="em
 h+='<div style="text-align:right;margin-top:8px"><button class="inl" style="font-weight:500;font-size:14px" data-a="forgot">Passwort vergessen?</button></div>';
 h+='<p class="note" id="aerr" style="color:var(--no)" role="alert"></p>'+(ob?'<div class="obsp"></div>':'')+'<div class="btns"><button class="btn pri" id="abtn" data-a="auth" data-v="'+ctx+'">'+(up?'Konto erstellen':'Anmelden')+'</button></div>';
 h+='<div style="text-align:center;margin-top:'+(ob?'10':'18')+'px"><button class="inl" style="color:var(--mu);font-weight:500;font-size:14px" data-a="authhelp">'+ic("help",15).replace('class="i"','class="i" style="display:inline-block;vertical-align:-3px;margin-right:5px"')+'Probleme beim Anmelden? Schreib uns</button></div>';
+/* Impressum und Datenschutz müssen ohne Konto erreichbar sein (Impressumspflicht, Info vor dem Erheben der Daten). */
+h+='<div class="legall"><button class="inl" data-a="legal" data-v="impressum">Impressum</button><span>·</span><button class="inl" data-a="legal" data-v="datenschutz">Datenschutz</button></div>';
 return h;}
 /* Hilfe vor dem Anmelden: ohne Konto geht der Chat mit dem Team nicht, deshalb per E-Mail */
 function openAuthHelp(){var em=(document.getElementById("aem")||{}).value||AUTHE;
