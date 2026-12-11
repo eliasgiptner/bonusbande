@@ -107,6 +107,9 @@ try {
     ok(seen[8].includes("warten") && await page.locator('#ob .vsc[data-k="10"] .vwr').count() === 3 && (await page.textContent('#ob .vsc[data-k="10"]')).includes("wieder Neukunde"), "Warten: Prämie, Kündigung, wieder Neukunde");
     ok(seen[9].includes("Community") && seen[10].includes("Konto") && seen[10].includes("verdient"), "Am Ende: Community und Konto mit dem Verdienst");
     ok(await page.locator("#ob .vsc.on .vnav .on", { hasText: "Konto" }).count() === 1, "Letzte Szene zeigt den Tab Konto");
+    ok(await page.locator("#ob .vsc.on .vbox.hl2").count() === 1 && await page.locator("#ob .vsc.on .vbox.hl3").count() === 1, "Konto: erst „Deine Prämien“, dann „Deine Banken“ hervorgehoben");
+    ok(await page.evaluate(() => [...document.querySelectorAll("#ob .vsw")].every((w) => { const c = w.querySelector(".vcard").getBoundingClientRect(), r = w.getBoundingClientRect(); return Math.abs(r.height - c.height) < 1 && Math.abs(r.left - c.left) < 1; })),
+      "Wischen in beide Richtungen: Hintergrund genau so groß wie die Zeile, nichts ragt an den Rändern hervor");
     ok(await page.locator('#ob .vsc .vcr', { hasText: "3 Geldeingänge" }).count() === 1, "Bedingung im Video kommt aus dem Pool");
     const t = await page.textContent("#ob .inbody");
     ok(!t.includes("Nach rechts wischen = nächster Schritt") && !t.includes("Rückgängig"), "Kein langer Wisch-Text mehr unter dem Video");
