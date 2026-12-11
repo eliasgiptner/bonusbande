@@ -8,7 +8,7 @@ import { sanitizeState } from "./lib/sanitize.js";
 import { initAuth, currentUser, signUp, signIn, signOut, deleteAccount, saveProfile, nameFree, pushPublicKey, pushSave, pushForget, pull, push, pickPrivate, PRIVATE_KEYS, niceError, resetPassword, changePassword, RECOVERY, LINK_ERROR } from "./lib/cloud.js";
 import * as CM from "./lib/community.js";
 import { feeText, feeShort, feeForAge, feeKnown } from "./lib/fee.js";
-import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders, pushReminders } from "./lib/parts.js";
+import { TYPES as PTYPES, normParts, partLabel, partWhen, partsState, isCheck, partReminders, partsDueNow, pushReminders } from "./lib/parts.js";
 import { IMPRESSUM, DATENSCHUTZ, OWNER } from "./lib/legal.js";
 import { spendeBetrag, paypalLink, SPENDE_IBAN, spendeFaellig } from "./lib/spende.js";
 import { pushAskDue, pushAskNext } from "./lib/pushask.js";
@@ -208,7 +208,7 @@ document.getElementById("p-cal").innerHTML=h;}
 /* Was man jetzt tun kann: als Karteikarten zum Durchblättern */
 function todos(){var r=[];S.items.forEach(function(a){var t=null,d=null,x="";
 if(a.stage===0){t="Konto-Eröffnung abschließen";d=a.open;x=refOf(a)?"Über "+refOf(a).name+" eröffnen":"";}
-else if(a.stage===1){t="Bedingungen erfüllen";d=a.frist;}
+else if(a.stage===1&&partsDueNow(a.parts,a.pd,a.opened,todayIso,a.pdt)){t="Bedingungen erfüllen";d=a.frist;}
 else if(a.stage===2&&a.payout&&a.payout<=todayIso){t="Prüfen, ob die Prämie da ist";d=a.payout;}
 else if(a.stage===3&&a.cancel&&a.cancel<=todayIso){t="Konto kündigen";d=a.cancel;}
 if(t)r.push({a:a,t:t,d:d,x:x});});

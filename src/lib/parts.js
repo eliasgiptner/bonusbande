@@ -127,13 +127,29 @@ function shortLabel(p) {
 /**
  * Erinnerungen für die einzelnen Bedingungen, solange sie noch offen sind.
  * Baustein "je Monat": eine Erinnerung in jedem noch offenen Monat, frühestens ab Beginn des Zeitraums
- * und ab heute. Tag im Monat: der Tag, an dem zuletzt „+“ gedrückt wurde (`pdt`), sonst der 20., aber
- * nie später als 4 Tage vor Monatsende, damit es nicht erst am letzten Tag stressig wird.
+ * und ab heute, immer am Ersten des Monats (ist der Erste im laufenden Monat schon vorbei: heute).
  * Wurde „+“ schon in diesem Monat gedrückt, ist dieser Monat geschafft: Die Erinnerung beginnt im nächsten.
  * Sonst eine Erinnerung 2 Tage vor dem letzten Tag des Bausteins (bzw. `fallback`, die Frist der ganzen Aktion).
  * @param pdt pdt[i] = Tag (JJJJ-MM-TT), an dem bei Baustein i zuletzt „+“ gedrückt wurde (optional)
  * @returns [{date:"JJJJ-MM-TT", label, i}]
  */
+/* Monatliche Bedingung in dem Monat von `day` schon abgehakt (letztes „+“ in pdt) */
+function doneThisMonth(done, last, day) { return done > 0 && DATE_RE.test(last || "") && last.slice(0, 7) === day.slice(0, 7); }
+
+/** Gibt es bei den Bausteinen gerade etwas zu tun? Offene Bedingungen zählen, außer monatliche,
+ *  die in diesem Monat schon erfüllt sind oder deren erster Monat noch nicht begonnen hat.
+ *  Ohne Bausteine: true (dann weiß die App es nicht besser). */
+export function partsDueNow(parts, pd, opened, today, pdt) {
+  if (!Array.isArray(parts) || !parts.length) return true;
+  return parts.some((p, i) => {
+    const done = Math.min(Number((pd || [])[i]) || 0, p.n);
+    if (p.n - done <= 0) return false;
+    if (!p.mon) return true;
+    if (opened && iso(addM(opened, (p.ab_m || 1) - 1)).slice(0, 7) > today.slice(0, 7)) return false;
+    return !doneThisMonth(done, (pdt || [])[i], today);
+  });
+}
+
 export function partReminders(parts, pd, opened, today, fallback, pdt) {
   const r = [];
   if (!Array.isArray(parts) || !opened) return r;
@@ -146,14 +162,13 @@ export function partReminders(parts, pd, opened, today, fallback, pdt) {
     if (p.mon) {
       const start = iso(addM(opened, (p.ab_m || 1) - 1));
       let from = start > today ? start : today;
-      const last = DATE_RE.test((pdt || [])[i] || "") ? pdt[i] : "";
       /* Diesen Monat schon erledigt: erst im nächsten Monat wieder erinnern */
-      if (done > 0 && last && last.slice(0, 7) === from.slice(0, 7)) { const n1 = new Date(from + "T00:00:00"); from = iso(new Date(n1.getFullYear(), n1.getMonth() + 1, 1)); }
-      const day = last ? Number(last.slice(8, 10)) : 20;
+      if (doneThisMonth(done, (pdt || [])[i], from)) { const n1 = new Date(from + "T00:00:00"); from = iso(new Date(n1.getFullYear(), n1.getMonth() + 1, 1)); }
+      /* Erinnerung immer am Ersten des Monats; im laufenden Monat (Erster schon vorbei) heute */
       let m = new Date(from + "T00:00:00"); m.setDate(1);
       for (let k = 0; k < left; k++) {
         const y = m.getFullYear(), mo = m.getMonth();
-        let d = iso(new Date(y, mo, Math.min(day, new Date(y, mo + 1, 0).getDate() - 4)));
+        let d = iso(new Date(y, mo, 1));
         if (d < from) d = from;
         if (due && d > due) break;
         r.push({ date: d, label: shortLabel(p) + " (" + (done + k + 1) + " von " + p.n + ")" + opt, i });
