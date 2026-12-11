@@ -86,10 +86,14 @@ try {
       const g = await page.evaluate(() => { const h = document.querySelector("#ob .obh").getBoundingClientRect(), v = document.querySelector("#ob .ivid").getBoundingClientRect(); return v.top - h.bottom; });
       ok(g >= 14, `Abstand zwischen Überschrift und Video wie bei Text (${Math.round(g)} px)`);
     }
-    await page.waitForFunction(() => /Weitermachen/.test(document.querySelector("#ob .vcap").textContent), null, { timeout: 7000 });
-    ok(await page.locator("#ob .vsc.on .vkc").count() === 2, "Video läuft von selbst weiter: Weitermachen zeigt, was gerade ansteht");
+    ok(await page.locator("#ob .btns.wait").count() === 1 && !(await page.locator('#ob [data-a="intronext"]').isVisible()), "„Weiter“ ist erst versteckt");
     const box = await page.locator("#ob .ivid").boundingBox();
+    ok(box.width >= 330, `Video ist größer (${Math.round(box.width)} px breit)`);
+    await page.waitForTimeout(5600);
+    ok((await cap()).includes("Fokus") && await page.evaluate(() => document.querySelectorAll("#ob .vsc")[0].classList.contains("on")), "Szene läuft nach einer Pause von vorn, statt von selbst weiterzuspringen");
     const tap = (where) => page.mouse.click(box.x + (where === "l" ? 20 : where === "r" ? box.width - 20 : box.width / 2), box.y + 100);
+    await tap("r");
+    ok((await cap()).includes("Weitermachen") && await page.locator("#ob .vsc.on .vkc").count() === 2, "Rechts antippen: Weitermachen zeigt, was gerade ansteht");
     await tap("r");
     ok((await cap()).includes("Aktionen") && await page.locator("#ob .vsc.on .vplus").count() === 1, "Rechts antippen springt weiter: Plus oben in der Mitte unter Aktionen");
     await tap("l");
@@ -108,6 +112,9 @@ try {
     ok(seen[9].includes("Community") && seen[10].includes("Konto") && seen[10].includes("verdient"), "Am Ende: Community und Konto mit dem Verdienst");
     ok(await page.locator("#ob .vsc.on .vnav .on", { hasText: "Konto" }).count() === 1, "Letzte Szene zeigt den Tab Konto");
     ok(await page.locator("#ob .vsc.on .vbox.hl2").count() === 1 && await page.locator("#ob .vsc.on .vbox.hl3").count() === 1, "Konto: erst „Deine Prämien“, dann „Deine Banken“ hervorgehoben");
+    ok(await page.locator("#ob .btns.wait").count() === 1, "In der letzten Szene ist „Weiter“ noch versteckt");
+    await page.waitForSelector('#ob .btns:not(.wait) [data-a="intronext"]', { timeout: 7000 });
+    ok(true, "Ist die letzte Szene durch, erscheint „Weiter“");
     ok(await page.evaluate(() => [...document.querySelectorAll("#ob .vsw")].every((w) => { const c = w.querySelector(".vcard").getBoundingClientRect(), r = w.getBoundingClientRect(); return Math.abs(r.height - c.height) < 1 && Math.abs(r.left - c.left) < 1; })),
       "Wischen in beide Richtungen: Hintergrund genau so groß wie die Zeile, nichts ragt an den Rändern hervor");
     ok(await page.locator('#ob .vsc .vcr', { hasText: "3 Geldeingänge" }).count() === 1, "Bedingung im Video kommt aus dem Pool");

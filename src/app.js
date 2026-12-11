@@ -834,14 +834,14 @@ var INTRO=[
 function introEl(){var el=document.getElementById(INMODE==="first"?"ob":"intro");if(!el&&INMODE!=="first"){el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","So funktioniert Prämio");document.body.appendChild(el);bindSwipe(el);}return el;}
 function renderIntro(){flowStop();var el=introEl(),S0=INTRO[IN],last=IN===INTRO.length-1;
 var h='<div class="obin intro">'+glow()+'<div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k<=IN?' class="on"':'')+'><b></b></i>';}).join("")+'</div><div class="intop">'+(IN>0?'<button class="lnk" data-a="introback">'+ic("back",18)+' Zurück</button>':'<span></span>')+(last?'<span></span>':'<button class="lnk" data-a="introskip">Überspringen</button>')+'</div>';
-h+='<div class="inbody"><div class="obsp"></div>'+introVis(S0)+'<div class="obh" style="text-align:center">'+S0.h+'</div>';
+h+='<div class="inbody'+(S0.x==="flow"?' flowp':'')+'"><div class="obsp"></div>'+introVis(S0)+'<div class="obh" style="text-align:center">'+S0.h+'</div>';
 if(S0.p)h+='<p class="obp" style="text-align:center">'+S0.p+'</p>';
 if(S0.note)h+='<div class="innote">'+ic("alert",20,2)+'<span>'+S0.note+'</span></div>';
 if(S0.x==="flow")h+=flowDemo();
 if(S0.l)h+='<ol class="inl'+(S0.p?'':' bul')+'">'+S0.l.map(function(t,j){return'<li style="--j:'+j+'"><span>'+t+'</span></li>';}).join("")+'</ol>';
 if(S0.more)h+='<button class="lnk2 inmore" data-a="faq">Mehr erfahren: Häufige Fragen '+ic("chev",14)+'</button>';
 h+='<div class="obsp"></div></div>';
-h+='<div class="btns"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
+h+='<div class="btns'+(S0.x==="flow"&&!flowSeen()?' wait':'')+'"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
 el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b){b.scrollTop=0;stagger(b);}if(S0.x==="flow"){var fv=el.querySelector(".ivid");if(fv)fv.addEventListener("click",flowTap);flowShow(0);}}
 /* Farbschimmer im Hintergrund von Einführung und Einrichtung */
 function glow(){return'<div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>';}
@@ -881,7 +881,7 @@ sw(false,"Bedingungen erfüllen","Konto eröffnen"),
 '<div class="vwait"><span class="vclk"><i class="hh"></i><i class="mh"></i><b></b></span><div class="vws">'+[["Bis zur Prämie",""],["Bis zur Kündigung","falls die Bank es verlangt"],["Bis du wieder Neukunde bist",""]].map(function(x,i){return'<div class="vwr" style="--d:'+i+'"><span class="vck">'+ic("check",12,3)+'</span><div><b>'+x[0]+'</b>'+(x[1]?'<small>'+x[1]+'</small>':'')+'</div>'+(i===0&&o0?'<em>+ '+eur(o0.amount)+'</em>':'')+'</div>';}).join("")+'</div></div>'+nav("todo"),
 '<div class="vhd big">Community</div><div class="vpop" style="--d:0">'+row('<span class="vav">'+ic("trophy",14,2)+'</span>','Prämien-Absahner des Monats',bar)+'</div><div class="vpop" style="--d:1"><div class="vsec">Meine Freunde</div><div class="vfr"><span class="vav"></span><span class="vav"></span><span class="vav"></span><span class="vav">'+ic("plus",14,2.4)+'</span></div></div><div class="vpop" style="--d:2">'+row('<span class="vav">'+ic("chat",14,2)+'</span>','Chat',bar)+'</div>'+nav("com"),
 '<div class="vpop vme" style="--d:0"><span class="vav big">'+ic("acc",20,2)+'</span>'+bar+'</div><div class="vpop vbox hl2" style="--d:1"><div class="vsec">Deine Prämien</div><div class="vkv"><span>Neukundenprämien</span>'+bar+'</div><div class="vkv"><span>Werber-Prämien</span>'+bar+'</div><div class="vkv"><b>Mit Prämio verdient</b>'+bar+'</div></div><div class="vpop vbox hl3" style="--d:2"><div class="vsec">Deine Banken</div><div class="vkv"><span>Aktion läuft</span>'+chev+'</div><div class="vkv"><span>Warten bis Kündigung</span>'+chev+'</div><div class="vkv"><span>Alltagskonten</span>'+chev+'</div></div>'+nav("acc")];
-return'<div class="vwrap"><div class="ivid" aria-hidden="true"><span class="vpz"><i></i><i></i></span>'+sc.map(function(x,i){return'<div class="vsc" data-k="'+i+'">'+x+'</div>';}).join("")+'</div><div class="vcap"></div><div class="vdots" aria-hidden="true">'+FLOW.map(function(){return'<i></i>';}).join("")+'</div></div>';}
+return'<div class="vwrap"><div class="ivid" aria-hidden="true"><span class="vpz"><i></i><i></i></span>'+sc.map(function(x,i){return'<div class="vsc" data-k="'+i+'">'+x+'</div>';}).join("")+'</div><div class="vcap"></div><div class="vdots" aria-hidden="true">'+FLOW.map(function(){return'<i></i>';}).join("")+'</div><p class="vhint">Rechts tippen: weiter · links: zurück · Mitte: Pause</p></div>';}
 function flowStop(){clearTimeout(FLOWT);FLOWS.forEach(clearTimeout);FLOWS=[];}
 function flowShow(k){flowStop();var v=document.querySelector(".ivid");if(!v)return;FLOWI=(k+FLOW.length)%FLOW.length;
 v.classList.remove("paused");FLOWP=false;v.querySelectorAll(".vsc").forEach(function(x){x.classList.remove("on");});void v.offsetWidth;v.querySelectorAll(".vsc")[FLOWI].classList.add("on");
@@ -890,13 +890,17 @@ document.querySelectorAll(".vdots i").forEach(function(d,i){d.classList.toggle("
 /* Bedingung abhaken: Zähler läuft hoch, bis alles erfüllt ist */
 var pt=v.querySelector(".vcr"),cn=pt&&pt.querySelector(".vcnt"),n=pt?Number(pt.getAttribute("data-n")):0;if(cn){cn.textContent="0/"+n;pt.classList.remove("done");
 if(FLOWI===7)for(var j=1;j<=n;j++)(function(j){FLOWS.push(setTimeout(function(){cn.textContent=j+"/"+n;if(j===n)pt.classList.add("done");},500+j*1800/n));})(j);}
-var slow=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;FLOWT=setTimeout(function(){flowShow(FLOWI+1);},(slow?1500:0)+(FLOWI===10?6500:FLOWI===12?5000:4000));}
+var slow=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,D=slow?1500:FLOWI===10?6300:FLOWI===12?4800:3600;
+/* Nach der letzten Szene erscheint „Weiter“; jede Szene startet nach einer kurzen Pause von vorn */
+if(FLOWI===FLOW.length-1&&!flowSeen())FLOWS.push(setTimeout(function(){flowSeen(1);var b=document.querySelector(".btns.wait");if(b)b.classList.remove("wait");},D));
+if(!slow)FLOWT=setTimeout(function(){flowShow(FLOWI);},D+1200);}
+function flowSeen(set){try{if(set)localStorage.setItem("praemio-video","1");return localStorage.getItem("praemio-video")==="1";}catch(e){return !!set;}}
 /* Video antippen: links zurück, rechts weiter, Mitte anhalten bzw. weiterlaufen lassen */
 function flowTap(e){var v=e.currentTarget,r=v.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<1/3){flowShow(FLOWI-1);return;}if(x>2/3){flowShow(FLOWI+1);return;}
 if(FLOWP){flowShow(FLOWI);return;}flowStop();FLOWP=true;v.classList.add("paused");}
 function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
 function endIntro(){flowStop();if(INMODE==="first"){INMODE="";OB=1;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
-function introGo(d){var n=IN+d;if(n<0)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
+function introGo(d){var n=IN+d;if(n<0)return;if(d>0&&INTRO[IN].x==="flow"&&!flowSeen())return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
 /* Wischen nach links/rechts blättert in der Einführung */
 function bindSwipe(el){var x0=null,y0=0;el.addEventListener("touchstart",function(e){if(!INMODE)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
 el.addEventListener("touchend",function(e){if(!INMODE||x0==null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)introGo(dx<0?1:-1);},{passive:true});}

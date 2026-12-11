@@ -549,8 +549,8 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .vkv .vbar{width:36px;margin:0}.vkv svg{color:var(--mu)}
 .vsc.on .vbox.hl2{animation:vpop .45s ease .9s both,vhlo 1.6s ease 1.3s both}
 @keyframes vhlo{0%{box-shadow:inset 0 0 0 0 var(--ac)}15%,80%{box-shadow:inset 0 0 0 2px var(--ac)}100%{box-shadow:inset 0 0 0 0 var(--ac)}}
-.vsc.on .vbox.hl3{animation:vpop .45s ease 1.7s both,vhl 1.6s ease 2.6s forwards}
-.vcap{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:16px;min-height:76px;font-size:17px;line-height:1.4;color:var(--ink);text-align:left}
+.vsc.on .vbox.hl3{animation:vpop .45s ease 1.7s both,vhlo 1.8s ease 2.6s both}
+.vcap{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:26px;min-height:76px;font-size:16px;line-height:1.4;color:var(--ink);text-align:left}
 .vcap .vnum{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;display:flex;align-items:center;justify-content:center}
 .vdots{display:flex;gap:5px;justify-content:center;margin-top:6px}
 .vdots i{width:6px;height:6px;border-radius:50%;background:var(--fill)}.vdots i.on{background:var(--ac)}
@@ -581,5 +581,10 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .inbody,#ob,#intro{scrollbar-width:none}.inbody::-webkit-scrollbar,#ob::-webkit-scrollbar,#intro::-webkit-scrollbar{display:none}
 .intro .inbody .inl li{animation:lin .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--j,0)*.15s)}
 @keyframes lin{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.vhint{margin:10px 0 0;text-align:center;font-size:11px;color:var(--mu)}
+.inbody.flowp>.obsp:first-child{flex:0 0 2px;min-height:2px}
+@media (min-width:365px){.vwrap{zoom:1.08}}
+@media (min-width:385px){.vwrap{zoom:1.15}}
+.btns .btn{transition:opacity .35s}.btns.wait .btn{opacity:0;visibility:hidden}
 @media (prefers-reduced-motion:reduce){.vsc{transition:none}.vsc.on .vsh,.vsc.on .vtap,.vsc.on .vcard,.vsc.on .vrow.hl,.vsc.on .vnext b,.vsc.on .vcal,.vsc.on .vcg u,.vsc.on .vplus,.vsc.on .vnav svg,.vsc.on .vclk i,.vsc.on .vwr,.vsc.on .vck,.vsc.on .vwr em,.vsc.on .vsh.late,.vsc.on .vkc,.vsc.on .vsw .vbg,.intro .inbody .inl li,.vsc.on .vpop,.vsc.on .vbox.hl2,.vsc.on .vbox.hl3{animation:none!important}.vsc .vsh{transform:none}.vsc .vsw.fwd .vcard{transform:translateX(62%)}.vsc .vsw.bwd .vcard{transform:translateX(-46%)}.vsc .vrow.hl,.vsc .vbox.hl2,.vsc .vbox.hl3{box-shadow:inset 0 0 0 2px var(--ac)}.vsc .vpop,.vsc .vwr em,.vsc .vsw .vbg{opacity:1}.vsc .vck{background:var(--ok);color:var(--bg)}.vsc .vsh.late{transform:none}}
 .legall{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--mu)}.legall .inl{color:var(--mu);font-weight:500;font-size:13px}
