@@ -74,6 +74,12 @@ try {
   ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Nach dem Registrieren: Einführung beginnt mit Willkommen");
   ok((await page.textContent(".innote")).includes("Bitte lies jede Seite"), "Erste Seite: Hinweis, alles zu lesen");
   ok(await page.locator("#ob .obd").count() === 0 && (await page.textContent("#ob .obstep")).includes("Schritt 2 von 11") && await page.locator("#ob .obbar").count() === 1, "Neu hier: keine vier Balken, dieselbe Schrittanzeige wie in der Einrichtung");
+  ok(await page.locator('#ob [data-a="introskip"]').count() === 0 && await page.locator("#ob .intop").count() === 0, "Oben kein Zurück und kein Überspringen: Die Einführung wird ganz durchgegangen");
+  ok(await page.locator('#ob .btns [data-a="introback"]').isVisible() && await page.locator('#ob .btns [data-a="intronext"]').isVisible(), "Unten zwei Knöpfe: Zurück und Weiter");
+  await page.click('#ob [data-a="introback"]');
+  ok(await page.locator('#ob [data-a="obnext"]').count() === 1 && (await page.textContent("#ob .obstep")).includes("Schritt 1 von 11"), "Zurück auf der ersten Seite führt zum Anmelde-Schritt");
+  await page.click('#ob [data-a="obnext"]');
+  await page.waitForSelector('#ob .innote');
   {
     const t = await page.textContent("#ob .inbody");
     ok(!t.includes("Aktionen im Pool") && !t.includes("Prämie für ein Konto") && !/\d+ bis \d+ €/.test(t), "Erste Seite: keine Zahlen-Kacheln und keine Spanne „100 bis 250 €“");
@@ -145,10 +151,14 @@ try {
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#ob .inl li")).animationName) === "lin", "Felder gleiten von unten herein");
   await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("Bevor du startest") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
-  ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
+  ok((await page.textContent('[data-a="intronext"]')).trim() === "Weiter", "Letzte Seite: „Weiter“ statt „Los geht’s“, es kommen ja noch die Fragen");
   await page.click('[data-a="intronext"]');
   await page.waitForSelector("#obf");
   ok((await page.textContent("#ob .obstep")).includes("Schritt 6 von 11"), "Nach der Einführung kommt das Profil, die Schritte zählen weiter");
+  await page.click('#ob [data-a="obback"]');
+  ok((await page.textContent("#ob .obh")).includes("Bevor du startest"), "Zurück im Profil führt zur letzten Seite der Einführung");
+  await page.click('[data-a="intronext"]');
+  await page.waitForSelector("#obf");
   await page.click('[data-a="obnext"]');
   ok((await page.textContent("#oberr")).length > 0, "Ohne Namen geht es nicht weiter");
   await page.fill("#obf", "Test");
@@ -401,6 +411,7 @@ try {
   await page.waitForSelector("#intro .obh");
   ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
   ok(await page.locator("#intro .obd i").count() === 4 && await page.locator("#intro .obstep").count() === 0, "Erneut angesehen: vier Seiten-Balken statt Einrichtungs-Schritten");
+  ok(await page.locator('#intro .btns [data-a="introskip"]', { hasText: "Schließen" }).isVisible() && await page.locator("#intro .intop").count() === 0, "Erneut angesehen: unten Schließen und Weiter, oben nichts");
   await page.click('#intro [data-a="intronext"]');
   ok(await page.locator("#intro .btns.wait").count() === 1 && !(await page.locator('#intro [data-a="intronext"]').isVisible()), "Auch beim erneuten Ansehen ist „Weiter“ erst nach dem Video da");
   {

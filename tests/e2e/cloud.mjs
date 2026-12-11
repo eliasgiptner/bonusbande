@@ -20,11 +20,15 @@ function ok(c, m) { console.log((c ? "  ✓ " : "  ✗ ") + m); if (!c) failed =
 async function skipIntro(pg) {
   await pg.waitForSelector("#ob:not(.hide) #aem", { timeout: 15000 });
 }
-/* Nach dem Anlegen eines Kontos kommt die Einführung: überspringen */
+/* Nach dem Anlegen eines Kontos kommt die Einführung: einmal ganz durchgehen (Video durchtippen) */
 async function introWeg(pg) {
-  const b = pg.locator('#ob [data-a="introskip"]');
-  await b.waitFor({ timeout: 15000 });
-  await b.click();
+  const n = pg.locator('#ob [data-a="intronext"]');
+  await n.waitFor({ timeout: 15000 });
+  await n.click();
+  const b = await pg.locator("#ob .ivid").boundingBox();
+  for (let i = 0; i < 12; i++) await pg.mouse.click(b.x + b.width - 20, b.y + 100);
+  await pg.waitForSelector('#ob .btns:not(.wait) [data-a="intronext"]', { timeout: 9000 });
+  for (let i = 0; i < 3; i++) await pg.click('#ob [data-a="intronext"]');
 }
 const email = `test-${Date.now()}@praemio-test.de`, pw = "Test-Passwort-123";
 const errors = [];
