@@ -51,6 +51,7 @@ try {
   await page.waitForSelector("#ob:not(.hide) #aem");
   ok(await page.locator("#splash").count() === 0, "Beim ersten Start kein Spruch");
   ok(await page.locator("#aem").count() === 1, "Zuerst kommt die Anmeldung mit E-Mail-Feld");
+  ok((await page.textContent("#ob .obstep")).includes("Schritt 1 von 11"), "Eine Schrittanzeige für die ganze Einrichtung: Anmelden ist Schritt 1 von 11");
   ok(await page.locator('#ob [data-a="forgot"]').isVisible(), "„Passwort vergessen?“ steht direkt unter den Feldern, auch bei „Neu hier“");
   await page.click('#ob [data-a="authhelp"]');
   await page.waitForSelector('#sheet a[href^="mailto:"]');
@@ -72,6 +73,7 @@ try {
   await page.waitForSelector("#ob:not(.hide) .obh");
   ok((await page.textContent(".obh")).includes("Willkommen bei Prämio"), "Nach dem Registrieren: Einführung beginnt mit Willkommen");
   ok((await page.textContent(".innote")).includes("Bitte lies jede Seite"), "Erste Seite: Hinweis, alles zu lesen");
+  ok(await page.locator("#ob .obd").count() === 0 && (await page.textContent("#ob .obstep")).includes("Schritt 2 von 11") && await page.locator("#ob .obbar").count() === 1, "Neu hier: keine vier Balken, dieselbe Schrittanzeige wie in der Einrichtung");
   {
     const t = await page.textContent("#ob .inbody");
     ok(!t.includes("Aktionen im Pool") && !t.includes("Prämie für ein Konto") && !/\d+ bis \d+ €/.test(t), "Erste Seite: keine Zahlen-Kacheln und keine Spanne „100 bis 250 €“");
@@ -88,7 +90,9 @@ try {
     }
     ok(await page.locator("#ob .btns.wait").count() === 1 && !(await page.locator('#ob [data-a="intronext"]').isVisible()), "„Weiter“ ist erst versteckt");
     const box = await page.locator("#ob .ivid").boundingBox();
-    ok(box.width >= 330, `Video ist größer (${Math.round(box.width)} px breit)`);
+    ok(box.width >= 350, `Video ist größer (${Math.round(box.width)} px breit)`);
+    ok(await page.locator("#ob .vhint").count() === 0 && !(await page.textContent("#ob .inbody")).includes("Rechts tippen"), "Kein Hinweis „Rechts tippen …“ mehr unter dem Video");
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector("#ob .btns")).display) === "none", "Solange „Weiter“ fehlt, nimmt er auch keinen Platz weg");
     await page.waitForTimeout(5600);
     ok((await cap()).includes("Fokus") && await page.evaluate(() => document.querySelectorAll("#ob .vsc")[0].classList.contains("on")), "Szene läuft nach einer Pause von vorn, statt von selbst weiterzuspringen");
     const tap = (where) => page.mouse.click(box.x + (where === "l" ? 20 : where === "r" ? box.width - 20 : box.width / 2), box.y + 100);
@@ -104,6 +108,13 @@ try {
     ok((await cap()).includes("Weitermachen"), "Angehalten bleibt die Szene stehen");
     await tap("m");
     ok(await page.locator("#ob .ivid.paused").count() === 0, "Nochmal Mitte: Video läuft weiter");
+    const swipe = (dx) => page.evaluate((dx) => { const el = document.getElementById("ob"), t = (x) => [new Touch({ identifier: 1, target: el, clientX: x, clientY: 400 })];
+      el.dispatchEvent(new TouchEvent("touchstart", { touches: t(200), changedTouches: t(200), bubbles: true }));
+      el.dispatchEvent(new TouchEvent("touchend", { touches: [], changedTouches: t(200 + dx), bubbles: true })); }, dx);
+    await swipe(-120);
+    ok((await cap()).includes("Aktionen") && (await page.textContent("#ob .obh")).includes("So geht"), "Nach links wischen: nächste Szene, nicht die nächste Seite");
+    await swipe(120);
+    ok((await cap()).includes("Weitermachen") && (await page.textContent("#ob .obh")).includes("So geht"), "Nach rechts wischen: Szene zurück");
     const seen = [];
     for (let i = 0; i < 11; i++) { await tap("r"); seen.push(await cap()); }
     ok(seen.some((x) => x.includes("Werbelink eines Freundes")) && seen.some((x) => x.includes("Nach rechts wischen")) && seen.some((x) => x.includes("Auf +")) && seen.some((x) => x.includes("Nach links")),
@@ -115,6 +126,10 @@ try {
     ok(await page.locator("#ob .btns.wait").count() === 1, "In der letzten Szene ist „Weiter“ noch versteckt");
     await page.waitForSelector('#ob .btns:not(.wait) [data-a="intronext"]', { timeout: 7000 });
     ok(true, "Ist die letzte Szene durch, erscheint „Weiter“");
+    {
+      const v = await page.locator("#ob .ivid").boundingBox(), k = await page.locator('#ob [data-a="intronext"]').boundingBox();
+      ok(v.y + v.height < k.y, "Video und „Weiter“ überlappen sich nicht");
+    }
     ok(await page.evaluate(() => [...document.querySelectorAll("#ob .vsw")].every((w) => { const c = w.querySelector(".vcard").getBoundingClientRect(), r = w.getBoundingClientRect(); return Math.abs(r.height - c.height) < 1 && Math.abs(r.left - c.left) < 1; })),
       "Wischen in beide Richtungen: Hintergrund genau so groß wie die Zeile, nichts ragt an den Rändern hervor");
     ok(await page.locator('#ob .vsc .vcr', { hasText: "3 Geldeingänge" }).count() === 1, "Bedingung im Video kommt aus dem Pool");
@@ -126,14 +141,14 @@ try {
   await page.click('[data-a="intronext"]');
   ok(!(await page.textContent(".inbody")).includes("So läuft eine Aktion") && !(await page.textContent(".inbody")).includes("Wischen statt Knöpfe"), "Alte Seiten 2 und 3 sind weg");
   await page.click('[data-a="intronext"]');
-  ok((await page.textContent(".obh")).includes("Steuern") && await page.locator("#ob .obd i").count() === 4, "Seiten Fristen und Gemeinsam sind weg: danach Steuern, insgesamt 4 Seiten");
+  ok((await page.textContent(".obh")).includes("Steuern") && (await page.textContent("#ob .obstep")).includes("Schritt 4 von 11"), "Seiten Fristen und Gemeinsam sind weg: danach Steuern");
   ok(await page.evaluate(() => getComputedStyle(document.querySelector("#ob .inl li")).animationName) === "lin", "Felder gleiten von unten herein");
   await page.click('[data-a="intronext"]');
   ok((await page.textContent(".obh")).includes("Bevor du startest") && await page.locator('[data-a="introskip"]').count() === 0, "Letzte Seite ohne Überspringen");
   ok((await page.textContent('[data-a="intronext"]')).includes("Los geht"), "Letzte Seite: Los geht’s");
   await page.click('[data-a="intronext"]');
   await page.waitForSelector("#obf");
-  ok(true, "Nach der Einführung kommt das Profil");
+  ok((await page.textContent("#ob .obstep")).includes("Schritt 6 von 11"), "Nach der Einführung kommt das Profil, die Schritte zählen weiter");
   await page.click('[data-a="obnext"]');
   ok((await page.textContent("#oberr")).length > 0, "Ohne Namen geht es nicht weiter");
   await page.fill("#obf", "Test");
@@ -385,7 +400,15 @@ try {
   await page.click('#p-acc [data-a="intro"]');
   await page.waitForSelector("#intro .obh");
   ok((await page.textContent("#intro .obh")).includes("Willkommen"), "Einführung lässt sich im Konto erneut ansehen");
-  for (let i = 0; i < 3; i++) await page.click('#intro [data-a="intronext"]');
+  ok(await page.locator("#intro .obd i").count() === 4 && await page.locator("#intro .obstep").count() === 0, "Erneut angesehen: vier Seiten-Balken statt Einrichtungs-Schritten");
+  await page.click('#intro [data-a="intronext"]');
+  ok(await page.locator("#intro .btns.wait").count() === 1 && !(await page.locator('#intro [data-a="intronext"]').isVisible()), "Auch beim erneuten Ansehen ist „Weiter“ erst nach dem Video da");
+  {
+    const b = await page.locator("#intro .ivid").boundingBox();
+    for (let i = 0; i < 12; i++) await page.mouse.click(b.x + b.width - 20, b.y + 100);
+    await page.waitForSelector('#intro .btns:not(.wait) [data-a="intronext"]', { timeout: 7000 });
+  }
+  for (let i = 0; i < 2; i++) await page.click('#intro [data-a="intronext"]');
   await page.click('#intro [data-a="faq"]');
   await page.waitForSelector("#sheet details.fq");
   ok(true, "Letzte Einführungsseite verlinkt die Häufigen Fragen");
