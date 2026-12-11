@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { sanitizeState } from "../../src/lib/sanitize.js";
-import { normPart, normParts, partLabel, partWhen, partDue, partsState, partReminders, pushReminders, MAX_PUSH_REM, MAX_PARTS } from "../../src/lib/parts.js";
+import { normPart, normParts, partLabel, partWhen, partDue, partsState, partReminders, partsDueNow, pushReminders, MAX_PUSH_REM, MAX_PARTS } from "../../src/lib/parts.js";
 
 describe("Bedingungs-Bausteine", () => {
   it("säubert Bausteine und verwirft Unbekanntes", () => {
@@ -62,7 +62,7 @@ describe("Erinnerungen für Bedingungen", () => {
 
   it("erinnert bei 'je Monat' in jedem offenen Monat am 20.", () => {
     const r = partReminders([geld3], [0], "2026-12-03", "2026-12-05", "2027-04-03");
-    expect(r.map((x) => x.date)).toEqual(["2026-12-20", "2027-01-20", "2027-02-20"]);
+    expect(r.map((x) => x.date)).toEqual(["2026-12-05", "2027-01-01", "2027-02-01"]);
     expect(r[0].label).toBe("Geldeingang ab 1.500 € (1 von 3)");
     expect(r[2].label).toBe("Geldeingang ab 1.500 € (3 von 3)");
   });
@@ -70,18 +70,18 @@ describe("Erinnerungen für Bedingungen", () => {
   it("zählt Geschafftes mit und lässt erledigte Bausteine weg", () => {
     const r = partReminders([geld3, { t: "login", n: 1 }], [2, 1], "2026-10-03", "2026-12-05");
     expect(r).toHaveLength(1);
-    expect(r[0]).toMatchObject({ date: "2026-12-20", label: "Geldeingang ab 1.500 € (3 von 3)", i: 0 });
+    expect(r[0]).toMatchObject({ date: "2026-12-05", label: "Geldeingang ab 1.500 € (3 von 3)", i: 0 });
   });
 
-  it("nimmt heute, wenn der 20. schon vorbei ist, und beginnt nicht vor ab_m", () => {
+  it("nimmt heute, wenn der Erste schon vorbei ist, und beginnt nicht vor ab_m", () => {
     expect(partReminders([geld3], [0], "2026-11-01", "2026-12-25")[0].date).toBe("2026-12-25");
     const r = partReminders([{ t: "geld", n: 1, mon: true, ab_m: 3 }], [0], "2026-12-03", "2026-12-05");
-    expect(r[0].date).toBe("2027-02-20");
+    expect(r[0].date).toBe("2027-02-03");
   });
 
   it("hört am letzten Tag des Bausteins auf", () => {
     const r = partReminders([{ t: "geld", n: 6, mon: true, bis_m: 2 }], [0], "2026-12-03", "2026-12-05");
-    expect(r.map((x) => x.date)).toEqual(["2026-12-20", "2027-01-20"]);
+    expect(r.map((x) => x.date)).toEqual(["2026-12-05", "2027-01-01", "2027-02-01"]);
   });
 
   it("erinnert sonst 2 Tage vor dem letzten Tag, ersatzweise vor der Frist der Aktion", () => {
@@ -93,25 +93,25 @@ describe("Erinnerungen für Bedingungen", () => {
     expect(partReminders([{ t: "login", n: 1 }], [0], "2026-12-03", "2026-12-05")).toEqual([]);
   });
 
-  it("nach „+“ in diesem Monat erst im nächsten Monat, am gleichen Tag", () => {
+  it("nach „+“ in diesem Monat erst im nächsten Monat, am Ersten", () => {
     const r = partReminders([geld3], [1], "2026-11-03", "2026-12-12", "", ["2026-12-10"]);
-    expect(r.map((x) => x.date)).toEqual(["2027-01-10", "2027-02-10"]);
+    expect(r.map((x) => x.date)).toEqual(["2027-01-01", "2027-02-01"]);
     expect(r[0].label).toBe("Geldeingang ab 1.500 € (2 von 3)");
   });
 
   it("nie später als 4 Tage vor Monatsende", () => {
     const r = partReminders([geld3], [1], "2026-11-03", "2026-12-30", "", ["2026-12-30"]);
-    expect(r.map((x) => x.date)).toEqual(["2027-01-27", "2027-02-24"]);
+    expect(r.map((x) => x.date)).toEqual(["2027-01-01", "2027-02-01"]);
   });
 
   it("„+“ aus einem früheren Monat: dieser Monat ist noch offen", () => {
     const r = partReminders([geld3], [1], "2026-11-03", "2026-12-05", "", ["2026-11-08"]);
-    expect(r.map((x) => x.date)).toEqual(["2026-12-08", "2027-01-08"]);
+    expect(r.map((x) => x.date)).toEqual(["2026-12-05", "2027-01-01"]);
     expect(partReminders([geld3], [1], "2026-11-03", "2026-12-12", "", ["2026-11-08"])[0].date).toBe("2026-12-12");
   });
 
   it("ignoriert kaputte Tage aus pdt", () => {
-    expect(partReminders([geld3], [1], "2026-11-03", "2026-12-05", "", ["morgen"])[0].date).toBe("2026-12-20");
+    expect(partReminders([geld3], [1], "2026-11-03", "2026-12-05", "", ["morgen"])[0].date).toBe("2026-12-05");
   });
 
   it("verkraftet fehlende Angaben", () => {
@@ -127,8 +127,8 @@ describe("Push-Erinnerungen für Bedingungen", () => {
   it("nimmt nur Aktionen im Schritt Bedingungen und gibt Tag, Bank, Text und Schlüssel", () => {
     const r = pushReminders([a, { ...a, id: "a2", stage: 2 }, { ...a, id: "a3", parts: [] }], "2026-12-05");
     expect(r).toEqual([
-      { d: "2026-12-20", b: "DKB", t: "Geldeingang ab 1.500 € (2 von 3)", id: "a1:0:1" },
-      { d: "2027-01-20", b: "DKB", t: "Geldeingang ab 1.500 € (3 von 3)", id: "a1:0:2" },
+      { d: "2026-12-05", b: "DKB", t: "Geldeingang ab 1.500 € (2 von 3)", id: "a1:0:1" },
+      { d: "2027-01-01", b: "DKB", t: "Geldeingang ab 1.500 € (3 von 3)", id: "a1:0:2" },
     ]);
   });
 
@@ -153,6 +153,29 @@ describe("Tag des letzten „+“ (pdt)", () => {
   });
   it("geht in die Push-Erinnerungen ein", () => {
     const r = pushReminders([{ id: "a", bank: "DKB", stage: 1, parts: [parts[0]], pd: [1], pdt: ["2026-12-10"], opened: "2026-11-03" }], "2026-12-12");
-    expect(r.map((x) => x.d)).toEqual(["2027-01-10", "2027-02-10"]);
+    expect(r.map((x) => x.d)).toEqual(["2027-01-01", "2027-02-01"]);
+  });
+});
+
+describe("Weitermachen: Bedingungen, die gerade anstehen", () => {
+  const geld3 = { t: "geld", n: 3, mon: true, min: 1500 };
+  it("monatliche Bedingung in diesem Monat erfüllt: steht nicht an", () => {
+    expect(partsDueNow([geld3], [1], "2026-11-03", "2026-12-12", ["2026-12-02"])).toBe(false);
+    expect(partsDueNow([geld3], [1], "2026-11-03", "2027-01-01", ["2026-12-02"])).toBe(true);
+  });
+  it("noch nicht erfüllt oder im letzten Monat erfüllt: steht an", () => {
+    expect(partsDueNow([geld3], [0], "2026-11-03", "2026-12-12")).toBe(true);
+    expect(partsDueNow([geld3], [1], "2026-11-03", "2026-12-12", ["2026-11-20"])).toBe(true);
+  });
+  it("erster Monat noch nicht dran: steht nicht an", () => {
+    expect(partsDueNow([{ t: "geld", n: 1, mon: true, ab_m: 3 }], [0], "2026-12-03", "2026-12-05")).toBe(false);
+  });
+  it("andere offene Bedingung steht immer an, erledigte nie", () => {
+    expect(partsDueNow([geld3, { t: "karte", n: 5 }], [1, 2], "2026-11-03", "2026-12-12", ["2026-12-02", ""])).toBe(true);
+    expect(partsDueNow([geld3, { t: "karte", n: 5 }], [3, 5], "2026-11-03", "2026-12-12")).toBe(false);
+  });
+  it("ohne Bausteine: steht an", () => {
+    expect(partsDueNow(null, null, "2026-11-03", "2026-12-12")).toBe(true);
+    expect(partsDueNow([], [], "2026-11-03", "2026-12-12")).toBe(true);
   });
 });

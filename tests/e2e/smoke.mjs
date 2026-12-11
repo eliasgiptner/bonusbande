@@ -229,7 +229,7 @@ try {
   console.log("Kalender: Erinnerungen für Bedingungen");
   {
     const t = new Date(), p2 = (n) => String(n).padStart(2, "0"), di = (d) => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
-    const today = di(t), d20 = di(new Date(t.getFullYear(), t.getMonth(), 20)), rem = d20 > today ? d20 : today;
+    const today = di(t), rem = today, next1 = di(new Date(t.getFullYear(), t.getMonth() + 1, 1));
     const fr = new Date(t); fr.setMonth(fr.getMonth() + 4);
     await idle(page);
     await page.evaluate(([today, frist]) => {
@@ -244,7 +244,24 @@ try {
     const cal = await page.textContent("#p-cal");
     ok(cal.includes("Geldeingang ab 1.500 € (1 von 3)"), `Erinnerung für die Bedingung steht im Kalender (${rem})`);
     ok((await page.textContent("#p-cal .cta")).includes("Weitermachen"), "Mit offenen Bedingungen heißt der große Knopf „Weitermachen“");
-    if (rem === today) ok(!cal.includes("Eröffnung abschließen"), "Eröffnungs-Termin verschwindet nach der Eröffnung");
+    ok(!cal.includes("Eröffnung abschließen"), "Eröffnungs-Termin verschwindet nach der Eröffnung");
+    await page.click('#p-cal [data-a="cm"][data-v="1"]');
+    await page.click(`#p-cal [data-a="day"][data-v="${next1}"]`);
+    ok((await page.textContent("#p-cal")).includes("Geldeingang ab 1.500 € (2 von 3)"), `Nächste Erinnerung am Ersten des Monats (${next1})`);
+    await page.click('#p-cal [data-a="cm"][data-v="-1"]');
+    const cnt = async () => Number((await page.textContent("#p-cal .cta .tg").catch(() => "0")) || 0);
+    const before = await cnt();
+    await page.click("#p-cal .cta");
+    await page.waitForSelector("#deck");
+    ok((await page.textContent("#deck")).includes("Bedingungsbank"), "Offene Monats-Bedingung steht unter „Weitermachen“");
+    await page.click("#ov", { position: { x: 10, y: 10 } });
+    await page.waitForSelector("#ov.hide", { state: "attached" });
+    await idle(page);
+    await page.evaluate((today) => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); const a = st.items.find((x) => x.id === "e2e-bed"); a.pd = [1]; a.pdt = [today]; localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); }, today);
+    await page.reload(); await page.click('nav [data-v="cal"]');
+    ok(await cnt() === before - 1, `Diesen Monat erfüllt: nicht mehr unter „Weitermachen“ (${before} → ${await cnt()})`);
+    await page.click(`#p-cal [data-a="day"][data-v="${rem}"]`);
+    ok(!(await page.textContent("#p-cal")).includes("Geldeingang ab 1.500 €"), "Diesen Monat erfüllt: heute keine Erinnerung mehr");
     await idle(page);
     await page.evaluate(() => { const st = JSON.parse(localStorage.getItem("praemien-planer-v2")); st.items = st.items.filter((x) => x.id !== "e2e-bed"); localStorage.setItem("praemien-planer-v2", JSON.stringify(st)); });
     await page.reload(); await page.click('nav [data-v="todo"]');
