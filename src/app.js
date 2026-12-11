@@ -811,7 +811,7 @@ if(!cap||!t){box.innerHTML='<div class="lab">Was bringt das?</div><div class="s"
 document.getElementById("obzl").textContent="Mit "+eur(cap)+" in 6 Monaten bei "+t.bank;var a=ratesAge();document.getElementById("obzs").textContent=pct(t.r)+(t.n?" für "+t.n+" Mon., danach "+pct(t.r2):" ohne Befristung")+(a?", Stand "+a:"")+". Ohne Gewähr, es gelten die Bedingungen der Bank.";countUp(el,zinsCalc(t,cap,6),1100);}
 function renderOb(same0){var el=document.getElementById("ob"),P=S.profile;
 if(OBD.tax==null)OBD={tax:P.tax||"",capVis:P.capVis||"me",cap:P.cap||"",zins:P.zins?"1":""};
-var h='<div class="obin'+(same0?' still':'')+'"><div class="obbar"><i style="width:'+((OB+1)/OBN*100)+'%"></i></div><div class="obstep">Schritt '+(OB+1)+' von '+OBN+'</div>';
+var h='<div class="obin'+(same0?' still':'')+'">'+obProg(OB?OB+INTRO.length:0);
 if(OB===0)h+=authHtml("ob");
 if(OB===1)h+='<div class="obh">Dein Profil</div><p class="obp">Richte kurz dein Profil ein. Bitte mit deinem echten Namen, damit deine Freunde dich finden. Andere sehen nur deinen Namen.</p><div class="obpic"><div class="pw" id="obav">'+av(me(),72)+'</div><div><label class="btn obpb">'+ic("cam",16,2)+'<span>'+(P.photo?'Anderes Profilbild':'Profilbild hochladen')+'</span><input type="file" id="obphoto" accept="image/*" hidden></label><div class="s">Freiwillig. Deine Freunde erkennen dich so leichter.</div></div></div><div class="row" style="gap:8px"><div><label for="obf">Vorname</label><input id="obf" value="'+esc(P.first)+'" autocomplete="given-name"></div><div><label for="obl">Nachname</label><input id="obl" value="'+esc(P.last)+'" autocomplete="family-name"></div></div><label for="obbd">Geburtsdatum</label><input id="obbd" type="date" value="'+esc(P.birth)+'"><p class="note">Nur für dich sichtbar. Damit prüft die App, für welche Aktionen du alt genug bist.</p><p class="note" id="oberr" style="color:var(--no)"></p><div class="obsp"></div><div class="btns"><button class="btn pri" data-a="obnext">Weiter</button></div>';
 if(OB===2){var hs=OBD.hst||"open";h+='<div class="obh">Deine Banken</div><p class="obp">Bei welchen Banken hast du ein Konto, oder hattest eins in den <b>letzten '+NEU_MAX+' Monaten</b>? Prämien gibt es meist nur für Neukunden, und je nach Bank musst du 6 bis '+NEU_MAX+' Monate weg gewesen sein. So zeigt dir Prämio nur Aktionen, bei denen du mitmachen kannst.</p>';
@@ -826,6 +826,8 @@ var y=el.scrollTop;el.innerHTML=glow()+h+'</div>';el.scrollTop=same0?y:0;if(!sam
 /* Einführung: ein paar Seiten, die erklären, worum es geht. Beim ersten Start vor der Einrichtung,
    später jederzeit unter Konto → Mehr → „So funktioniert Prämio“. */
 var IN=0,INMODE="";
+/* Eine Schrittanzeige für die ganze Einrichtung: Anmelden, Einführung, dann die Fragen */
+function obProg(i){var n=OBN+INTRO.length;return'<div class="obbar"><i style="width:'+((i+1)/n*100)+'%"></i></div><div class="obstep">Schritt '+(i+1)+' von '+n+'</div>';}
 var INTRO=[
 {i:"trophy",v:"deck",h:"Willkommen bei Prämio",p:"Banken zahlen neuen Kundinnen und Kunden oft eine Prämie dafür, dass sie ein Konto eröffnen. Und wirbst du Freunde, gibt es bei vielen Banken noch etwas obendrauf. Prämio hilft dir, diese Prämien mitzunehmen, ohne eine Frist zu verpassen.",note:"<b>Bitte lies jede Seite in Ruhe durch.</b> Hier steht, wie die App funktioniert und wie du keine Prämie verlierst. Es dauert nur zwei Minuten."},
 {i:"todo",v:"none",h:"So geht’s",x:"flow"},
@@ -833,7 +835,7 @@ var INTRO=[
 {i:"alert",v:"pulse",h:"Bevor du startest",l:["Wer das Konto zu früh kündigt, <u>muss die Prämie oft zurückzahlen</u>. Prämio zeigt dir, ab wann du kündigen kannst.","Prämio ist keine Bank und berät nicht. <u>Es gelten immer die Bedingungen der Bank.</u> Mach bei der Eröffnung nur wahre Angaben."],more:1}];
 function introEl(){var el=document.getElementById(INMODE==="first"?"ob":"intro");if(!el&&INMODE!=="first"){el=document.createElement("div");el.id="intro";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");el.setAttribute("aria-label","So funktioniert Prämio");document.body.appendChild(el);bindSwipe(el);}return el;}
 function renderIntro(){flowStop();var el=introEl(),S0=INTRO[IN],last=IN===INTRO.length-1;
-var h='<div class="obin intro">'+glow()+'<div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k<=IN?' class="on"':'')+'><b></b></i>';}).join("")+'</div><div class="intop">'+(IN>0?'<button class="lnk" data-a="introback">'+ic("back",18)+' Zurück</button>':'<span></span>')+(last?'<span></span>':'<button class="lnk" data-a="introskip">Überspringen</button>')+'</div>';
+var h='<div class="obin intro">'+glow()+(INMODE==="first"?obProg(IN+1):'<div class="obd" aria-label="Seite '+(IN+1)+' von '+INTRO.length+'">'+INTRO.map(function(_,k){return'<i'+(k<=IN?' class="on"':'')+'><b></b></i>';}).join("")+'</div>')+'<div class="intop">'+(IN>0?'<button class="lnk" data-a="introback">'+ic("back",18)+' Zurück</button>':'<span></span>')+(last?'<span></span>':'<button class="lnk" data-a="introskip">Überspringen</button>')+'</div>';
 h+='<div class="inbody'+(S0.x==="flow"?' flowp':'')+'"><div class="obsp"></div>'+introVis(S0)+'<div class="obh" style="text-align:center">'+S0.h+'</div>';
 if(S0.p)h+='<p class="obp" style="text-align:center">'+S0.p+'</p>';
 if(S0.note)h+='<div class="innote">'+ic("alert",20,2)+'<span>'+S0.note+'</span></div>';
@@ -841,8 +843,8 @@ if(S0.x==="flow")h+=flowDemo();
 if(S0.l)h+='<ol class="inl'+(S0.p?'':' bul')+'">'+S0.l.map(function(t,j){return'<li style="--j:'+j+'"><span>'+t+'</span></li>';}).join("")+'</ol>';
 if(S0.more)h+='<button class="lnk2 inmore" data-a="faq">Mehr erfahren: Häufige Fragen '+ic("chev",14)+'</button>';
 h+='<div class="obsp"></div></div>';
-h+='<div class="btns'+(S0.x==="flow"&&!flowSeen()?' wait':'')+'"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
-el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b){b.scrollTop=0;stagger(b);}if(S0.x==="flow"){var fv=el.querySelector(".ivid");if(fv)fv.addEventListener("click",flowTap);flowShow(0);}}
+h+='<div class="btns'+(S0.x==="flow"&&!FLOWD?' wait':'')+'"><button class="btn pri" data-a="intronext">'+(last?(INMODE==="first"?"Los geht’s":"Fertig"):"Weiter")+'</button></div></div>';
+el.innerHTML=h;el.scrollTop=0;var b=el.querySelector(".inbody");if(b){b.scrollTop=0;stagger(b);}if(S0.x==="flow"){var fv=el.querySelector(".ivid");if(fv)fv.addEventListener("click",flowTap);flowShow(0);flowFit(true);}}
 /* Farbschimmer im Hintergrund von Einführung und Einrichtung */
 function glow(){return'<div class="glow" aria-hidden="true"><i></i><i></i><i></i></div>';}
 /* Kinder nacheinander einblenden */
@@ -856,7 +858,7 @@ if(S0.v==="orbit")return'<div class="ivis iorb" aria-hidden="true"><span class="
 return'<div class="ivis ipulse'+(S0.v==="pulse"&&S0.i==="alert"?' warn':'')+'" aria-hidden="true"><i></i><i></i><span class="inico">'+ic(S0.i,44,1.6)+'</span></div>';}
 /* Kleines Video für die Einführung: einmal durch die ganze App, vom Fokus über eine Aktion bis zum Konto.
    Banken, Beträge und Bedingungen nur aus dem Pool, sonst graue Balken. */
-var FLOW=["<b>Fokus</b>: Hier behältst du den Überblick. Im <b>Kalender</b> siehst du, was ansteht","Mit <b>Weitermachen</b> gehst du nacheinander alles durch, was du gerade tun kannst","Unter <b>Aktionen</b> tippst du auf <b>+</b>","Such dir eine Aktion aus und tipp auf <b>Aktion starten</b>","Wähl den <b>Werbelink eines Freundes</b>","Eröffne dein Konto über diesen Link","Konto eröffnet? <b>Nach rechts wischen</b>","Bedingung erfüllt? Auf <b>+</b> tippen","Alles erfüllt? <b>Wieder nach rechts wischen</b>","Aus Versehen? <b>Nach links</b> geht es einen Schritt zurück","Dann heißt es <b>warten</b>: auf die Prämie, aufs Kündigen und bis du wieder Neukunde bist","In der <b>Community</b> folgst du Freunden, nutzt ihre Werbelinks und fragt euch im Chat","Unter <b>Konto</b> siehst du, womit du wie viel verdient hast, und behältst deine Konten im Blick"],FLOWT=null,FLOWS=[],FLOWI=0,FLOWP=false;
+var FLOW=["<b>Fokus</b>: Hier behältst du den Überblick. Im <b>Kalender</b> siehst du, was ansteht","Mit <b>Weitermachen</b> gehst du nacheinander alles durch, was du gerade tun kannst","Unter <b>Aktionen</b> tippst du auf <b>+</b>","Such dir eine Aktion aus und tipp auf <b>Aktion starten</b>","Wähl den <b>Werbelink eines Freundes</b>","Eröffne dein Konto über diesen Link","Konto eröffnet? <b>Nach rechts wischen</b>","Bedingung erfüllt? Auf <b>+</b> tippen","Alles erfüllt? <b>Wieder nach rechts wischen</b>","Aus Versehen? <b>Nach links</b> geht es einen Schritt zurück","Dann heißt es <b>warten</b>: auf die Prämie, aufs Kündigen und bis du wieder Neukunde bist","In der <b>Community</b> folgst du Freunden, nutzt ihre Werbelinks und fragt euch im Chat","Unter <b>Konto</b> siehst du, womit du wie viel verdient hast, und behältst deine Konten im Blick"],FLOWT=null,FLOWS=[],FLOWI=0,FLOWP=false,FLOWD=false;
 function flowDemo(){var po=pool().filter(function(o){return Number(o.amount)>0;}).sort(function(a,b){return b.amount-a.amount;}).slice(0,3),o0=po[0],bk=o0?esc(o0.bank):"Deine Aktion",bar='<i class="vbar"></i>',dot='<span class="vic">'+ic("todo",14,2)+'</span>',chev=ic("chev",12,2.4),me=o0?mono(o0.bank,COLORS[0],28):dot;
 var hs=o0&&Number(o0.sn)>0&&o0.su,nst=hs?Math.min(Number(o0.sn),30):2,ntp=Math.min(nst,5),cond=hs?esc(o0.sn+" "+o0.su):"Bedingung";
 var row=function(icon,t,sub,cls,rt){return'<div class="vrow'+(cls?' '+cls:'')+'">'+icon+'<div class="vm"><div class="vt">'+t+'</div>'+(sub?'<div class="vs2">'+sub+'</div>':'')+'</div>'+(rt||'')+'</div>';};
@@ -881,7 +883,7 @@ sw(false,"Bedingungen erfüllen","Konto eröffnen"),
 '<div class="vwait"><span class="vclk"><i class="hh"></i><i class="mh"></i><b></b></span><div class="vws">'+[["Bis zur Prämie",""],["Bis zur Kündigung","falls die Bank es verlangt"],["Bis du wieder Neukunde bist",""]].map(function(x,i){return'<div class="vwr" style="--d:'+i+'"><span class="vck">'+ic("check",12,3)+'</span><div><b>'+x[0]+'</b>'+(x[1]?'<small>'+x[1]+'</small>':'')+'</div>'+(i===0&&o0?'<em>+ '+eur(o0.amount)+'</em>':'')+'</div>';}).join("")+'</div></div>'+nav("todo"),
 '<div class="vhd big">Community</div><div class="vpop" style="--d:0">'+row('<span class="vav">'+ic("trophy",14,2)+'</span>','Prämien-Absahner des Monats',bar)+'</div><div class="vpop" style="--d:1"><div class="vsec">Meine Freunde</div><div class="vfr"><span class="vav"></span><span class="vav"></span><span class="vav"></span><span class="vav">'+ic("plus",14,2.4)+'</span></div></div><div class="vpop" style="--d:2">'+row('<span class="vav">'+ic("chat",14,2)+'</span>','Chat',bar)+'</div>'+nav("com"),
 '<div class="vpop vme" style="--d:0"><span class="vav big">'+ic("acc",20,2)+'</span>'+bar+'</div><div class="vpop vbox hl2" style="--d:1"><div class="vsec">Deine Prämien</div><div class="vkv"><span>Neukundenprämien</span>'+bar+'</div><div class="vkv"><span>Werber-Prämien</span>'+bar+'</div><div class="vkv"><b>Mit Prämio verdient</b>'+bar+'</div></div><div class="vpop vbox hl3" style="--d:2"><div class="vsec">Deine Banken</div><div class="vkv"><span>Aktion läuft</span>'+chev+'</div><div class="vkv"><span>Warten bis Kündigung</span>'+chev+'</div><div class="vkv"><span>Alltagskonten</span>'+chev+'</div></div>'+nav("acc")];
-return'<div class="vwrap"><div class="ivid" aria-hidden="true"><span class="vpz"><i></i><i></i></span>'+sc.map(function(x,i){return'<div class="vsc" data-k="'+i+'">'+x+'</div>';}).join("")+'</div><div class="vcap"></div><div class="vdots" aria-hidden="true">'+FLOW.map(function(){return'<i></i>';}).join("")+'</div><p class="vhint">Rechts tippen: weiter · links: zurück · Mitte: Pause</p></div>';}
+return'<div class="vwrap"><div class="vstage"><div class="ivid" aria-hidden="true"><span class="vpz"><i></i><i></i></span>'+sc.map(function(x,i){return'<div class="vsc" data-k="'+i+'">'+x+'</div>';}).join("")+'</div></div><div class="vcap"></div><div class="vdots" aria-hidden="true">'+FLOW.map(function(){return'<i></i>';}).join("")+'</div></div>';}
 function flowStop(){clearTimeout(FLOWT);FLOWS.forEach(clearTimeout);FLOWS=[];}
 function flowShow(k){flowStop();var v=document.querySelector(".ivid");if(!v)return;FLOWI=(k+FLOW.length)%FLOW.length;
 v.classList.remove("paused");FLOWP=false;v.querySelectorAll(".vsc").forEach(function(x){x.classList.remove("on");});void v.offsetWidth;v.querySelectorAll(".vsc")[FLOWI].classList.add("on");
@@ -892,18 +894,24 @@ var pt=v.querySelector(".vcr"),cn=pt&&pt.querySelector(".vcnt"),n=pt?Number(pt.g
 if(FLOWI===7)for(var j=1;j<=n;j++)(function(j){FLOWS.push(setTimeout(function(){cn.textContent=j+"/"+n;if(j===n)pt.classList.add("done");},500+j*1800/n));})(j);}
 var slow=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches,D=slow?1500:FLOWI===10?6300:FLOWI===12?4800:3600;
 /* Nach der letzten Szene erscheint „Weiter“; jede Szene startet nach einer kurzen Pause von vorn */
-if(FLOWI===FLOW.length-1&&!flowSeen())FLOWS.push(setTimeout(function(){flowSeen(1);var b=document.querySelector(".btns.wait");if(b)b.classList.remove("wait");},D));
+if(FLOWI===FLOW.length-1&&!FLOWD)FLOWS.push(setTimeout(flowDone,D));
 if(!slow)FLOWT=setTimeout(function(){flowShow(FLOWI);},D+1200);}
-function flowSeen(set){try{if(set)localStorage.setItem("praemio-video","1");return localStorage.getItem("praemio-video")==="1";}catch(e){return !!set;}}
+/* Erst ist das ganze Video durch, dann macht es Platz für „Weiter“: Es wird etwas kleiner, danach blendet der Knopf ein */
+function flowDone(){FLOWD=true;var b=document.querySelector(".btns.wait");if(!b)return;b.classList.add("go");flowFit();setTimeout(function(){b.classList.remove("wait","go");},450);}
+/* Das Video so groß machen, wie der Platz zwischen Überschrift und Knopf es zulässt */
+function flowFit(now){var st=document.querySelector(".vstage"),bd=st&&st.closest(".inbody");if(!bd)return;var sp=bd.querySelector(".obsp:last-child"),s0=Number(st.getAttribute("data-s"))||1,
+free=(sp?sp.offsetHeight-24:0)+bd.clientHeight-bd.scrollHeight,w=Math.min(bd.clientWidth-28,420),s=Math.max(.8,Math.min(w/300,(340*s0+free)/340,1.6));
+st.classList.toggle("now",!!now);st.setAttribute("data-s",s);st.style.width=300*s+"px";st.style.height=340*s+"px";st.style.setProperty("--s",s);}
+window.addEventListener("resize",function(){flowFit(true);});
 /* Video antippen: links zurück, rechts weiter, Mitte anhalten bzw. weiterlaufen lassen */
 function flowTap(e){var v=e.currentTarget,r=v.getBoundingClientRect(),x=(e.clientX-r.left)/r.width;if(x<1/3){flowShow(FLOWI-1);return;}if(x>2/3){flowShow(FLOWI+1);return;}
 if(FLOWP){flowShow(FLOWI);return;}flowStop();FLOWP=true;v.classList.add("paused");}
-function startIntro(mode){INMODE=mode;IN=0;renderIntro();}
+function startIntro(mode){INMODE=mode;IN=0;FLOWD=false;renderIntro();}
 function endIntro(){flowStop();if(INMODE==="first"){INMODE="";OB=1;renderOb();return;}var el=document.getElementById("intro");INMODE="";if(el){el.classList.add("out");setTimeout(function(){el.remove();},400);}}
-function introGo(d){var n=IN+d;if(n<0)return;if(d>0&&INTRO[IN].x==="flow"&&!flowSeen())return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
-/* Wischen nach links/rechts blättert in der Einführung */
+function introGo(d){var n=IN+d;if(n<0)return;if(d>0&&INTRO[IN].x==="flow"&&!FLOWD)return;if(n>=INTRO.length){endIntro();return;}IN=n;renderIntro();}
+/* Wischen nach links/rechts blättert in der Einführung, auf der Video-Seite durch die Szenen */
 function bindSwipe(el){var x0=null,y0=0;el.addEventListener("touchstart",function(e){if(!INMODE)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;},{passive:true});
-el.addEventListener("touchend",function(e){if(!INMODE||x0==null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5)introGo(dx<0?1:-1);},{passive:true});}
+el.addEventListener("touchend",function(e){if(!INMODE||x0==null)return;var dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){if(INTRO[IN].x==="flow"){var k=FLOWI+(dx<0?1:-1);if(k>=0&&k<FLOW.length)flowShow(k);}else introGo(dx<0?1:-1);}},{passive:true});}
 /* Aktion bearbeiten */
 function itemById(id){return S.items.filter(function(x){return x.id===id;})[0];}
 function openForm(id){

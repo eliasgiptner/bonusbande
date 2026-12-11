@@ -464,7 +464,10 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .hc{grid-area:m;width:118px;height:118px;border-radius:50%;border:3px solid var(--ok);background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px}
 .hc b{font-size:22px;font-weight:800;color:var(--ac);line-height:1.1}.hc span{font-size:11px;color:var(--mu);line-height:1.2;margin-top:3px}
 /* Einführung: kleines Video „So geht’s“, einmal durch die ganze App */
-.vwrap{flex:none;width:100%;max-width:300px;margin:18px auto 0}
+.vwrap{flex:none;width:100%;margin:18px auto 0}
+.vstage{position:relative;width:300px;height:340px;margin:0 auto;transition:width .45s cubic-bezier(.2,.8,.2,1),height .45s cubic-bezier(.2,.8,.2,1)}
+.vstage .ivid{width:300px;transform:scale(var(--s,1));transform-origin:0 0;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.vstage.now,.vstage.now .ivid{transition:none}
 .ivid{position:relative;height:340px;border-radius:26px;background:var(--card);overflow:hidden;cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent}
 .vsc{position:absolute;inset:0;padding:14px 14px 58px;opacity:0;transition:opacity .35s;pointer-events:none}
 .vsc.on{opacity:1}
@@ -550,7 +553,7 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .vsc.on .vbox.hl2{animation:vpop .45s ease .9s both,vhlo 1.6s ease 1.3s both}
 @keyframes vhlo{0%{box-shadow:inset 0 0 0 0 var(--ac)}15%,80%{box-shadow:inset 0 0 0 2px var(--ac)}100%{box-shadow:inset 0 0 0 0 var(--ac)}}
 .vsc.on .vbox.hl3{animation:vpop .45s ease 1.7s both,vhlo 1.8s ease 2.6s both}
-.vcap{display:flex;gap:12px;align-items:center;justify-content:center;margin-top:26px;min-height:76px;font-size:16px;line-height:1.4;color:var(--ink);text-align:left}
+.vcap{display:flex;gap:12px;align-items:center;justify-content:center;margin:22px auto 0;max-width:360px;min-height:76px;font-size:17px;line-height:1.4;color:var(--ink);text-align:left}
 .vcap .vnum{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:14px;display:flex;align-items:center;justify-content:center}
 .vdots{display:flex;gap:5px;justify-content:center;margin-top:6px}
 .vdots i{width:6px;height:6px;border-radius:50%;background:var(--fill)}.vdots i.on{background:var(--ac)}
@@ -581,10 +584,9 @@ h1{font-weight:800;font-size:34px;letter-spacing:-.035em}
 .inbody,#ob,#intro{scrollbar-width:none}.inbody::-webkit-scrollbar,#ob::-webkit-scrollbar,#intro::-webkit-scrollbar{display:none}
 .intro .inbody .inl li{animation:lin .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(.25s + var(--j,0)*.15s)}
 @keyframes lin{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
-.vhint{margin:10px 0 0;text-align:center;font-size:11px;color:var(--mu)}
 .inbody.flowp>.obsp:first-child{flex:0 0 2px;min-height:2px}
-@media (min-width:365px){.vwrap{zoom:1.08}}
-@media (min-width:385px){.vwrap{zoom:1.15}}
-.btns .btn{transition:opacity .35s}.btns.wait .btn{opacity:0;visibility:hidden}
+.btns .btn{transition:opacity .35s}.btns.wait{display:none}.btns.wait.go{display:flex}.btns.wait .btn{opacity:0;visibility:hidden}
 @media (prefers-reduced-motion:reduce){.vsc{transition:none}.vsc.on .vsh,.vsc.on .vtap,.vsc.on .vcard,.vsc.on .vrow.hl,.vsc.on .vnext b,.vsc.on .vcal,.vsc.on .vcg u,.vsc.on .vplus,.vsc.on .vnav svg,.vsc.on .vclk i,.vsc.on .vwr,.vsc.on .vck,.vsc.on .vwr em,.vsc.on .vsh.late,.vsc.on .vkc,.vsc.on .vsw .vbg,.intro .inbody .inl li,.vsc.on .vpop,.vsc.on .vbox.hl2,.vsc.on .vbox.hl3{animation:none!important}.vsc .vsh{transform:none}.vsc .vsw.fwd .vcard{transform:translateX(62%)}.vsc .vsw.bwd .vcard{transform:translateX(-46%)}.vsc .vrow.hl,.vsc .vbox.hl2,.vsc .vbox.hl3{box-shadow:inset 0 0 0 2px var(--ac)}.vsc .vpop,.vsc .vwr em,.vsc .vsw .vbg{opacity:1}.vsc .vck{background:var(--ok);color:var(--bg)}.vsc .vsh.late{transform:none}}
 .legall{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:14px;font-size:13px;color:var(--mu)}.legall .inl{color:var(--mu);font-weight:500;font-size:13px}
+.intro>.obstep{margin-bottom:6px}
+@media (prefers-reduced-motion:reduce){.vstage,.vstage .ivid{transition:none}}
