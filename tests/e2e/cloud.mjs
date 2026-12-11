@@ -129,8 +129,9 @@ try {
   await B.ctx.close();
   await A.page.click('nav [data-v="acc"]');
   await A.page.click('#p-acc [data-a="settings"]');
-  const del = A.page.locator('#sheet [data-a="delacc"]');
-  await del.click(); await del.click();
+  await A.page.click('#sheet [data-a="delacc"]');
+  await A.page.fill("#dpw", pw);
+  await A.page.click('#sheet [data-a="dodelacc"]');
   await skipIntro(A.page);
   ok(await A.page.locator("#aem").count() === 1, "Nach dem Löschen startet die App neu ohne Daten");
   const again = await A.page.evaluate(async ([e, p]) => {
