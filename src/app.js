@@ -1307,7 +1307,7 @@ auth:function(v){doAuth(v);},
 authm:function(v){var e=document.getElementById("aem");if(e)AUTHE=e.value;AUTHM=v;if(document.getElementById("ob")&&!document.getElementById("ob").classList.contains("hide")&&OB===0)renderOb(true);else sheet(authHtml("sheet"),true);},
 login:function(){sheet(authHtml("sheet"));},
 logout:function(){doLogout();},
-delacc:function(){doDelete();},
+delacc:function(){openDelAcc();},dodelacc:function(){checkDelAcc();},
 pushask:async function(v,b){if(b.disabled)return;b.disabled=true;try{await pushOn();}catch(e){console.warn(e);toast("Hat nicht geklappt: "+niceError(e));}finally{b.disabled=false;closeSheet();}},
 pushtoggle:async function(v,b){if(b.disabled)return;b.disabled=true;try{if(await pushSub()){await pushOff();toast("Benachrichtigungen sind aus.");}else await pushOn();}catch(e){console.warn(e);toast("Hat nicht geklappt: "+niceError(e));}finally{b.disabled=false;pushShow();}},
 zinstoggle:function(){S.profile.zins=!S.profile.zins;save();buildNav();renderAcc();if(setOpen())openSettings(true);toast(S.profile.zins?"Zinshopping-Tab ist jetzt in der Leiste.":"Zinshopping-Tab ausgeblendet.");},
@@ -1415,7 +1415,7 @@ if(!cu)return h+'<button class="it" data-a="login"><span class="ico ac">'+ic("ac
 return h+'<div class="it flat"><span class="ico ac">'+ic("acc")+'</span><div class="m"><div class="t">'+esc(cu.email)+'</div><div class="s" id="synst">'+syncTxt()+'</div></div></div>'+
 '<button class="it" data-a="newpw"><span class="ico">'+ic("lock")+'</span><div class="m"><div class="t">Passwort ändern</div></div><span class="chev">'+ic("chev",18)+'</span></button>'+
 '<button class="it" data-a="logout" data-confirm="1"><span class="ico">'+ic("arrow")+'</span><div class="m"><div class="t" data-lbl>Abmelden</div><div class="s">Deine Daten bleiben im Konto und verschwinden von diesem Gerät</div></div></button>'+
-'<button class="it" data-a="delacc" data-confirm="1"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger" data-lbl>Konto löschen</div><div class="s">Löscht dein Konto und alles darin endgültig</div></div></button></div>';}
+'<button class="it" data-a="delacc"><span class="ico danger">'+ic("x")+'</span><div class="m"><div class="t danger">Konto löschen</div><div class="s">Löscht dein Konto und alles darin endgültig</div></div></button></div>';}
 function backupLocal(why){try{localStorage.setItem(KEY+"-"+why+"-"+Date.now(),JSON.stringify(S));}catch(e){}}
 /* Zwei Stände zusammenführen: der aus der Cloud gewinnt, Aktionen, die nur hier existieren, bleiben erhalten */
 function mergeRemote(rem){var loc=pickPrivate(S),d=rem.data||{},added=0;applyRemote(rem);
@@ -1446,6 +1446,14 @@ function wipeLocal(){try{Object.keys(localStorage).forEach(function(k){if(k===KE
 async function doLogout(){try{await pushOff();}catch(e){}try{if(S._sync&&S._sync.dirty)await pushNow();}catch(e){}
 if(S._sync&&S._sync.dirty&&!confirm("Ein paar Änderungen konnten noch nicht hochgeladen werden und gehen beim Abmelden verloren. Trotzdem abmelden?"))return;
 await signOut().catch(function(){});CM.clearCache();wipeLocal();location.reload();}
+/* Konto löschen nur mit Passwort: Es wird bei der Anmeldung nachgeprüft. Wer es vergessen hat, schreibt dem Team. */
+function openDelAcc(){var cu=currentUser();if(!cu)return;
+var mail="mailto:"+OWNER.email+"?subject="+encodeURIComponent("Prämio: Konto löschen")+"&body="+encodeURIComponent("Hallo Prämio-Team,\n\nich möchte mein Konto löschen, habe aber mein Passwort vergessen.\n\n(Meine E-Mail bei Prämio: "+cu.email+")\n");
+sheet(H("Konto löschen")+'<p class="note" style="margin-top:-8px">Dein Konto, deine Aktionen, Freundschaften, Werbelinks und Chat-Beiträge werden endgültig gelöscht. Das lässt sich nicht rückgängig machen.</p><label for="dpw">Dein Passwort zur Bestätigung</label><input id="dpw" type="password" autocomplete="current-password"><p class="note" id="derr" style="color:var(--no)" role="alert"></p><div class="btns"><button class="btn" data-a="close">Abbrechen</button><button class="btn del" data-a="dodelacc">Endgültig löschen</button></div>'+
+'<p class="note" style="text-align:center;margin-top:14px">Passwort vergessen? <a class="inl" style="color:var(--mu);text-decoration:underline" href="'+esc(mail)+'">Schreib dem Prämio-Team</a></p>');}
+function checkDelAcc(){var cu=currentUser(),i=document.getElementById("dpw"),er=document.getElementById("derr"),b=document.querySelector('#sheet [data-a="dodelacc"]');if(!cu||!i)return;
+if(!i.value){er.textContent="Gib dein Passwort ein.";return;}b.disabled=true;er.textContent="";
+signIn(cu.email,i.value).then(function(){return doDelete().then(function(){b.disabled=false;});},function(e){b.disabled=false;er.textContent=/invalid|credentials/i.test(e&&e.message||"")?"Das Passwort stimmt nicht.":niceError(e);});}
 async function doDelete(){try{await pushSub().then(function(x){if(x)return x.unsubscribe();}).catch(function(){});await deleteAccount();CM.clearCache();wipeLocal();location.reload();}catch(e){toast(niceError(e));}}
 /* Community-Daten (Pool, Zinsen, Freunde, Ranking) neu laden. Höchstens einmal pro halbe Minute. */
 var COMM_AT=0,COMM_BUSY=false;
